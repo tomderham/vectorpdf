@@ -126,6 +126,58 @@ extension PDFViewerViewModel {
         return Self.section(of: searchResults[activeSearchMatchIndex], in: doc.outlineSections)?.nodeId
     }
 
+    // MARK: Sections
+
+    /// Identifies a results section for opening and closing it, across results arriving.
+    func searchSectionKey(_ group: SearchSectionGroup) -> String {
+        group.section.map { "s\($0.index)" } ?? "before-\(group.pages.first?.pageIndex ?? 0)"
+    }
+
+    public func isSearchSectionCollapsed(_ group: SearchSectionGroup) -> Bool {
+        showsSearchSectionsOnly != toggledSearchSections.contains(searchSectionKey(group))
+    }
+
+    /// Opens or closes one section's results in the Search tab.
+    public func toggleSearchSection(_ group: SearchSectionGroup) {
+        toggledSearchSections.formSymmetricDifference([searchSectionKey(group)])
+    }
+
+    /// The results section holding the current result.
+    public var activeSearchSectionGroupId: UUID? {
+        guard activeSearchMatchIndex < searchResults.count else { return nil }
+        let active = searchResults[activeSearchMatchIndex].id
+        return searchSectionGroups.first { $0.pages.contains { $0.matches.contains { $0.id == active } } }?.id
+    }
+
+    /// ⌥⌘G, or ⌥Return in the search field: the first result of the next section, or of the
+    /// section with the current result the first time.
+    public func nextSearchSection() {
+        stepSearchSection(by: 1)
+    }
+
+    public func previousSearchSection() {
+        stepSearchSection(by: -1)
+    }
+
+    private func stepSearchSection(by offset: Int) {
+        let groups = searchSectionGroups
+        guard !groups.isEmpty else { return }
+        let current = activeSearchSectionGroupId.flatMap { id in groups.firstIndex { $0.id == id } }
+        let target: Int
+        if hasNavigatedToActiveSearchMatch, let current {
+            target = (current + offset + groups.count) % groups.count
+        } else {
+            target = current ?? 0
+        }
+        goToFirstResult(of: groups[target], scrollingList: true)
+    }
+
+    /// Clicking a section's bar: its first result.
+    public func goToFirstResult(of group: SearchSectionGroup, scrollingList: Bool = false) {
+        guard let first = group.pages.first?.matches.first else { return }
+        navigateToMatch(first, shouldScrollList: scrollingList)
+    }
+
     public func matches(on pageIndex: Int) -> [SearchResult] {
         return searchResultsByPage[pageIndex] ?? []
     }
@@ -262,6 +314,7 @@ extension PDFViewerViewModel {
         
         self.searchResults = []
         self.searchResultsByPage = [:]
+        self.toggledSearchSections = []
         self.isSearching = true
         self.activeSearchMatchIndex = 0
         self.activeSearchMatchId = nil

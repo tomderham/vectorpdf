@@ -71,6 +71,11 @@ public struct OutlineSections: Sendable {
 
     public var isEmpty: Bool { starts.isEmpty }
 
+    /// Every section, in the order they start: `sections[i].index == i`.
+    public var sections: [Section] {
+        starts.enumerated().map { Section(index: $0.offset, nodeId: $0.element.nodeId, path: $0.element.path) }
+    }
+
     /// The section holding the place `y` (page space, y down) on `page`, or nil if it comes
     /// before every entry. A nil `y` means the top of the page.
     public func section(page: Int, y: CGFloat?) -> Section? {

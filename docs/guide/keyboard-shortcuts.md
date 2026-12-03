@@ -66,8 +66,11 @@ Many of these commands are also on a right-click menu, noted below. See [Right-c
 | Action | Shortcut | Right-click |
 | --- | --- | --- |
 | Find | ⌘F | |
+| Find in All Tabs | ⇧⌘F | |
 | Find Next | ⌘G, or Return in the search field | |
 | Find Previous | ⇧⌘G, or ⇧Return in the search field | |
+| Find Next Section | ⌥⌘G, or ⌥Return in the search field | |
+| Find Previous Section | ⇧⌥⌘G, or ⇧⌥Return in the search field | |
 | Copy | ⌘C | Selected text |
 | Highlight | ⇧⌘H | Selected text |
 | Underline | ⇧⌘U | Selected text |

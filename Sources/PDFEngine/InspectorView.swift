@@ -55,9 +55,13 @@ struct RightColumnView: View {
     var body: some View {
         VStack(spacing: 0) {
             if viewModel.isRightColumnShared {
-                Picker("Show", selection: $viewModel.rightColumnPane) {
-                    Text("Search").tag(RightColumnPane.search)
-                    Text("Inspector").tag(RightColumnPane.inspector)
+                Picker("Show", selection: Binding(
+                    get: { viewModel.rightColumnPaneOnScreen ?? .search },
+                    set: { viewModel.rightColumnPane = $0 }
+                )) {
+                    ForEach(viewModel.rightColumnPanes, id: \.self) { pane in
+                        Text(pane.title).tag(pane)
+                    }
                 }
                 .labelsHidden()
                 .pickerStyle(.segmented)
@@ -65,9 +69,10 @@ struct RightColumnView: View {
                 .frame(height: 36)
                 Divider()
             }
-            if viewModel.isRightSearchOnScreen {
+            switch viewModel.rightColumnPaneOnScreen {
+            case .search:
                 SearchSidebarView(viewModel: viewModel, moveToOtherSide: moveSearchToSidebar)
-            } else {
+            case .inspector, nil:
                 InspectorView(viewModel: viewModel)
             }
         }

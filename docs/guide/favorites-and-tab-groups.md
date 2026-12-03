@@ -13,7 +13,7 @@ The same commands appear when you right-click the document's title or an empty p
 
 ## Tab Groups
 
-A Tab Group is a named set of documents that open together as tabs of one window, such as the specifications for a project.
+A Tab Group is a named set of documents that open together as tabs of one window, such as the specifications for a project. It also remembers which side of the window [Search](search.md#see-results-beside-the-outline) is on, and whether [Find in All Tabs](search.md#search-all-the-tabs-in-a-window) combines sections with the same number, as you'd want for a standard and its amendments.
 
 ### Save a group
 

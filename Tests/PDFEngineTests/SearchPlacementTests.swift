@@ -21,7 +21,7 @@ import Testing
 @testable import PDFEngine
 
 /// Search can move to the column on the window's right, which it shares with the Inspector, and
-/// each document keeps the side it was last moved to.
+/// all of a window's tabs keep it on the same side.
 @Suite(.serialized)
 struct SearchPlacementTests {
 
@@ -39,34 +39,75 @@ struct SearchPlacementTests {
     }
 
     @MainActor
-    @Test func eachDocumentKeepsTheSideSearchWasMovedTo() async {
-        let moved = labelledPDF(pages: 3), other = labelledPDF(pages: 3)
-        defer { [moved, other].forEach { try? FileManager.default.removeItem(at: $0) } }
+    @Test func aWindowsTabsKeepSearchOnTheSameSide() async {
+        let first = labelledPDF(pages: 3), second = labelledPDF(pages: 3)
+        defer { [first, second].forEach { try? FileManager.default.removeItem(at: $0) } }
+        let chosenBefore = WindowSearch.lastSearchOnRight
+        defer { WindowSearch.lastSearchOnRight = chosenBefore }
+        WindowSearch.lastSearchOnRight = false
 
-        let vm = await open(moved)
-        #expect(!vm.isSearchOnRight)
-        vm.moveSearch(toRight: true)
-        #expect(vm.isSearchOnRight && vm.isRightSearchOnScreen && vm.isRightColumnShown)
-        // Saving the reading position keeps it.
-        vm.saveReadingStateIfNeeded()
+        let a = await open(first), b = await open(second)
+        let window = WindowSearch(members: { [a, b] })
+        a.attach(to: window)
+        b.attach(to: window)
+        #expect(!a.isSearchOnRight && !b.isSearchOnRight)
 
-        let reopened = await open(moved)
-        #expect(reopened.isSearchOnRight && reopened.isRightSearchShown)
-        #expect(!(await open(other)).isSearchOnRight)
+        // Moved in one tab, it moves in the window's other tabs, and shows there.
+        a.moveSearch(toRight: true)
+        #expect(a.isSearchOnRight && a.isRightSearchOnScreen)
+        #expect(b.isSearchOnRight && b.isRightSearchOnScreen)
+        // A new window starts on the side chosen last.
+        #expect(WindowSearch.lastSearchOnRight)
+        #expect(WindowSearch(members: { [] }).isSearchOnRight)
 
-        reopened.moveSearch(toRight: false)
-        #expect(!reopened.isRightColumnShown)
-        #expect(!(await open(moved)).isSearchOnRight)
+        b.moveSearch(toRight: false)
+        #expect(!a.isSearchOnRight && !a.isRightColumnShown)
     }
 
     @MainActor
-    @Test func openingAnotherDocumentInTheWindowTakesItsSide() async {
-        let moved = labelledPDF(pages: 3), other = labelledPDF(pages: 3)
-        defer { [moved, other].forEach { try? FileManager.default.removeItem(at: $0) } }
-        let vm = await open(moved)
-        vm.moveSearch(toRight: true)
-        await vm.loadDocument(from: other.path)
-        #expect(!vm.isSearchOnRight && !vm.isRightColumnShown)
+    @Test func aDocumentOpensOnItsWindowsSide() async {
+        let first = labelledPDF(pages: 3), second = labelledPDF(pages: 3)
+        defer { [first, second].forEach { try? FileManager.default.removeItem(at: $0) } }
+        let chosenBefore = WindowSearch.lastSearchOnRight
+        defer { WindowSearch.lastSearchOnRight = chosenBefore }
+        WindowSearch.lastSearchOnRight = false
+
+        let vm = await open(first)
+        let window = WindowSearch(members: { [vm] })
+        vm.attach(to: window)
+        window.isSearchOnRight = true
+        await vm.loadDocument(from: second.path)
+        #expect(vm.isSearchOnRight && vm.isRightSearchOnScreen)
+
+        // Not yet in a window, a document opens on the side chosen last.
+        WindowSearch.lastSearchOnRight = true
+        #expect((await open(second)).isSearchOnRight)
+    }
+
+    @MainActor
+    @Test func searchingAllTabsIsTheWindowsScope() async {
+        let first = labelledPDF(pages: 3), second = labelledPDF(pages: 3)
+        defer { [first, second].forEach { try? FileManager.default.removeItem(at: $0) } }
+        let chosenBefore = WindowSearch.lastSearchOnRight
+        defer { WindowSearch.lastSearchOnRight = chosenBefore }
+        WindowSearch.lastSearchOnRight = false
+        let a = await open(first), b = await open(second)
+        let window = WindowSearch(members: { [a, b] })
+        a.attach(to: window)
+        b.attach(to: window)
+        a.searchQuery = "Page1"
+
+        a.showAllTabsSearch()
+        #expect(a.isSearchingAllTabs && b.isSearchingAllTabs)
+        #expect(window.query == "Page1")
+        // Searching all tabs doesn't take a pane of its own beside the Inspector.
+        a.toggleInspector()
+        #expect(a.rightColumnPanes == [.inspector])
+        a.toggleInspector()
+
+        b.showThisDocumentSearch()
+        #expect(!a.isSearchingAllTabs && !b.isSearchingAllTabs)
+        #expect(b.searchQuery == "Page1")
     }
 
     @MainActor
@@ -134,6 +175,8 @@ struct SearchPlacementTests {
     @MainActor
     @Test(.showsWindows) func searchMovedRightShowsBesideTheSidebar() async throws {
         _ = NSApplication.shared
+        let chosenBefore = WindowSearch.lastSearchOnRight
+        defer { WindowSearch.lastSearchOnRight = chosenBefore }
         let url = labelledPDF(pages: 5)
         defer { try? FileManager.default.removeItem(at: url) }
         let window = DocumentWindowing.makeWindow(for: url)
@@ -189,6 +232,8 @@ struct SearchPlacementTests {
     @MainActor
     @Test(.showsWindows) func choosingAnOutlineEntryScrollsTheResultsToIt() async throws {
         _ = NSApplication.shared
+        let chosenBefore = WindowSearch.lastSearchOnRight
+        defer { WindowSearch.lastSearchOnRight = chosenBefore }
         let window = DocumentWindowing.makeWindow(for: Fixture.url("nist-tn-2255.pdf"))
         defer { window.close() }
         window.makeKeyAndOrderFront(nil)

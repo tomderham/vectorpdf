@@ -601,17 +601,51 @@ struct VectorPDF: App {
                     NotificationCenter.default.post(name: .focusSearchCommand, object: nil)
                 }
                 .keyboardShortcut("f", modifiers: .command)
+
+                Button("Find in All Tabs...") {
+                    NotificationCenter.default.post(name: .focusAllTabsSearchCommand, object: nil)
+                }
+                .keyboardShortcut("f", modifiers: [.command, .shift])
+                .disabled(!hasDocument)
                 
                 Button("Find Next") {
-                    resolvedViewModel?.nextSearchMatch()
+                    if let vm = resolvedViewModel, vm.isSearchingAllTabs, let search = vm.windowSearch {
+                        search.next()
+                    } else {
+                        resolvedViewModel?.nextSearchMatch()
+                    }
                 }
                 .keyboardShortcut("g", modifiers: .command)
                 .disabled(!hasDocument)
                 
                 Button("Find Previous") {
-                    resolvedViewModel?.previousSearchMatch()
+                    if let vm = resolvedViewModel, vm.isSearchingAllTabs, let search = vm.windowSearch {
+                        search.previous()
+                    } else {
+                        resolvedViewModel?.previousSearchMatch()
+                    }
                 }
                 .keyboardShortcut("g", modifiers: [.command, .shift])
+                .disabled(!hasDocument)
+
+                Button("Find Next Section") {
+                    if let vm = resolvedViewModel, vm.isSearchingAllTabs, let search = vm.windowSearch {
+                        search.nextSection()
+                    } else {
+                        resolvedViewModel?.nextSearchSection()
+                    }
+                }
+                .keyboardShortcut("g", modifiers: [.command, .option])
+                .disabled(!hasDocument)
+
+                Button("Find Previous Section") {
+                    if let vm = resolvedViewModel, vm.isSearchingAllTabs, let search = vm.windowSearch {
+                        search.previousSection()
+                    } else {
+                        resolvedViewModel?.previousSearchSection()
+                    }
+                }
+                .keyboardShortcut("g", modifiers: [.command, .option, .shift])
                 .disabled(!hasDocument)
             }
 

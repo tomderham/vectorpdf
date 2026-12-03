@@ -1,4 +1,4 @@
-<!-- keywords: tab, tabs, window, windows, new tab, new window, Dock, child windows, anchor windows -->
+<!-- keywords: tab, tabs, window, windows, new tab, new window, Dock, child windows, anchor windows, search all tabs -->
 
 # Tabs and windows
 
@@ -10,6 +10,7 @@ VectorPDF uses standard macOS window tabs.
 - **Open a PDF in a new tab:** press ⌥⌘O, or drag it onto an open document.
 - **New window:** press ⌘N for an empty window, or ⌘O to open a PDF in a new window.
 - **Move a tab:** drag it onto another window's tab bar, or out of the tab bar to give it a window of its own.
+- **Search every tab:** press ⇧⌘F. See [Search all the tabs in a window](search.md#search-all-the-tabs-in-a-window).
 - **Switch tabs:** press ⇧⌘] for the next tab and ⇧⌘[ for the previous one (Go > Next Tab and Go > Previous Tab). ⌃Tab and ⇧⌃Tab work too.
 
 To save the open tabs as a group, right-click the document's title, then choose Save All Open Tabs as a Group. See [Favorites and Tab Groups](favorites-and-tab-groups.md).

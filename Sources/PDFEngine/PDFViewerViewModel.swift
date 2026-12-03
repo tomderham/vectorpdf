@@ -188,7 +188,7 @@ public final class PDFViewerViewModel: ObservableObject {
     /// Whether the sidebar showed before Two-Page Mode hid it, to bring it back after.
     private(set) var sidebarVisibleBeforeTwoPage: Bool?
     /// Whether Search showed on the right before Two-Page Mode hid it.
-    private var rightSearchShownBeforeTwoPage: Bool?
+    var rightSearchShownBeforeTwoPage: Bool?
 
     /// Ends Two-Page Mode, if it's on, bringing the sidebar back as it was.
     private func leaveTwoPageMode() {
@@ -411,9 +411,9 @@ public final class PDFViewerViewModel: ObservableObject {
             if isInspectorVisible != oldValue { rightColumnPane = isInspectorVisible ? .inspector : .search }
         }
     }
-    /// Whether this document keeps Search in the column on the window's right instead of in the
-    /// sidebar, so the sidebar's outline or thumbnails can show beside it. Kept for the document
-    /// (see `moveSearch(toRight:)`).
+    /// Whether Search is in the column on the window's right instead of in the sidebar, so the
+    /// sidebar's outline or thumbnails can show beside it. The same in all of a window's tabs
+    /// (see `WindowSearch.isSearchOnRight`).
     @Published public internal(set) var isSearchOnRight = false
     /// Whether Search shows on the right, while the document keeps it there: the column can be
     /// closed, and Find opens it again.
@@ -556,7 +556,21 @@ public final class PDFViewerViewModel: ObservableObject {
     public var autoNavigateOnSearchResults: Bool = false
     /// This document's recent searches, most recent first (see recordRecentSearch).
     @Published public internal(set) var recentSearches: [String] = []
-    
+    /// Show Sections Only in the Search tab: each section's results are hidden, leaving the sections.
+    @Published public var showsSearchSectionsOnly = false {
+        didSet { if showsSearchSectionsOnly != oldValue { toggledSearchSections = [] } }
+    }
+    /// Search sections opened or closed against `showsSearchSectionsOnly` (`searchSectionKey`).
+    @Published var toggledSearchSections: Set<String> = []
+    /// The search of every tab in this window (Find in All Tabs), shared by its tabs; nil until
+    /// the tab is in a window.
+    @Published public internal(set) var windowSearch: WindowSearch?
+    /// Whether this window's Search searches every tab (`windowSearch.isAllTabs`).
+    @Published public internal(set) var isSearchingAllTabs = false
+    var windowSearchObservations: [AnyCancellable] = []
+    /// The section graph for ranking search results, and the document and outline it was built for.
+    var sectionGraphCache: (key: SectionGraphKey, graph: DocumentSectionGraph)?
+
     // Cross References & Snapshots
     @Published public var activeSnapshots: [SnapshotTarget] = [] {
         didSet {
@@ -1012,8 +1026,8 @@ public final class PDFViewerViewModel: ObservableObject {
             } else {
                 self.sidebarOpeningTab = opening.tab
                 self.isSidebarVisible = opening.isVisible
-                // A document that keeps Search on the right opens with it there.
-                let searchOnRight = !isTransientWindow && savedReadingState?.searchOnRight == true
+                // Search is on its window's side; a window not yet known, the side chosen last.
+                let searchOnRight = !isTransientWindow && (windowSearch?.isSearchOnRight ?? WindowSearch.lastSearchOnRight)
                 self.isSearchOnRight = searchOnRight
                 self.isRightSearchShown = searchOnRight
                 self.rightSearchShownBeforeTwoPage = nil

@@ -26,6 +26,8 @@ import Translation
 extension Notification.Name {
     public static let openFilePathCommand = Notification.Name("openFilePathCommand")
     public static let focusSearchCommand = Notification.Name("focusSearchCommand")
+    /// Find in All Tabs (⇧⌘F): the key window shows its search of every tab.
+    public static let focusAllTabsSearchCommand = Notification.Name("focusAllTabsSearchCommand")
     public static let focusAnchorsCommand = Notification.Name("focusAnchorsCommand")
     /// Object: the `PDFViewerViewModel` whose sidebar should show every tab's anchors.
     public static let showAllTabAnchorsCommand = Notification.Name("showAllTabAnchorsCommand")
@@ -573,6 +575,7 @@ public struct PDFViewerMainView: View {
             WindowAccessor(
                 onWindow: { window in
                     viewModel.currentWindow = window
+                    if !isSnapshotWindow { viewModel.attachWindowSearch() }
                     viewModel.updateTitlebarHeight()
                     if viewModel.windowDelegate == nil {
                         let del = PDFViewerWindowDelegate(viewModel: viewModel)
@@ -668,13 +671,19 @@ public struct PDFViewerMainView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .focusSearchCommand)) { _ in
             guard viewModel.currentWindow?.isKeyWindow == true || viewModel.currentWindow == nil else { return }
-            if viewModel.isSearchOnRight {
-                viewModel.showRightSearch()
-                return
-            }
-            sidebarVisibility = .all
-            viewModel.isSidebarVisible = true
-            selectedSidebarTab = 1
+            // Find searches this document, also when the window was searching every tab.
+            viewModel.showThisDocumentSearch()
+            revealSearch()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .focusAllTabsSearchCommand)) { _ in
+            guard !isSnapshotWindow, viewModel.currentWindow?.isKeyWindow == true else { return }
+            viewModel.showAllTabsSearch()
+            revealSearch()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { notification in
+            // A tab dragged to another window joins that window's search when it comes to the front.
+            guard !isSnapshotWindow, let window = notification.object as? NSWindow, window === viewModel.currentWindow else { return }
+            viewModel.attachWindowSearch()
         }
         .onReceive(NotificationCenter.default.publisher(for: .focusAnchorsCommand)) { _ in
             guard viewModel.currentWindow?.isKeyWindow == true || viewModel.currentWindow == nil else { return }
@@ -854,7 +863,7 @@ public struct PDFViewerMainView: View {
                         }
                     }
                     .onChange(of: viewModel.isSearchOnRight) { _, isOnRight in
-                        // Another document opened that keeps Search on the right.
+                        // Another tab in the window moved Search to the right.
                         if isOnRight && selectedSidebarTab == 1 {
                             selectedSidebarTab = 0
                         }
@@ -1344,6 +1353,17 @@ public struct PDFViewerMainView: View {
     /// The sidebar's Search segment's tooltip, which shows Search on the right when it's there.
     private var searchSegmentTooltip: String {
         viewModel.isSearchOnRight ? "Show Search on the Right (Cmd+F)" : "Search Document (Cmd+F)"
+    }
+
+    /// Shows Search on its side of the window: on the right, or the sidebar's Search tab.
+    private func revealSearch() {
+        if viewModel.isSearchOnRight {
+            viewModel.showRightSearch()
+            return
+        }
+        sidebarVisibility = .all
+        viewModel.isSidebarVisible = true
+        selectedSidebarTab = 1
     }
 
     /// Moves Search between the sidebar and the column on the window's right. Moving it right

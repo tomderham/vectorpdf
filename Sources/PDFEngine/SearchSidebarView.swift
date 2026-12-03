@@ -17,9 +17,10 @@
 
 import SwiftUI
 
-/// The Search tab: the search field, OCR notices, the result count with previous and next, and
-/// the results by outline section and page. It shows in the sidebar, or in the column on the
-/// window's right when the document keeps Search there (see PDFViewerViewModel.isSearchOnRight).
+/// The Search tab: the search field, what it searches (this document or every tab), OCR notices,
+/// the result count with previous and next, and the results by outline section and page. It shows
+/// in the sidebar, or in the column on the window's right when the window keeps Search there (see
+/// WindowSearch.isSearchOnRight). Searching every tab, it shows AllTabsSearchView instead.
 struct SearchSidebarView: View {
     @ObservedObject var viewModel: PDFViewerViewModel
     /// Moves Search to the other side of the window.
@@ -29,6 +30,15 @@ struct SearchSidebarView: View {
     @FocusState private var isSearchResultsFocused: Bool
 
     var body: some View {
+        if viewModel.isSearchingAllTabs, let search = viewModel.windowSearch {
+            AllTabsSearchView(search: search, viewModel: viewModel, moveToOtherSide: moveToOtherSide)
+        } else {
+            documentSearch
+        }
+    }
+
+    /// Searching this document.
+    private var documentSearch: some View {
         VStack(spacing: 8) {
             HStack {
                 NativeSearchField(
@@ -49,7 +59,9 @@ struct SearchSidebarView: View {
                     },
                     onClearRecents: {
                         viewModel.clearRecentSearches()
-                    }
+                    },
+                    onNextSection: { viewModel.nextSearchSection() },
+                    onPreviousSection: { viewModel.previousSearchSection() }
                 )
 
                 if viewModel.isSearching {
@@ -72,6 +84,10 @@ struct SearchSidebarView: View {
             }
             .padding(.horizontal, 8)
             .padding(.top, 4)
+
+            if viewModel.hasOtherDocumentTabs {
+                SearchScopeMenu(viewModel: viewModel)
+            }
 
             if viewModel.isRunningOCR {
                 HStack(spacing: 6) {
@@ -202,9 +218,11 @@ struct SearchSidebarView: View {
                             RecentSearchesListView(viewModel: viewModel)
                                 .padding(.horizontal, 6)
                         }
+                        let activeSection = viewModel.activeSearchSectionGroupId
                         ForEach(viewModel.searchSectionGroups) { sectionGroup in
+                            let isCollapsed = sectionGroup.section != nil && viewModel.isSearchSectionCollapsed(sectionGroup)
                             Section {
-                                ForEach(sectionGroup.pages) { group in
+                                ForEach(isCollapsed ? [] : sectionGroup.pages) { group in
                                     SearchPageSeparatorView(
                                         pageLabel: viewModel.document?.displayLabel(forPage: group.pageIndex) ?? String(group.pageIndex + 1),
                                         count: group.matches.count
@@ -257,8 +275,19 @@ struct SearchSidebarView: View {
                                 }
                             } header: {
                                 if let section = sectionGroup.section {
-                                    SearchSectionHeaderView(path: section.path)
-                                        .id(Self.headerId(sectionGroup.id))
+                                    SearchSectionHeaderView(
+                                        title: section.title,
+                                        path: section.path,
+                                        resultCount: sectionGroup.pages.reduce(0) { $0 + $1.matches.count },
+                                        isCollapsed: isCollapsed,
+                                        isActive: isCollapsed && sectionGroup.id == activeSection,
+                                        toggle: { viewModel.toggleSearchSection(sectionGroup) },
+                                        select: {
+                                            isSearchResultsFocused = true
+                                            viewModel.goToFirstResult(of: sectionGroup)
+                                        }
+                                    )
+                                    .id(Self.headerId(sectionGroup.id))
                                 }
                             }
                         }
@@ -270,10 +299,12 @@ struct SearchSidebarView: View {
                 // The active result is already highlighted.
                 .focusEffectDisabled()
                 .onKeyPress(keys: [.upArrow, .leftArrow, .downArrow, .rightArrow]) { press in
-                    if press.key == .upArrow || press.key == .leftArrow {
-                        viewModel.previousSearchMatch()
+                    let back = press.key == .upArrow || press.key == .leftArrow
+                    // ⌥ steps by section.
+                    if press.modifiers.contains(.option) {
+                        back ? viewModel.previousSearchSection() : viewModel.nextSearchSection()
                     } else {
-                        viewModel.nextSearchMatch()
+                        back ? viewModel.previousSearchMatch() : viewModel.nextSearchMatch()
                     }
                     return .handled
                 }
@@ -285,8 +316,16 @@ struct SearchSidebarView: View {
                     }
                 }
                 .onChange(of: viewModel.searchScrollRevision) { _, _ in
-                    if let targetId = viewModel.activeSearchMatchId {
-                        withAnimation(.easeInOut(duration: 0.15)) {
+                    guard let targetId = viewModel.activeSearchMatchId else { return }
+                    // A result in a closed section: its bar.
+                    let hidden = viewModel.searchSectionGroups.first { group in
+                        group.section != nil && viewModel.isSearchSectionCollapsed(group)
+                            && group.pages.contains { $0.matches.contains { $0.id == targetId } }
+                    }
+                    withAnimation(.easeInOut(duration: 0.15)) {
+                        if let hidden {
+                            proxy.scrollTo(Self.headerId(hidden.id), anchor: .top)
+                        } else {
                             proxy.scrollTo(targetId, anchor: .center)
                         }
                     }
@@ -349,34 +388,73 @@ private struct RecentSearchesListView: View {
 /// The outline section of the results below it: a full-width bar, so it reads as the level above
 /// the page labels. Only the section's own title is shown, cut at the end when it's long (numbered
 /// headings start with their number); the path from the top of the outline is in its help tag.
-private struct SearchSectionHeaderView: View {
+/// The triangle opens and closes the section's results; clicking the bar goes to its first result.
+struct SearchSectionHeaderView: View {
+    let title: String
     let path: [String]
+    /// What the bar says below the title, such as the tabs it's in.
+    var subtitle: String? = nil
+    let resultCount: Int
+    let isCollapsed: Bool
+    /// Closed, and holding the current result.
+    let isActive: Bool
+    let toggle: () -> Void
+    let select: () -> Void
 
     var body: some View {
-        HStack(spacing: 6) {
-            Image(systemName: "list.bullet")
-                .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(Color.accentColor)
-            Text(path.last ?? "")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Color.primary)
-                .lineLimit(1)
-                .truncationMode(.tail)
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            Button(action: toggle) {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 9, weight: .bold))
+                    .foregroundStyle(.secondary)
+                    .rotationEffect(.degrees(isCollapsed ? 0 : 90))
+                    .frame(width: 14, height: 14)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help(isCollapsed ? "Show This Section's Results" : "Hide This Section's Results")
+            .accessibilityLabel(isCollapsed ? "Show results" : "Hide results")
+
+            VStack(alignment: .leading, spacing: 1) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(title)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(isActive ? Color.accentColor : Color.primary)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                    Spacer(minLength: 4)
+                    Text("\(resultCount)")
+                        .font(.caption2.monospacedDigit().weight(.semibold))
+                        .foregroundStyle(.secondary)
+                }
+                if let subtitle {
+                    Text(subtitle)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
+            }
+            .contentShape(Rectangle())
+            .onTapGesture(perform: select)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 14)
+        .padding(.leading, 8)
+        .padding(.trailing, 14)
         .padding(.vertical, 6)
-        .background(.bar)
+        .background(isActive ? AnyShapeStyle(Color.accentColor.opacity(0.12)) : AnyShapeStyle(.bar))
         .overlay(alignment: .bottom) { Divider() }
         .help(path.joined(separator: " › "))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(path.joined(separator: ", "))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel((path + [subtitle].compactMap { $0 } + ["\(resultCount) results"]).joined(separator: ", "))
         .accessibilityAddTraits(.isHeader)
+        .accessibilityAction(named: isCollapsed ? "Show results" : "Hide results", toggle)
+        .accessibilityAction(named: "Go to first result", select)
     }
 }
 
 /// A page's results start here: a plain label, below the section bars and above the result cards.
-private struct SearchPageSeparatorView: View {
+struct SearchPageSeparatorView: View {
     let pageLabel: String
     let count: Int
     
@@ -404,7 +482,7 @@ private struct SearchPageSeparatorView: View {
     }
 }
 
-private struct SearchResultRowView: View {
+struct SearchResultRowView: View {
     let match: SearchResult
     let isActive: Bool
     

@@ -484,6 +484,65 @@ public actor PDFSearchActor {
             .replacingOccurrences(of: "\u{00AD}[ \\t]*\\n[ \\t]*", with: "", options: .regularExpression)
     }
 
+    /// Every page's lines of text with where they are, in page order, for the document's section
+    /// graph (`DocumentSectionGraph`). Read with the search workers, so it takes about as long as
+    /// a search; nil if cancelled or no document is open.
+    public func sectionTextLines() async -> [[SectionTextLine]]? {
+        guard let pool, let first = pool.checkOut() else { return nil }
+        let pageCount = first.pageCount
+        let queue = PageQueue(Array(0..<pageCount))
+        let pages = Mutex([[SectionTextLine]](repeating: [], count: pageCount))
+        let workerCount = self.workerCount
+        await withTaskGroup(of: Void.self) { group in
+            for i in 0..<max(1, min(workerCount, pageCount)) {
+                group.addTask {
+                    guard let worker = i == 0 ? first : pool.checkOut() else { return }
+                    defer { pool.checkIn(worker) }
+                    var done = 0
+                    while !Task.isCancelled, !pool.isClosed, let pageIdx = queue.take() {
+                        let lines = autoreleasepool { Self.textLines(onPage: pageIdx, of: worker) }
+                        pages.withLock { $0[pageIdx] = lines }
+                        done += 1
+                        if done % 5 == 0 { await Task.yield() }
+                    }
+                }
+            }
+        }
+        guard !Task.isCancelled, !pool.isClosed else { return nil }
+        return pages.withLock { $0 }
+    }
+
+    private static func textLines(onPage pageIdx: Int, of worker: SearchResource) -> [SectionTextLine] {
+        let ctx = worker.ctx
+        var pagePtr: FZPage?
+        guard mupdf_page_load(ctx, worker.doc, Int32(pageIdx), &pagePtr, nil) == 0, let page = pagePtr else { return [] }
+        defer { mupdf_page_drop(ctx, page) }
+        var stextPtr: FZStextPage?
+        guard mupdf_stext_page_load(ctx, page, &stextPtr, nil) == 0, let stext = stextPtr else { return [] }
+        defer { mupdf_stext_page_drop(ctx, stext) }
+
+        var lines: [SectionTextLine] = []
+        var blockPtr = mupdf_stext_first_block(stext)
+        while let block = blockPtr {
+            if mupdf_stext_block_type(block) == 0 {
+                var linePtr = mupdf_stext_block_first_line(block)
+                while let line = linePtr {
+                    var scalars = String.UnicodeScalarView()
+                    var charPtr = mupdf_stext_line_first_char(line)
+                    while let ch = charPtr {
+                        if let scalar = UnicodeScalar(UInt32(bitPattern: mupdf_stext_char_c(ch))) { scalars.append(scalar) }
+                        charPtr = mupdf_stext_next_char(ch)
+                    }
+                    let bbox = mupdf_stext_line_bbox(line)
+                    lines.append(SectionTextLine(text: String(scalars), midY: CGFloat(bbox.y0 + bbox.y1) / 2))
+                    linePtr = mupdf_stext_next_line(line)
+                }
+            }
+            blockPtr = mupdf_stext_next_block(block)
+        }
+        return lines
+    }
+
     /// Searches the entire document and returns aggregated results, in page order.
     public func search(query: String, options: SearchOptions = SearchOptions()) async throws -> [SearchResult] {
         var results: [SearchResult] = []

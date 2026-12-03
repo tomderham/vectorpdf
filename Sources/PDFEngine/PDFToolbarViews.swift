@@ -272,6 +272,12 @@ public struct NativeSearchField: NSViewRepresentable {
     var recents: [String]
     var onSelectRecent: ((String) -> Void)?
     var onClearRecents: (() -> Void)?
+    /// Posted to focus this field: Find (⌘F) for a document's search, Find in All Tabs for the
+    /// window's.
+    var focusNotification: Notification.Name
+    /// ⌥Return and ⇧⌥Return: the next or previous section's first result.
+    var onNextSection: (() -> Void)?
+    var onPreviousSection: (() -> Void)?
     
     public init(
         text: Binding<String>,
@@ -281,7 +287,10 @@ public struct NativeSearchField: NSViewRepresentable {
         onPrevious: (() -> Void)? = nil,
         recents: [String] = [],
         onSelectRecent: ((String) -> Void)? = nil,
-        onClearRecents: (() -> Void)? = nil
+        onClearRecents: (() -> Void)? = nil,
+        focusNotification: Notification.Name = .focusSearchCommand,
+        onNextSection: (() -> Void)? = nil,
+        onPreviousSection: (() -> Void)? = nil
     ) {
         self._text = text
         self.placeholder = placeholder
@@ -291,6 +300,9 @@ public struct NativeSearchField: NSViewRepresentable {
         self.recents = recents
         self.onSelectRecent = onSelectRecent
         self.onClearRecents = onClearRecents
+        self.focusNotification = focusNotification
+        self.onNextSection = onNextSection
+        self.onPreviousSection = onPreviousSection
     }
     
     public func makeNSView(context: Context) -> NSSearchField {
@@ -352,7 +364,7 @@ public struct NativeSearchField: NSViewRepresentable {
             NotificationCenter.default.addObserver(
                 self,
                 selector: #selector(handleFocusSearch(_:)),
-                name: .focusSearchCommand,
+                name: parent.focusNotification,
                 object: nil
             )
             NotificationCenter.default.addObserver(
@@ -480,6 +492,15 @@ public struct NativeSearchField: NSViewRepresentable {
         }
         
         public func control(_ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
+            // ⌥Return arrives as insertNewlineIgnoringFieldEditor.
+            let flags = NSApplication.shared.currentEvent?.modifierFlags ?? []
+            if commandSelector == #selector(NSResponder.insertNewlineIgnoringFieldEditor(_:))
+                || (commandSelector == #selector(NSResponder.insertNewline(_:)) && flags.contains(.option)) {
+                if let section = flags.contains(.shift) ? parent.onPreviousSection : parent.onNextSection {
+                    section()
+                    return true
+                }
+            }
             if commandSelector == #selector(NSResponder.insertNewline(_:)) {
                 if let event = NSApplication.shared.currentEvent, event.modifierFlags.contains(.shift) {
                     if let onPrev = parent.onPrevious {
@@ -1138,6 +1159,8 @@ public struct SearchOptionsMenu: View {
             // quotes, and ignored patterns (Settings) are looked past.
             Toggle("Smart Search", isOn: binding(for: \.smartSearch))
             Divider()
+            // Each section's results hidden, to move between sections (⌥⌘G).
+            Toggle("Show Sections Only", isOn: $viewModel.showsSearchSectionsOnly)
             Toggle("Show Search on Right", isOn: Binding(
                 get: { viewModel.isSearchOnRight },
                 set: { if $0 != viewModel.isSearchOnRight { moveToOtherSide() } }

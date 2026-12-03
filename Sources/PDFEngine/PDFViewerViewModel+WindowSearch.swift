@@ -1,0 +1,140 @@
+//
+// VectorPDF
+// Copyright (c) 2026 Thomas Derham
+//
+// This program is free software: you can redistribute it and/or modify it
+// under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or (at your
+// option) any later version.
+//
+// This application links to and incorporates the MuPDF framework, which is
+// Copyright (c) 2006-2026 Artifex Software, Inc.
+//
+// VECTORPDF IS PROVIDED "AS IS" WITHOUT ANY WARRANTY, AND ALL
+// WARRANTIES, WHETHER EXPRESSED OR IMPLIED, INCLUDING WARRANTY OF
+// MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE, ARE DISCLAIMED.
+//
+
+import AppKit
+import Combine
+import Foundation
+
+/// The document and outline a section graph was built for.
+struct SectionGraphKey: Equatable {
+    let document: ObjectIdentifier
+    let outlineRevision: Int
+    /// Page edits move outline entries and text.
+    let pagesVersion: UUID
+}
+
+/// A tab's part in its window's search (see `WindowSearch`): the side Search is on, and Find in All
+/// Tabs.
+extension PDFViewerViewModel {
+    /// Connects this tab to its window's search, made the first time a tab asks. Called when the
+    /// tab's window is set and whenever it comes to the front, since tabs can be moved between
+    /// windows: a tab moved to another window takes that window's side and scope.
+    public func attachWindowSearch() {
+        let search = WindowSearchRegistry.search(for: self)
+        // Coming to the front, the tab's copy of the list shows where the last tab left it.
+        if currentWindow?.isKeyWindow == true { search?.alignList() }
+        attach(to: search)
+    }
+
+    /// Follows `search`'s side and scope from now on.
+    func attach(to search: WindowSearch?) {
+        guard search !== windowSearch else { return }
+        windowSearch = search
+        guard let search else {
+            windowSearchObservations = []
+            isSearchingAllTabs = false
+            return
+        }
+        windowSearchObservations = [
+            search.$isAllTabs.sink { [weak self] allTabs in self?.isSearchingAllTabs = allTabs },
+            search.$isSearchOnRight.sink { [weak self] onRight in self?.followWindowSearchSide(onRight) },
+        ]
+    }
+
+    /// Puts Search on the window's side, showing it on the right when it moves there.
+    private func followWindowSearchSide(_ onRight: Bool) {
+        guard onRight != isSearchOnRight else { return }
+        isSearchOnRight = onRight
+        if isTwoPageMode {
+            rightSearchShownBeforeTwoPage = onRight
+        } else {
+            isRightSearchShown = onRight
+        }
+        if onRight { rightColumnPane = .search }
+    }
+
+    /// Find in All Tabs (⇧⌘F): every tab's Search searches all the window's tabs, for what this tab
+    /// last searched for if that's something else.
+    public func showAllTabsSearch() {
+        if windowSearch == nil { attachWindowSearch() }
+        guard let search = windowSearch else { return }
+        let own = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !own.isEmpty, own != search.query.trimmingCharacters(in: .whitespacesAndNewlines) || search.groups.isEmpty && !search.isSearching {
+            search.query = searchQuery
+            search.options = searchOptions
+            search.search(debounce: .zero)
+        }
+        search.searchAllTabs()
+    }
+
+    /// Back to searching this document, for what all tabs were searched for.
+    public func showThisDocumentSearch() {
+        guard let search = windowSearch, search.isAllTabs else { return }
+        let query = search.query.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !query.isEmpty, query != searchQuery.trimmingCharacters(in: .whitespacesAndNewlines) {
+            searchQuery = search.query
+            searchOptions = search.options
+            performSearch()
+        }
+        search.searchThisDocument()
+    }
+
+    /// Whether this window has other tabs with documents, so searching all of them means more than
+    /// searching this one.
+    public var hasOtherDocumentTabs: Bool {
+        guard !isTransientWindow else { return false }
+        return PDFViewerAppCoordinator.shared.tabGroupViewModels(of: self).contains { $0 !== self && $0.document != nil }
+    }
+
+    /// Shows `results` as this tab's search for `query`, as found by a search of all tabs: the
+    /// page highlights them and the Search tab lists them, without going to one.
+    func showSearchResults(_ results: [SearchResult], for query: String, options: SearchOptions) {
+        searchTask?.cancel()
+        searchQuery = query
+        var own = options
+        own.ignoredPatterns = []
+        searchOptions = own
+        searchResults = results.sorted { a, b in
+            if a.pageIndex != b.pageIndex { return a.pageIndex < b.pageIndex }
+            return (a.highlightQuads.first?.boundingRect.minY ?? 0) < (b.highlightQuads.first?.boundingRect.minY ?? 0)
+        }
+        searchResultsByPage = Dictionary(grouping: searchResults, by: \.pageIndex)
+        isSearching = false
+        activeSearchMatchIndex = 0
+        activeSearchMatchId = nil
+        hasNavigatedToActiveSearchMatch = false
+        autoNavigateOnSearchResults = false
+    }
+
+    /// The document's section graph, for ranking search results by relevance: built the first time
+    /// (reading every page's text, about as long as a search takes) and kept until the outline or
+    /// pages change. Nil for a document with no outline.
+    func sectionGraph() async -> DocumentSectionGraph? {
+        guard isRenderActorReady, let doc = document, !doc.outlineSections.isEmpty else { return nil }
+        let key = SectionGraphKey(document: ObjectIdentifier(doc), outlineRevision: outlineRevision, pagesVersion: thumbnailVersion)
+        if let cached = sectionGraphCache, cached.key == key { return cached.graph }
+        guard let pages = await searchActor.sectionTextLines(), !Task.isCancelled else { return nil }
+        let sections = doc.outlineSections
+        let graph = await Task.detached(priority: .userInitiated) {
+            DocumentSectionGraph.build(outlineSections: sections, pages: pages)
+        }.value
+        // The document may have changed while its text was read.
+        guard document === doc, outlineRevision == key.outlineRevision, thumbnailVersion == key.pagesVersion else { return graph }
+        sectionGraphCache = (key, graph)
+        return graph
+    }
+}

@@ -124,4 +124,64 @@ struct TabGroupWindowTests {
         }
         try await Task.sleep(for: .milliseconds(400))
     }
+
+    /// Search is the window's: every tab searches all tabs together and keeps Search on the same
+    /// side, a result in another tab brings that tab to the front, and Combine Sections with the
+    /// Same Number and the side are kept with the saved group.
+    @Test(.showsWindows) func findInAllTabsIsSharedByTheWindowsTabs() async throws {
+        _ = NSApplication.shared
+        let chosenBefore = WindowSearch.lastSearchOnRight
+        defer { WindowSearch.lastSearchOnRight = chosenBefore }
+        let manager = TabGroupManager.shared
+        let saved = manager.addGroup(name: "All Tabs Search Test", documentPaths: [testFile("rfc9457.pdf"), testFile("lcms2-tutorial.pdf")])
+        defer { _ = manager.removeGroup(saved.id) }
+        func viewModel(_ window: NSWindow) -> PDFViewerViewModel? {
+            (window.contentViewController as? NSHostingController<PDFViewerMainView>)?.rootView.viewModel
+        }
+
+        let opened = try #require(DocumentWindowing.openGroup(saved))
+        try await Task.sleep(for: .milliseconds(800))
+        let tabs = opened.tabbedWindows ?? [opened]
+        #expect(tabs.count == 2)
+        let models = tabs.compactMap(viewModel)
+        #expect(models.count == 2 && models.allSatisfy { $0.document != nil })
+        let front = try #require(viewModel(opened.tabGroup?.selectedWindow ?? opened))
+        let other = try #require(models.first { $0 !== front })
+
+        front.showAllTabsSearch()
+        other.attachWindowSearch()
+        let search = try #require(front.windowSearch)
+        #expect(other.windowSearch === search)
+        #expect(front.isSearchingAllTabs && other.isSearchingAllTabs)
+
+        search.query = "the"
+        search.search(debounce: .zero)
+        for _ in 0..<600 where search.isSearching { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(search.isRanked)
+
+        // A result in the tab behind brings it to the front.
+        let inOther = try #require(search.orderedResults.first { $0.document.viewModel === other })
+        // The list was scrolled in the front tab; the tab coming to the front is told to show the same.
+        search.topVisibleResultId = search.orderedResults[0].result.id
+        let align = search.alignRevision
+        search.go(to: inOther.result)
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(opened.tabGroup?.selectedWindow === other.currentWindow)
+        #expect(search.alignRevision > align)
+        #expect(other.activeSearchMatchId == inOther.result.id)
+
+        search.combinesSectionNumbers = true
+        #expect(manager.group(withId: saved.id)?.combinesSectionNumbers == true)
+
+        // Search moved in one tab moves in the other, and the group keeps the side.
+        let side = other.isSearchOnRight
+        other.moveSearch(toRight: !side)
+        #expect(front.isSearchOnRight == !side)
+        #expect(manager.group(withId: saved.id)?.searchOnRight == !side)
+
+        other.showThisDocumentSearch()
+        #expect(!front.isSearchingAllTabs && !other.isSearchingAllTabs)
+        for window in opened.tabbedWindows ?? [opened] { window.close() }
+        try await Task.sleep(for: .milliseconds(400))
+    }
 }

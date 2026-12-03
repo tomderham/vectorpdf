@@ -29,6 +29,12 @@ public struct TabGroup: Codable, Identifiable, Equatable {
     public var documentPaths: [String]
     public let dateAdded: Date
     public var dateModified: Date
+    /// Find in All Tabs treats sections with the same number in its tabs as one (see
+    /// `WindowSearch.combinesSectionNumbers`). Nil in groups saved before it existed: off.
+    public var combinesSectionNumbers: Bool?
+    /// Whether the group's window keeps Search on the right. Nil in groups saved before it
+    /// existed: the side chosen last.
+    public var searchOnRight: Bool?
 
     public init(
         id: UUID = UUID(),
@@ -105,6 +111,20 @@ public final class TabGroupManager: ObservableObject {
     public func rename(_ id: UUID, to name: String) {
         guard let idx = groups.firstIndex(where: { $0.id == id }) else { return }
         groups[idx].name = name
+        saveGroups()
+    }
+
+    /// Keeps a group's Combine Sections with the Same Number setting, chosen in Find in All Tabs.
+    public func setCombinesSectionNumbers(_ combines: Bool, for id: UUID) {
+        guard let idx = groups.firstIndex(where: { $0.id == id }), (groups[idx].combinesSectionNumbers ?? false) != combines else { return }
+        groups[idx].combinesSectionNumbers = combines
+        saveGroups()
+    }
+
+    /// Keeps the side of the window a group's Search is on.
+    public func setSearchOnRight(_ onRight: Bool, for id: UUID) {
+        guard let idx = groups.firstIndex(where: { $0.id == id }), groups[idx].searchOnRight != onRight else { return }
+        groups[idx].searchOnRight = onRight
         saveGroups()
     }
 
