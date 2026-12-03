@@ -295,7 +295,7 @@ extension PDFDocumentCore {
     /// its text's styles. `progress` is told each page read; `isCancelled` stops it (nil).
     public func findHeadings(progress: (Int) -> Void = { _ in }, isCancelled: () -> Bool = { false }) -> [FoundHeading]? {
         guard isPDF else { return [] }
-        if (try? withLockedDocument({ ctx, doc in mupdf_pdf_is_tagged(ctx, doc) != 0 })) == true {
+        if withLockedDocument({ ctx, doc in mupdf_pdf_is_tagged(ctx, doc) != 0 }) {
             var tagged: [FoundHeading] = []
             for page in 0..<pageCount {
                 if isCancelled() { return nil }
@@ -315,7 +315,7 @@ extension PDFDocumentCore {
     }
 
     private func taggedHeadings(onPage page: Int) -> [FoundHeading] {
-        (try? withLockedDocument { ctx, doc -> [FoundHeading] in
+        withLockedDocument { ctx, doc -> [FoundHeading] in
             var list: UnsafeMutablePointer<vp_tagged_heading>?
             var count: Int32 = 0
             guard mupdf_page_tagged_headings(ctx, doc, Int32(page), &list, &count, nil) == 0 else { return [] }
@@ -325,7 +325,7 @@ extension PDFDocumentCore {
                 guard !title.isEmpty else { return nil }
                 return FoundHeading(level: max(1, Int(h.level)), title: title, page: page, top: CGFloat(h.bbox.y0))
             }
-        }) ?? []
+        }
     }
 
     /// Replaces the outline with one of `headings`; returns the edits that undo it, to make in

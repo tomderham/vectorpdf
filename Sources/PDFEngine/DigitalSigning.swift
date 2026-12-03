@@ -268,7 +268,7 @@ extension PDFDocumentCore {
 
     /// What signing draws in a field `size` points big, at `scale` pixels a point.
     public func signaturePreview(size: CGSize, scale: CGFloat, name: String, appearance: SignatureAppearance) -> CGImage? {
-        try? withLockedDocument { ctx, doc -> CGImage? in
+        withLockedDocument { ctx, doc -> CGImage? in
             let flags = Self.signatureFlags(hasGraphic: appearance.graphic != nil)
             let graphic = appearance.graphic ?? Data()
             let pix = graphic.withUnsafeBytes { png in
@@ -296,7 +296,7 @@ extension PDFDocumentCore {
     /// Whether the page's `widgetIndex`'th widget is a signature field signed already.
     public func isSignedSignatureField(page: Int, widgetIndex: Int) -> Bool {
         guard isPDF else { return false }
-        return (try? withLockedDocument { ctx, doc in mupdf_page_widget_is_signed(ctx, doc, Int32(page), Int32(widgetIndex)) != 0 }) == true
+        return withLockedDocument { ctx, doc in mupdf_page_widget_is_signed(ctx, doc, Int32(page), Int32(widgetIndex)) != 0 }
     }
 
     /// Signs a signature field: the page's `widgetIndex`'th widget, or a new field at `rect`
