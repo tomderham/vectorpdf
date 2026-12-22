@@ -256,8 +256,7 @@ public final class SpatialTextSelector: Sendable {
     /// columns, such as a full-width heading — the ordering rule of Breuel's layout analysis.
     /// Nil when the selection doesn't cross columns.
     private func crossColumnSlices(
-        textBlocks: [TextBlock], tables: [LayoutTable], pos1: TextPosition, pos2: TextPosition,
-        isLineNumber: (TextLine) -> Bool
+        textBlocks: [TextBlock], tables: [LayoutTable], pos1: TextPosition, pos2: TextPosition
     ) -> [SelectedSlice]? {
         let block1 = textBlocks[pos1.blockIndex], block2 = textBlocks[pos2.blockIndex]
         func isColumnText(_ block: TextBlock) -> Bool {
@@ -302,7 +301,7 @@ public final class SpatialTextSelector: Sendable {
             var slices: [SelectedSlice] = []
             for bIdx in column.blocks {
                 let block = textBlocks[bIdx]
-                for (lIdx, line) in block.lines.enumerated() where !line.characters.isEmpty && !isLineNumber(line) {
+                for (lIdx, line) in block.lines.enumerated() where !line.characters.isEmpty {
                     let midY = line.bbox.midY
                     let top = isFirst ? firstLine.bbox.midY - 1 : regionTop
                     let bottom = isLast ? lastLine.bbox.midY + 1 : regionBottom
@@ -319,7 +318,14 @@ public final class SpatialTextSelector: Sendable {
         return result.isEmpty ? nil : result
     }
 
-    private func selectReadingOrder(on textBlocks: [TextBlock], tables: [LayoutTable], from startPoint: CGPoint, to endPoint: CGPoint) -> SelectionResult {
+    private func selectReadingOrder(on allBlocks: [TextBlock], tables: [LayoutTable], from startPoint: CGPoint, to endPoint: CGPoint) -> SelectionResult {
+        // Margin line numbers are left out before anything else, so that a selection doesn't start
+        // or end at one, or take its column from one. MuPDF often puts them in the same block as
+        // the body line beside them. Only numbers left of all the page's text count, so a table's
+        // numeric first column (an Order column, say) is kept.
+        let isLineNumber = Self.lineNumberTest(for: allBlocks.flatMap(\.lines))
+        let textBlocks = allBlocks.compactMap { $0.removingLines(where: isLineNumber) }
+
         guard let pos1 = resolvePosition(at: startPoint, in: textBlocks),
               let pos2 = resolvePosition(at: endPoint, in: textBlocks) else {
             return SelectionResult(text: "", highlightQuads: [], boundingRect: .zero, mode: .readingOrder)
@@ -329,17 +335,11 @@ public final class SpatialTextSelector: Sendable {
             return SelectionResult(text: "", highlightQuads: [], boundingRect: .zero, mode: .readingOrder)
         }
 
-        // The page's left text margin, measured from its lines: MuPDF often puts a margin line
-        // number in the same block as the body line beside it, so the check by block below
-        // misses those. Only numbers left of all the page's text count, so a table's numeric
-        // first column (an Order column, say) is kept.
-        let isPageLineNumber = Self.lineNumberTest(for: textBlocks.flatMap(\.lines))
-
         var slices: [SelectedSlice]
-        if let crossColumn = crossColumnSlices(textBlocks: textBlocks, tables: tables, pos1: pos1, pos2: pos2, isLineNumber: isPageLineNumber) {
+        if let crossColumn = crossColumnSlices(textBlocks: textBlocks, tables: tables, pos1: pos1, pos2: pos2) {
             slices = crossColumn
         } else {
-            slices = bandSlices(textBlocks: textBlocks, tables: tables, pos1: pos1, pos2: pos2, isLineNumber: isPageLineNumber)
+            slices = bandSlices(textBlocks: textBlocks, tables: tables, pos1: pos1, pos2: pos2)
             slices = ordered(slices)
         }
 
@@ -425,8 +425,7 @@ public final class SpatialTextSelector: Sendable {
     /// The lines in the horizontal band from the start of a selection to its end, within the
     /// selection's column — the usual case, a selection running down a column or along a line.
     private func bandSlices(
-        textBlocks: [TextBlock], tables: [LayoutTable], pos1: TextPosition, pos2: TextPosition,
-        isLineNumber: (TextLine) -> Bool
+        textBlocks: [TextBlock], tables: [LayoutTable], pos1: TextPosition, pos2: TextPosition
     ) -> [SelectedSlice] {
         // Order endpoints by page geometry (Y, then X) rather than block index.
         let line1 = textBlocks[pos1.blockIndex].lines[pos1.lineIndex]
@@ -460,8 +459,11 @@ public final class SpatialTextSelector: Sendable {
         let spanMinX = min(startBlock.bbox.minX, endBlock.bbox.minX)
         let spanMaxX = max(startBlock.bbox.maxX, endBlock.bbox.maxX)
         func isOutsideSpan(_ block: TextBlock) -> Bool {
+            // Of the narrower of the two: a selection between two short lines has a narrow span,
+            // and the full-width paragraph between them is still in its column.
             let overlapWidth = min(block.bbox.maxX, spanMaxX) - max(block.bbox.minX, spanMinX)
-            return block.bbox.width <= 0 || overlapWidth / block.bbox.width < 0.5
+            let width = min(block.bbox.width, spanMaxX - spanMinX)
+            return width <= 0 || overlapWidth / width < 0.5
         }
 
         // Blocks overlapping the vertical band.
@@ -489,7 +491,6 @@ public final class SpatialTextSelector: Sendable {
 
                 let line = block.lines[lIdx]
                 guard !line.characters.isEmpty else { continue }
-                if isLineNumber(line) { continue }
                 // Verify intermediate lines fall within the vertical band.
                 if !isFirstBlock && !isLastBlock {
                     let lineOverlap = min(line.bbox.maxY, bandMaxY) - max(line.bbox.minY, bandMinY)
@@ -667,31 +668,81 @@ public final class SpatialTextSelector: Sendable {
         return Int(text)
     }
 
-    /// Which of a page's `lines` are margin line numbers: plain numbers left of the body text
-    /// that count up at a steady pitch — numbering every line, or every fifth, say — or, with too
-    /// few to tell (a title page's two), one per line of text. Section or clause numbers hanging
-    /// in the margin also count up, but are as far apart as their paragraphs are long.
+    /// Which of a page's `lines` are margin line numbers: the page's leftmost column of plain
+    /// numbers, if no text starts left of it and it counts up at a steady pitch — numbering every
+    /// line, or every fifth, say — or, with too few to tell (a title page's two), one per line of
+    /// text. Section or clause numbers hanging in the margin also count up, but are as far apart
+    /// as their paragraphs are long. A table's column of numbers is one of the page's own: its
+    /// heading, the caption or a running header starts at or left of it.
     static func lineNumberTest(for lines: [TextLine]) -> (TextLine) -> Bool {
-        guard let bodyLeft = bodyLeftEdge(of: lines) else { return { _ in false } }
-        let candidates = lines.filter { isLineNumberGutter(line: $0, bodyLeftMargin: bodyLeft) }
-            .sorted { $0.bbox.midY < $1.bbox.midY }
-        guard candidates.count >= 2 else { return { _ in false } }
+        let none: (TextLine) -> Bool = { _ in false }
+        guard let column = leftmostNumberColumn(of: lines) else { return none }
 
         // Distance down the page per number, against the distance between lines of text.
+        let numbers = column.lines.sorted { $0.bbox.midY < $1.bbox.midY }
         var pitches: [CGFloat] = []
-        for (a, b) in zip(candidates, candidates.dropFirst()) {
+        for (a, b) in zip(numbers, numbers.dropFirst()) {
             let step = lineNumberValue(b)! - lineNumberValue(a)!
             if step > 0 { pitches.append((b.bbox.midY - a.bbox.midY) / CGFloat(step)) }
         }
-        let pairs = candidates.count - 1
-        guard pitches.count * 4 >= pairs * 3 else { return { _ in false } }
+        let pairs = numbers.count - 1
+        guard !pitches.isEmpty, pitches.count * 4 >= pairs * 3 else { return none }
+        pitches.sort()
+        let usualPitch = pitches[pitches.count / 2]
+        // Numbers going up by more than there is room for lines between them (channels 436, 440,
+        // 444 on successive rows) don't count lines.
+        let heights = numbers.map(\.bbox.height).sorted()
+        guard usualPitch >= heights[heights.count / 2] * 0.5, isLeftOfText(column, pitch: usualPitch, in: lines) else { return none }
+
         func mostlyNear(_ pitch: CGFloat) -> Bool {
             pitch > 0 && pitches.filter { abs($0 - pitch) <= pitch * 0.2 }.count * 4 >= pairs * 3
         }
-        let isSteady = pitches.count >= 2 && mostlyNear(pitches.sorted()[pitches.count / 2])
-        let matchesText = textLinePitch(lines).map(mostlyNear) ?? false
-        guard isSteady || matchesText else { return { _ in false } }
-        return { isLineNumberGutter(line: $0, bodyLeftMargin: bodyLeft) }
+        let isSteady = pitches.count >= 2 && mostlyNear(usualPitch)
+        if bodyLeftEdge(of: lines) == nil {
+            // A page with hardly any text, such as a figure: only a clear run of numbers will do.
+            guard isSteady, numbers.count >= 5 else { return none }
+        } else {
+            guard isSteady || (textLinePitch(lines).map(mostlyNear) ?? false) else { return none }
+        }
+        return { line in
+            line.bbox.minX >= column.minX - 0.5 && line.bbox.maxX <= column.maxX + 0.5 && lineNumberValue(line) != nil
+        }
+    }
+
+    private struct NumberColumn {
+        var minX: CGFloat, maxX: CGFloat, lines: [TextLine]
+    }
+
+    /// The leftmost two or more plain numbers one above another, however they are aligned.
+    private static func leftmostNumberColumn(of lines: [TextLine]) -> NumberColumn? {
+        var columns: [NumberColumn] = []
+        let numbers = lines.filter { $0.bbox.width < 45 && lineNumberValue($0) != nil }
+        for line in numbers.sorted(by: { $0.bbox.minX < $1.bbox.minX }) {
+            if let last = columns.indices.last, line.bbox.minX < columns[last].maxX {
+                columns[last].maxX = max(columns[last].maxX, line.bbox.maxX)
+                columns[last].lines.append(line)
+            } else {
+                columns.append(NumberColumn(minX: line.bbox.minX, maxX: line.bbox.maxX, lines: [line]))
+            }
+        }
+        return columns.first { $0.lines.count >= 2 }
+    }
+
+    /// Whether the page's text is all to the right of `column`, whose numbers are `pitch` apart.
+    /// Text turned on its side and small print (a printer's slug line, a preprint server's
+    /// banner) can be anywhere. So can one row of other text well clear of the numbers, such as a
+    /// label at the top of the page; one right above them is a table column's heading.
+    private static func isLeftOfText(_ column: NumberColumn, pitch: CGFloat, in lines: [TextLine]) -> Bool {
+        let text = lines.filter { line in
+            line.characters.contains { $0.char.isLetter } && !(line.characters.count > 2 && line.bbox.height > line.bbox.width)
+        }
+        let sizes = text.flatMap(\.characters).map(\.size).sorted()
+        guard !sizes.isEmpty else { return false }
+        let smallPrint = sizes[sizes.count / 2] * 0.75
+        let left = text.filter { $0.bbox.minX < column.maxX && ($0.characters.map(\.size).max() ?? 0) >= smallPrint }.map(\.bbox.midY)
+        guard let top = left.min(), let bottom = left.max() else { return true }
+        let isOneRow = bottom - top < 3
+        return isOneRow && column.lines.allSatisfy { abs($0.bbox.midY - top) > pitch * 2 }
     }
 
     /// The usual distance from one row of text to the next.

@@ -201,6 +201,14 @@ public struct TextBlock: Sendable, Equatable {
         self.text = lines.map { $0.text }.joined(separator: "\n")
         self.vectorInfo = vectorInfo
     }
+
+    /// The block without the lines that match, its box fitted to the rest; nil if none are left.
+    func removingLines(where shouldRemove: (TextLine) -> Bool) -> TextBlock? {
+        let kept = lines.filter { !shouldRemove($0) }
+        if kept.count == lines.count { return self }
+        guard !kept.isEmpty else { return nil }
+        return TextBlock(type: type, bbox: kept.reduce(CGRect.null) { $0.union($1.bbox) }, lines: kept, vectorInfo: vectorInfo)
+    }
 }
 
 public struct StructuredPage: Sendable {
@@ -216,6 +224,16 @@ public struct StructuredPage: Sendable {
         let upright = bounds.applying(pageTransform.inverted())
         return (CGPoint(x: upright.minX, y: upright.minY).applying(pageTransform),
                 CGPoint(x: upright.maxX, y: upright.maxY).applying(pageTransform))
+    }
+
+    /// The page without the text lines whose boxes are in `boxes`.
+    func removingLines(at boxes: [CGRect]) -> StructuredPage {
+        guard !boxes.isEmpty else { return self }
+        var page = StructuredPage(pageIndex: pageIndex, bounds: bounds, blocks: blocks.compactMap { block in
+            block.type == .text ? block.removingLines { boxes.contains($0.bbox) } : block
+        })
+        page.pageTransform = pageTransform
+        return page
     }
 
     public var plainText: String {

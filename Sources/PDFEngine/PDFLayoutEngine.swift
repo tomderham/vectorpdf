@@ -430,15 +430,23 @@ public final class PDFLayoutEngine: Sendable {
             }
         }
 
-        var groups: [Int: [StrokeLine]] = [:]
+        // In the order they're drawn, not a dictionary's, which changes from run to run: where
+        // two overlap, the first is the one text belongs to.
+        var groups: [[StrokeLine]] = []
+        var groupOfRoot: [Int: Int] = [:]
         for i in 0..<allStrokes.count {
             let root = findRoot(i)
-            groups[root, default: []].append(allStrokes[i])
+            if let group = groupOfRoot[root] {
+                groups[group].append(allStrokes[i])
+            } else {
+                groupOfRoot[root] = groups.count
+                groups.append([allStrokes[i]])
+            }
         }
 
         var detectedTables: [LayoutTable] = []
 
-        for (_, strokes) in groups {
+        for strokes in groups {
             let groupH = strokes.filter { $0.isHorizontal }
             let groupV = strokes.filter { !$0.isHorizontal }
 

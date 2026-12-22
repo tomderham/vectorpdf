@@ -94,7 +94,28 @@ extension PDFViewerViewModel {
         }
     }
 
-    /// Handles reading-order text selection spanning across page boundaries.
+    /// The boxes of a page's running headers and footers, page number included: lines that repeat
+    /// at the same place on the pages around it, as document comparison finds them. Facing pages
+    /// can have different ones, so most of the pages looked at are on the same side as this one.
+    private func runningLines(on pageIndex: Int) -> [CGRect] {
+        if let boxes = runningLineBoxes[pageIndex] { return boxes }
+        let nearby = [-4, -2, -1, 0, 1, 2, 4].map { pageIndex + $0 }.filter { $0 >= 0 && $0 < (document?.pageCount ?? 0) }
+        var pages: [(bounds: CGRect, lines: [ComparedText.Line])] = []
+        var position: Int?
+        for index in nearby {
+            guard let page = selectablePage(index) else { continue }
+            if index == pageIndex { position = pages.count }
+            pages.append((page.bounds, ComparedText.lines(of: page)))
+        }
+        guard let position else { return [] }
+        let boxes = ComparedText.runningLines(pages: pages)[position].map { pages[position].lines[$0].bbox }
+        runningLineBoxes[pageIndex] = boxes
+        return boxes
+    }
+
+    /// Handles reading-order text selection spanning across page boundaries. The headers and
+    /// footers it passes on the way from one page to the next aren't part of the text, so they are
+    /// left out, unless the selection starts or ends in one.
     public func handleCrossPageDragSelect(pageA: Int, pointA: CGPoint, pageB: Int, pointB: CGPoint) {
         guard pageA != pageB else {
             handleDragSelect(pageIndex: pageA, startPagePoint: pointA, currentPagePoint: pointB)
@@ -106,6 +127,13 @@ extension PDFViewerViewModel {
         for pageIdx in firstPage...lastPage {
             guard let stext = selectablePage(pageIdx) else { continue }
             let (topLeft, bottomRight) = stext.fullSelectionPoints
+            let ownPoint = pageIdx == firstPage ? firstPoint : pageIdx == lastPage ? lastPoint : nil
+            let running = runningLines(on: pageIdx)
+            let isInRunningLine = ownPoint.map { point in
+                let upright = point.applying(stext.pageTransform.inverted())
+                return running.contains { $0.minY - 3 <= upright.y && upright.y <= $0.maxY + 3 }
+            } ?? false
+            let page = isInRunningLine ? stext : stext.removingLines(at: running)
 
             let from: CGPoint
             let to: CGPoint
@@ -121,7 +149,7 @@ extension PDFViewerViewModel {
                 to = bottomRight
             }
 
-            let res = textSelector.selectText(on: stext, from: from, to: to, mode: .readingOrder)
+            let res = textSelector.selectText(on: page, from: from, to: to, mode: .readingOrder)
             if !res.text.isEmpty || !res.highlightQuads.isEmpty {
                 results.append(PageSelectionResult(pageIndex: pageIdx, result: res))
             }

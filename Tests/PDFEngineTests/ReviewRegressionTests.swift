@@ -858,6 +858,95 @@ struct ReviewRegressionTests {
         #expect(index.hasSuffix("1 2 3 4 5 6"))
     }
 
+    /// The numbers 1... down the left margin, as on a draft that numbers its lines.
+    private func lineNumbers(_ count: Int) -> [TextBlock] {
+        (0..<count).map { block("\($0 + 1)", x: $0 < 9 ? 55 : 50, y: 90 + CGFloat($0) * 14) }
+    }
+
+    /// A table of codes whose rows are one or two lines high, with nothing else on the page
+    /// starting at the text margin: the leftmost aligned text is the table's second column.
+    private func codeTable(firstCode: Int, rowHeights: [CGFloat]) -> [TextBlock] {
+        var blocks = [block("Status codes (continued)", x: 215, y: 70),
+                      block("Code", x: 105, y: 90), block("Name", x: 155, y: 90), block("Meaning", x: 310, y: 90)]
+        var y: CGFloat = 110
+        for (i, height) in rowHeights.enumerated() {
+            blocks += [block("\(firstCode + i)", x: 115, y: y), block("NAME_OF_CODE", x: 155, y: y),
+                       block("What the code means", x: 310, y: y)]
+            y += height
+        }
+        return blocks
+    }
+
+    /// On a page that is all table, its numbers and the margin's are both left of the aligned
+    /// text. Only the margin's are line numbers.
+    @Test func tableFillingANumberedPageKeepsItsNumbersOnly() {
+        let table = codeTable(firstCode: 13, rowHeights: [28, 28, 18, 28, 28, 46, 28, 18, 18, 28])
+        let result = SpatialTextSelector().selectText(on: page(lineNumbers(30) + table),
+                                                      from: CGPoint(x: 105, y: 96), to: CGPoint(x: 310 + 19 * 5, y: 360))
+        #expect(result.highlightQuads.allSatisfy { $0.boundingRect.minX >= 100 }, "line numbers in \(result.text)")
+        for code in 13...22 {
+            #expect(collapsed(result.text).contains("\(code) NAME_OF_CODE"), "missing \(code) in \(result.text)")
+        }
+    }
+
+    /// The same table without line numbers, its rows evenly spaced: the codes count up like line
+    /// numbers do, but text starts left of them.
+    @Test func evenlySpacedTableNumbersAreNotLineNumbers() {
+        let table = codeTable(firstCode: 13, rowHeights: Array(repeating: 18, count: 10))
+        let index = collapsed(page(table).searchableIndex.text)
+        for code in 13...22 { #expect(index.contains("\(code) NAME_OF_CODE")) }
+    }
+
+    /// A numbered page with too little text for a margin to show, such as a figure's.
+    @Test func numberedPageWithHardlyAnyTextHasLineNumbers() {
+        let blocks = lineNumbers(30) + [block("Figure 9-1", x: 260, y: 300)]
+        #expect(collapsed(page(blocks).searchableIndex.text).hasPrefix("Figure 9-1 1 2 3"))
+        // Channel numbers four apart on successive rows aren't counting lines.
+        let channels = (0..<12).map { block("\(436 + $0 * 4)", x: 95, y: 120 + CGFloat($0) * 18) } + [block("MHz", x: 200, y: 120)]
+        let lines = channels.flatMap(\.lines)
+        #expect(!lines.contains(where: SpatialTextSelector.lineNumberTest(for: lines)))
+    }
+
+    /// Numbered references aligned with the text aren't line numbers, though the page has them.
+    @Test func numberedReferencesOnANumberedPageAreKept() {
+        let references = (0..<4).flatMap { i in
+            [block("\(i + 7).", x: 90, y: 118 + CGFloat(i) * 56), block("Title of the referenced standard", x: 119, y: 118 + CGFloat(i) * 56)]
+        }
+        let index = collapsed(page(lineNumbers(30) + references).searchableIndex.text)
+        for number in 7...10 { #expect(index.contains("\(number). Title of")) }
+    }
+
+    /// A preprint server's banner over the page, a few rows of small print, doesn't stop the
+    /// numbers under it being line numbers.
+    @Test func smallPrintLeftOfLineNumbersIsIgnored() {
+        let banner = (0..<3).map { row -> TextBlock in
+            let chars = "preprint made available under a license".enumerated().map { i, ch in
+                TextCharacter(char: ch, quad: PDFQuad(rect: CGRect(x: 20 + CGFloat(i) * 3, y: 10 + CGFloat(row) * 8, width: 3, height: 7)),
+                              origin: CGPoint(x: 20 + CGFloat(i) * 3, y: 16 + CGFloat(row) * 8), size: 6, fontName: "Helvetica")
+            }
+            let bbox = CGRect(x: 20, y: 10 + CGFloat(row) * 8, width: CGFloat(chars.count) * 3, height: 7)
+            return TextBlock(type: .text, bbox: bbox, lines: [TextLine(bbox: bbox, characters: chars)])
+        }
+        let body = (0..<20).map { block("Body text of a numbered line", x: 80, y: 90 + CGFloat($0) * 14) }
+        let lines = (banner + lineNumbers(20) + body).flatMap(\.lines)
+        #expect(lines.filter(SpatialTextSelector.lineNumberTest(for: lines)).count == 20)
+    }
+
+    /// A MIB object's description between two short lines: the narrow span from the first to the
+    /// last isn't a column that the full-width paragraph between them is outside.
+    @Test func wideParagraphBetweenShortLinesIsSelected() {
+        let blocks = lineNumbers(5) + [
+            block("JOIN.request primitive.", x: 126, y: 90),
+            block("When this object is true, this indicates that the feature is enabled on this", x: 126, y: 104),
+            block("::= { dot11StationConfigEntry 255 }", x: 90, y: 118),
+        ]
+        // From the page's corner, as when the selection comes from the page before.
+        for start in [CGPoint.zero, CGPoint(x: 127, y: 96)] {
+            let result = SpatialTextSelector().selectText(on: page(blocks), from: start, to: CGPoint(x: 90 + 35 * 5, y: 124))
+            #expect(collapsed(result.text) == "JOIN.request primitive. When this object is true, this indicates that the feature is enabled on this ::= { dot11StationConfigEntry 255 }")
+        }
+    }
+
     @Test func twoColumnSelectionStaysInItsColumn() {
         let blocks = [
             block("Left column first line of text here", x: 50, y: 100),

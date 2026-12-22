@@ -259,7 +259,11 @@ public final class PDFViewerViewModel: ObservableObject {
     
     // Page Metadata
     @Published public var pageLinks: [Int: [SnapshotTarget]] = [:]
-    @Published public var pageStructuredData: [Int: StructuredPage] = [:]
+    @Published public var pageStructuredData: [Int: StructuredPage] = [:] {
+        didSet { runningLineBoxes.removeAll() }
+    }
+    /// The running headers and footers of pages a selection has crossed (see `runningLines(on:)`).
+    var runningLineBoxes: [Int: [CGRect]] = [:]
     @Published public var activeSelection: (pageIndex: Int, result: SelectionResult)? {
         didSet { updateSelectionReadout() }
     }
@@ -606,7 +610,10 @@ public final class PDFViewerViewModel: ObservableObject {
 
     // Redaction, Callout & On-Device OCR
     @Published public var ocrResults: [Int: PDFOCRPageResult] = [:] {
-        didSet { ocrTextPages.removeAll() }
+        didSet {
+            ocrTextPages.removeAll()
+            runningLineBoxes.removeAll()
+        }
     }
     /// `ocrResults` as selection reads them. Selecting runs on every mouse move while dragging.
     var ocrTextPages: [Int: StructuredPage] = [:]

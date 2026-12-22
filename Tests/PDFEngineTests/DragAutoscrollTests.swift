@@ -161,6 +161,33 @@ private final class ScrollingCanvasFixture {
         #expect(fixture.vm.selectionAnchor?.pageIndex == 1)
         canvas.mouseUp(with: fixture.event(.leftMouseUp, at: point, modifiers: .shift))
     }
+    /// Text selected from one page to the next leaves out the footer and header it passes, but
+    /// one the selection starts in is wanted.
+    @Test func selectingAcrossPagesLeavesOutRunningHeadersAndFooters() async throws {
+        let vm = PDFViewerViewModel()
+        vm.isTransientWindow = true
+        await vm.loadDocument(from: Fixture.url("rfc9457.pdf").path)
+        let page = try #require(vm.selectablePage(5)), next = try #require(vm.selectablePage(6))
+        let footer = try #require(page.allLines.first { $0.text.contains("Standards Track") })
+        let header = try #require(next.allLines.first { $0.text.contains("RFC 9457") && $0.bbox.midY < 60 })
+        let end = try #require(next.allLines.first { $0.text.contains("the HTTP status code.") })
+        let endPoint = CGPoint(x: end.bbox.maxX, y: end.bbox.midY)
+
+        vm.handleCrossPageDragSelect(pageA: 5, pointA: CGPoint(x: 66, y: 110), pageB: 6, pointB: endPoint)
+        let text = vm.activeSelectionCombinedText
+        #expect(text.hasPrefix("The \"type\" member is a JSON string"))
+        #expect(text.contains("Consumers can use the status member"))
+        #expect(text.hasSuffix("the HTTP status code."))
+        #expect(!text.contains("Standards Track") && !text.contains("Page 6") && !text.contains(header.text))
+
+        vm.handleCrossPageDragSelect(pageA: 5, pointA: CGPoint(x: footer.bbox.minX, y: footer.bbox.midY), pageB: 6, pointB: endPoint)
+        #expect(vm.activeSelection?.result.text.contains("Standards Track") == true)
+
+        // Select All is of everything on the page.
+        vm.currentPageIndex = 5
+        vm.selectAllOnCurrentPage()
+        #expect(vm.activeSelectionCombinedText.contains("Standards Track"))
+    }
 }
 
 /// A canvas can outlive its view model briefly, as when a tab closes with a change still queued.
