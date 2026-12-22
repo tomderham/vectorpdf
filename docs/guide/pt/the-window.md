@@ -1,5 +1,5 @@
 <!-- keywords: janela, barra de ferramentas, barras de ferramentas, barra lateral, abas, tela inicial, interface, indicador de página, controles, anexos, window, toolbar, toolbars, sidebar, tabs, start screen, page indicator, controls, attachments, barra de status, Inspector, status bar -->
-<!-- source: 52234d6db490 -->
+<!-- source: a5880cff677d -->
 
 # A janela do VectorPDF
 
@@ -25,7 +25,7 @@ Consulte [Zoom, rotação e layout de página](zoom-and-layout.md) para saber ma
 As abas na parte superior da barra lateral alternam entre:
 
 - **Outline & Thumbnails:** o [índice ou uma miniatura de cada página](outline-and-thumbnails.md).
-- **Search:** os [resultados do documento atual](search.md). Você pode mover Search para o lado direito da janela, para vê-la [ao lado do sumário](search.md#see-results-beside-the-outline).
+- **Search:** os [resultados do documento atual](search.md). Você pode mover Search para o lado direito da janela, para vê-la [ao lado do sumário](search.md#see-results-beside-the-outline). Para buscar em todas as abas da janela, pressione ⇧⌘F: consulte [Buscar em todas as abas de uma janela](search.md#search-all-the-tabs-in-a-window).
 - **Anchors:** [os locais que você salvou](anchors.md).
 - **Document:** o que o documento contém além das páginas: suas [camadas](layers.md), seus [anexos](attachments.md), suas [assinaturas digitais](digital-signatures.md) e, se você os ativar nos Ajustes, seus [campos de formulário, links e destinos](document-tab.md). Escolha o que mostrar no menu na parte superior da aba. Esta aba só aparece quando o documento tem pelo menos um deles.
 - **Comments:** [todas as anotações, com as respostas e o status](draw-and-notes.md#see-all-annotations).

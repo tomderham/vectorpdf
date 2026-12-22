@@ -1,5 +1,5 @@
 <!-- keywords: teclado, atalho, atalhos, teclas, teclas de atalho, gestos, trackpad, mouse, keyboard, shortcut, shortcuts, keys, hot keys, gestures -->
-<!-- source: cf44049893a2 -->
+<!-- source: 1e7dbffc3f4b -->
 
 # Atalhos de teclado
 
@@ -67,8 +67,11 @@ Muitos destes comandos também estão em um menu do botão direito, conforme ind
 | Ação | Atalho | Botão direito |
 | --- | --- | --- |
 | Find | ⌘F | |
+| Find in All Tabs | ⇧⌘F | |
 | Find Next | ⌘G, ou Return no campo de busca | |
 | Find Previous | ⇧⌘G, ou ⇧Return no campo de busca | |
+| Find Next Section | ⌥⌘G, ou ⌥Return no campo de busca | |
+| Find Previous Section | ⇧⌥⌘G, ou ⇧⌥Return no campo de busca | |
 | Copy | ⌘C | Texto selecionado |
 | Highlight | ⇧⌘H | Texto selecionado |
 | Underline | ⇧⌘U | Texto selecionado |

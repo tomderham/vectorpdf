@@ -1,5 +1,5 @@
 <!-- keywords: teclado, atajo, atajos, atajos de teclado, teclas, teclas rápidas, gestos, trackpad, ratón, keyboard, shortcut, shortcuts, keys, hot keys, gestures, mouse -->
-<!-- source: cf44049893a2 -->
+<!-- source: 1e7dbffc3f4b -->
 
 # Atajos de teclado
 
@@ -67,8 +67,11 @@ Muchos de estos comandos también están en un menú de clic derecho, como se in
 | Acción | Atajo | Clic derecho |
 | --- | --- | --- |
 | Find | ⌘F | |
+| Find in All Tabs | ⇧⌘F | |
 | Find Next | ⌘G, o Return en el campo de búsqueda | |
 | Find Previous | ⇧⌘G, o ⇧Return en el campo de búsqueda | |
+| Find Next Section | ⌥⌘G, o ⌥Return en el campo de búsqueda | |
+| Find Previous Section | ⇧⌥⌘G, o ⇧⌥Return en el campo de búsqueda | |
 | Copy | ⌘C | Texto seleccionado |
 | Highlight | ⇧⌘H | Texto seleccionado |
 | Underline | ⇧⌘U | Texto seleccionado |

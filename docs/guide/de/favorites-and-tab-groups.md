@@ -1,5 +1,5 @@
 <!-- keywords: Favorit, Favoriten, Tabgruppe, Tabgruppen, Gruppe, Gruppen, anheften, Stern, Sitzung, Projekt, favorite, favorites, tab group, tab groups, group, groups, pin, star, session, project -->
-<!-- source: fbdc29d05937 -->
+<!-- source: 2810fdcf8aec -->
 
 # Favoriten und Tabgruppen
 
@@ -12,9 +12,9 @@ Mit Favoriten hast du die PDFs, die du am häufigsten verwendest, immer griffber
 
 Dieselben Befehle werden zusammen mit deinen Favoriten und Tabgruppen angezeigt, wenn du mit der rechten Maustaste auf den Titel des Dokuments oder einen leeren Bereich der Symbolleiste klickst.
 
-## Tabgruppen
+## Tabgruppen {#tab-groups}
 
-Eine Tabgruppe ist eine benannte Zusammenstellung von Dokumenten, die gemeinsam als Tabs eines Fensters geöffnet werden, zum Beispiel die Spezifikationen für ein Projekt.
+Eine Tabgruppe ist eine benannte Zusammenstellung von Dokumenten, die gemeinsam als Tabs eines Fensters geöffnet werden, zum Beispiel die Spezifikationen für ein Projekt. Sie merkt sich auch, auf welcher Seite des Fensters die [Suche](search.md#see-results-beside-the-outline) ist und ob [Find in All Tabs](search.md#search-all-the-tabs-in-a-window) Abschnitte mit derselben Nummer zusammenfasst, wie es bei einer Norm und ihren Änderungen sinnvoll ist.
 
 ### Eine Gruppe sichern
 

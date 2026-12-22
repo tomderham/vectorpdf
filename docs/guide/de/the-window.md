@@ -1,5 +1,5 @@
 <!-- keywords: Fenster, Symbolleiste, Symbolleisten, Seitenleiste, Tabs, Start-Bildschirm, Oberfläche, Seitenanzeige, Bedienelemente, Anhänge, window, toolbar, toolbars, sidebar, tabs, start screen, interface, page indicator, controls, attachments, Statusleiste, Inspector, status bar -->
-<!-- source: 52234d6db490 -->
+<!-- source: a5880cff677d -->
 
 # Das VectorPDF-Fenster
 
@@ -25,7 +25,7 @@ Weitere Informationen zu diesen Bedienelementen findest du unter [Zoomen, Drehen
 Mit den Tabs oben in der Seitenleiste wechselst du zwischen:
 
 - **Outline & Thumbnails:** das [Inhaltsverzeichnis oder eine Miniatur jeder Seite](outline-and-thumbnails.md).
-- **Search:** [Ergebnisse für das aktuelle Dokument](search.md). Du kannst Search an den rechten Rand des Fensters verschieben, um es [neben der Gliederung](search.md#see-results-beside-the-outline) zu sehen.
+- **Search:** [Ergebnisse für das aktuelle Dokument](search.md). Du kannst Search an den rechten Rand des Fensters verschieben, um es [neben der Gliederung](search.md#see-results-beside-the-outline) zu sehen. Um alle Tabs des Fensters zu durchsuchen, drücke ⇧⌘F: siehe [Alle Tabs eines Fensters durchsuchen](search.md#search-all-the-tabs-in-a-window).
 - **Anchors:** [die Stellen, die du gespeichert hast](anchors.md).
 - **Document:** was das Dokument außer seinen Seiten enthält: seine [Ebenen](layers.md), [Anhänge](attachments.md), [digitalen Signaturen](digital-signatures.md) und, wenn du sie in den Einstellungen einschaltest, seine [Formularfelder, Links und Ziele](document-tab.md). Wähle im Menü oben im Tab, was angezeigt wird. Dieser Tab erscheint nur, wenn das Dokument mindestens eines davon hat.
 - **Comments:** [alle Anmerkungen mit ihren Antworten und ihrem Status](draw-and-notes.md#see-all-annotations).

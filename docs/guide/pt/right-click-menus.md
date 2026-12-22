@@ -1,5 +1,5 @@
 <!-- keywords: botão direito, clicar com o botão direito, clique com a tecla Control, menu de contexto, menus de contexto, menu de atalho, right-click, right click, Control-click, context menu, context menus, shortcut menu -->
-<!-- source: f9e1ad75cfd5 -->
+<!-- source: fb30b6a78c80 -->
 
 # Menus do botão direito
 
@@ -36,6 +36,7 @@ Em um documento com [camadas](layers.md), o menu de uma anotação também tem *
 | Uma entrada do sumário | Create Anchor, Create Anchor and Open in New Window, Open in New Window, Add Entry After, Add Entry Inside, Rename, Go Here Instead, Move Up, Move Down, Indent, Outdent, Delete Entry, Build Outline from Headings. Consulte [Editar o sumário](outline-and-thumbnails.md#edit-the-outline). |
 | Uma miniatura | Rotate Clockwise, Rotate Counterclockwise, Rotate 180°, Duplicate Page, Insert Blank Page, Insert Pages from PDF, Save selected page as a PDF, Export Page as Image, Move Page Up, Move Page Down, Delete Page. Com várias páginas selecionadas, os comandos indicam quantas, como Delete 3 Pages. Consulte [Reorganizar páginas](pages.md). |
 | Um resultado de busca | Create Anchor, Create Anchor and Open in New Window, Open in New Window |
+| O nome de uma seção nos resultados de busca | As seções de que ela faz parte, para ir a qualquer uma delas, depois Show in Outline, Copy Section Path e Hide Results ou Show Results. Consulte [Ver onde uma seção está](search.md#see-where-a-section-is). |
 | Uma âncora | Open in New Window ou Close Window, Copy Text, Copy Screenshot, Delete Anchor |
 | Uma anotação na aba Comments | Show on Page, Comments…, Delete |
 | Uma camada na aba Document | Put New Annotations Here ou Stop Putting New Annotations Here. Consulte [Mostrar e ocultar camadas](layers.md). |

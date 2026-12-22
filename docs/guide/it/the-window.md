@@ -1,5 +1,5 @@
 <!-- keywords: finestra, barra degli strumenti, barre degli strumenti, barra laterale, pannelli, schermata Start, interfaccia, indicatore di pagina, controlli, allegati, window, toolbar, toolbars, sidebar, tabs, start screen, interface, page indicator, controls, attachments, barra di stato, Inspector, status bar -->
-<!-- source: 52234d6db490 -->
+<!-- source: a5880cff677d -->
 
 # La finestra di VectorPDF
 
@@ -25,7 +25,7 @@ Consulta [Zoom, rotazione e layout di pagina](zoom-and-layout.md) per ulteriori 
 I pannelli nella parte superiore della barra laterale consentono di passare tra:
 
 - **Outline & Thumbnails:** l'[indice o una miniatura di ogni pagina](outline-and-thumbnails.md).
-- **Search:** i [risultati per il documento corrente](search.md). Puoi spostare Search sul lato destro della finestra, per vederla [accanto alla struttura](search.md#see-results-beside-the-outline).
+- **Search:** i [risultati per il documento corrente](search.md). Puoi spostare Search sul lato destro della finestra, per vederla [accanto alla struttura](search.md#see-results-beside-the-outline). Per cercare in tutti i pannelli della finestra, premi ⇧⌘F: consulta [Cercare in tutti i pannelli di una finestra](search.md#search-all-the-tabs-in-a-window).
 - **Anchors:** [i punti che hai salvato](anchors.md).
 - **Document:** ciò che il documento contiene oltre alle pagine: i suoi [livelli](layers.md), i suoi [allegati](attachments.md), le sue [firme digitali](digital-signatures.md) e, se li attivi nelle Impostazioni, i suoi [campi modulo, link e destinazioni](document-tab.md). Scegli cosa mostrare dal menu in cima al pannello. Questo pannello compare solo quando il documento ne ha almeno uno.
 - **Comments:** [tutte le annotazioni, con le risposte e lo stato](draw-and-notes.md#see-all-annotations).

@@ -1,5 +1,5 @@
 <!-- keywords: 키보드, 단축키, 키, 핫키, 제스처, 트랙패드, 마우스, keyboard, shortcut, shortcuts, keys, hot keys, gestures, trackpad, mouse -->
-<!-- source: cf44049893a2 -->
+<!-- source: 1e7dbffc3f4b -->
 
 # 키보드 단축키
 
@@ -67,8 +67,11 @@
 | 동작 | 단축키 | 오른쪽 클릭 |
 | --- | --- | --- |
 | Find | ⌘F | |
+| Find in All Tabs | ⇧⌘F | |
 | Find Next | ⌘G 또는 검색 필드에서 Return | |
 | Find Previous | ⇧⌘G 또는 검색 필드에서 ⇧Return | |
+| Find Next Section | ⌥⌘G 또는 검색 필드에서 ⌥Return | |
+| Find Previous Section | ⇧⌥⌘G 또는 검색 필드에서 ⇧⌥Return | |
 | Copy | ⌘C | 선택한 텍스트 |
 | Highlight | ⇧⌘H | 선택한 텍스트 |
 | Underline | ⇧⌘U | 선택한 텍스트 |

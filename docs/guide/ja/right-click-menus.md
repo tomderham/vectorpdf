@@ -1,5 +1,5 @@
 <!-- keywords: 右クリック, Control キーを押しながらクリック, コンテキストメニュー, ショートカットメニュー, right-click, right click, Control-click, context menu, context menus, shortcut menu -->
-<!-- source: f9e1ad75cfd5 -->
+<!-- source: fb30b6a78c80 -->
 
 # 右クリックメニュー
 
@@ -36,6 +36,7 @@ SyncTeX を有効にして LaTeX で作成した PDF では、書類内のすべ
 | アウトラインの項目 | Create Anchor、Create Anchor and Open in New Window、Open in New Window、Add Entry After、Add Entry Inside、Rename、Go Here Instead、Move Up、Move Down、Indent、Outdent、Delete Entry、Build Outline from Headings。[アウトラインを編集する](outline-and-thumbnails.md#edit-the-outline)を参照してください。 |
 | サムネール | Rotate Clockwise、Rotate Counterclockwise、Rotate 180°、Duplicate Page、Insert Blank Page、Insert Pages from PDF、Save selected page as a PDF、Export Page as Image、Move Page Up、Move Page Down、Delete Page。複数のページを選択している場合は、Delete 3 Pages のようにコマンドにページ数が示されます。[ページを並べ替える](pages.md)を参照してください。 |
 | 検索結果 | Create Anchor、Create Anchor and Open in New Window、Open in New Window |
+| 検索結果のセクション名 | そのセクションを含む上位のセクション(選択すると移動します)、Show in Outline、Copy Section Path、Hide Results または Show Results。[セクションの位置を確認する](search.md#see-where-a-section-is)を参照してください。 |
 | アンカー | Open in New Window または Close Window、Copy Text、Copy Screenshot、Delete Anchor |
 | Comments タブの注釈 | Show on Page、Comments…、Delete |
 | Document タブのレイヤー | Put New Annotations Here または Stop Putting New Annotations Here。[レイヤーの表示と非表示](layers.md)を参照してください。 |

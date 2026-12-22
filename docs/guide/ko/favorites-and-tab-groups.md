@@ -1,5 +1,5 @@
 <!-- keywords: 즐겨찾기, 탭 그룹, 그룹, 고정, 별표, 세션, 프로젝트, favorite, favorites, tab group, tab groups, group, groups, pin, star, session, project -->
-<!-- source: fbdc29d05937 -->
+<!-- source: 2810fdcf8aec -->
 
 # 즐겨찾기와 탭 그룹
 
@@ -12,9 +12,9 @@
 
 문서 제목이나 도구 막대의 빈 부분을 오른쪽 클릭해도 같은 명령이 즐겨찾기 및 탭 그룹과 함께 나타납니다.
 
-## 탭 그룹
+## 탭 그룹 {#tab-groups}
 
-탭 그룹은 프로젝트의 사양서처럼 윈도우 하나에 탭으로 함께 열리는, 이름이 지정된 문서 세트입니다.
+탭 그룹은 프로젝트의 사양서처럼 윈도우 하나에 탭으로 함께 열리는, 이름이 지정된 문서 세트입니다. 탭 그룹은 [Search](search.md#see-results-beside-the-outline)가 윈도우의 어느 쪽에 있는지, 그리고 표준과 개정안을 함께 볼 때처럼 [Find in All Tabs](search.md#search-all-the-tabs-in-a-window)가 같은 번호의 섹션을 결합하는지도 기억합니다.
 
 ### 그룹 저장하기
 

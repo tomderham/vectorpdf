@@ -1,5 +1,5 @@
 <!-- keywords: 窗口, 工具栏, 边栏, 标签页, 开始屏幕, 界面, 页面指示器, 控制项, 附件, window, toolbar, toolbars, sidebar, tabs, start screen, interface, page indicator, controls, attachments, 状态栏, Inspector, status bar -->
-<!-- source: 52234d6db490 -->
+<!-- source: a5880cff677d -->
 
 # VectorPDF 窗口
 
@@ -25,7 +25,7 @@
 使用边栏顶部的标签页可在以下内容之间切换：
 
 - **Outline & Thumbnails：** [目录，或每一页的缩略图](outline-and-thumbnails.md)。
-- **Search：** [当前文稿的结果](search.md)。你可以将 Search 移到窗口右侧，以便在[大纲旁边](search.md#see-results-beside-the-outline)查看它。
+- **Search：** [当前文稿的结果](search.md)。你可以将 Search 移到窗口右侧，以便在[大纲旁边](search.md#see-results-beside-the-outline)查看它。要搜索窗口中的所有标签页，请按下 ⇧⌘F：请参阅[搜索窗口中的所有标签页](search.md#search-all-the-tabs-in-a-window)。
 - **Anchors：** [你保存的位置](anchors.md)。
 - **Document：**文稿除页面之外包含的内容：它的[图层](layers.md)、[附件](attachments.md)、[数字签名](digital-signatures.md)，以及（如果你在设置中打开）它的[表单栏位、链接和目标](document-tab.md)。从标签页顶部的菜单中选择要显示的内容。只有当文稿至少包含其中一种时，这个标签页才会出现。
 - **Comments：** [所有注释及其回复和状态](draw-and-notes.md#see-all-annotations)。

@@ -1,5 +1,5 @@
 <!-- keywords: favori, favoris, groupe d’onglets, groupes d’onglets, groupe, groupes, épingler, étoile, projet, favorite, favorites, tab group, tab groups, group, groups, pin, star, session, project -->
-<!-- source: fbdc29d05937 -->
+<!-- source: 2810fdcf8aec -->
 
 # Favorites et Tab Groups
 
@@ -12,9 +12,9 @@ Les favoris gardent à portée de main les PDF que vous utilisez le plus.
 
 Les mêmes commandes apparaissent, avec vos Favorites et Tab Groups, lorsque vous cliquez avec le bouton droit sur le titre du document ou sur une partie vide de la barre d’outils.
 
-## Tab Groups
+## Tab Groups {#tab-groups}
 
-Un Tab Group est un ensemble nommé de documents qui s’ouvrent ensemble dans les onglets d’une même fenêtre, par exemple les spécifications d’un projet.
+Un Tab Group est un ensemble nommé de documents qui s’ouvrent ensemble dans les onglets d’une même fenêtre, par exemple les spécifications d’un projet. Il mémorise aussi le côté de la fenêtre où se trouve la [recherche](search.md#see-results-beside-the-outline), et si [Find in All Tabs](search.md#search-all-the-tabs-in-a-window) combine les sections portant le même numéro, ce qui est utile pour une norme et ses amendements.
 
 ### Enregistrer un groupe
 

@@ -1,5 +1,5 @@
-<!-- keywords: タブ, ウインドウ, 新規タブ, 新規ウインドウ, 子ウインドウ, アンカーウインドウ, tab, tabs, window, windows, new tab, new window, Dock, child windows, anchor windows -->
-<!-- source: f07082cac4f4 -->
+<!-- keywords: タブ, ウインドウ, 新規タブ, 新規ウインドウ, 子ウインドウ, アンカーウインドウ, すべてのタブを検索, tab, tabs, window, windows, new tab, new window, Dock, child windows, anchor windows, search all tabs -->
+<!-- source: 1cd6dd04c620 -->
 
 # タブとウインドウ
 
@@ -11,6 +11,7 @@ VectorPDF は、macOS 標準のウインドウタブを使用します。
 - **PDF を新しいタブで開く:** ⌥⌘O を押すか、PDF を開いている書類にドラッグします。
 - **新しいウインドウ:** ⌘N を押すと空のウインドウが開き、⌘O を押すと PDF を新しいウインドウで開きます。
 - **タブを移動:** ほかのウインドウのタブバーにドラッグします。タブバーの外にドラッグすると、そのタブが独立したウインドウになります。
+- **すべてのタブを検索する:** ⇧⌘F を押します。[ウインドウ内のすべてのタブを検索する](search.md#search-all-the-tabs-in-a-window)を参照してください。
 - **タブを切り替える:** 次のタブに移るには ⇧⌘]、前のタブに移るには ⇧⌘[ を押します (Go > Next Tab と Go > Previous Tab)。⌃Tab と ⇧⌃Tab も使えます。
 
 開いているタブをグループとして保存するには、書類のタイトルを右クリックして、Save All Open Tabs as a Group を選択します。[お気に入りとタブグループ](favorites-and-tab-groups.md)を参照してください。

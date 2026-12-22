@@ -1,5 +1,5 @@
 <!-- keywords: お気に入り, タブグループ, グループ, ピン, スター, セッション, プロジェクト, favorite, favorites, tab group, tab groups, group, groups, pin, star, session, project -->
-<!-- source: fbdc29d05937 -->
+<!-- source: 2810fdcf8aec -->
 
 # お気に入りとタブグループ
 
@@ -12,9 +12,9 @@
 
 同じコマンドは、書類のタイトルやツールバーの何もない部分を右クリックしたときにも、Favorites と Tab Groups とともに表示されます。
 
-## タブグループ
+## タブグループ {#tab-groups}
 
-Tab Group は、1 つのウインドウのタブとしてまとめて開く、名前付きの書類のセットです。プロジェクトの仕様書をまとめる場合などに使用します。
+Tab Group は、1 つのウインドウのタブとしてまとめて開く、名前付きの書類のセットです。プロジェクトの仕様書をまとめる場合などに使用します。また、[Search](search.md#see-results-beside-the-outline) がウインドウのどちら側にあるかと、[Find in All Tabs](search.md#search-all-the-tabs-in-a-window) で同じ番号のセクションをまとめるかどうかも記憶します。後者は、規格とその修正票を一緒に扱う場合に便利です。
 
 ### グループを保存する
 

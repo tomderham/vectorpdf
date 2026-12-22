@@ -1,5 +1,5 @@
 <!-- keywords: clic droit, clic secondaire, Contrôle-clic, menu contextuel, menus contextuels, menu de raccourcis, right-click, right click, Control-click, context menu, context menus, shortcut menu -->
-<!-- source: f9e1ad75cfd5 -->
+<!-- source: fb30b6a78c80 -->
 
 # Menus du clic droit
 
@@ -36,6 +36,7 @@ Dans un document avec des [calques](layers.md), le menu d’une annotation propo
 | Une entrée du plan | Create Anchor, Create Anchor and Open in New Window, Open in New Window, Add Entry After, Add Entry Inside, Rename, Go Here Instead, Move Up, Move Down, Indent, Outdent, Delete Entry, Build Outline from Headings. Consultez [Modifier le plan](outline-and-thumbnails.md#edit-the-outline). |
 | Une vignette | Rotate Clockwise, Rotate Counterclockwise, Rotate 180°, Duplicate Page, Insert Blank Page, Insert Pages from PDF, Save selected page as a PDF, Export Page as Image, Move Page Up, Move Page Down, Delete Page. Lorsque plusieurs pages sont sélectionnées, les commandes indiquent leur nombre, par exemple Delete 3 Pages. Consultez [Réorganiser les pages](pages.md). |
 | Un résultat de recherche | Create Anchor, Create Anchor and Open in New Window, Open in New Window |
+| Le nom d’une section dans les résultats de recherche | Les sections dont elle fait partie, pour aller à l’une d’elles, puis Show in Outline, Copy Section Path, et Hide Results ou Show Results. Consultez [Voir où se trouve une section](search.md#see-where-a-section-is). |
 | Une ancre | Open in New Window ou Close Window, Copy Text, Copy Screenshot, Delete Anchor |
 | Une annotation dans l’onglet Comments | Show on Page, Comments…, Delete |
 | Un calque dans l’onglet Document | Put New Annotations Here, ou Stop Putting New Annotations Here. Voir [Afficher et masquer les calques](layers.md). |

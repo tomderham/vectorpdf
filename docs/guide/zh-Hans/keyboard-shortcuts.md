@@ -1,5 +1,5 @@
 <!-- keywords: 键盘, 快捷键, 按键, 热键, 手势, 触控板, 鼠标, keyboard, shortcut, shortcuts, keys, hot keys, gestures, trackpad, mouse -->
-<!-- source: cf44049893a2 -->
+<!-- source: 1e7dbffc3f4b -->
 
 # 键盘快捷键
 
@@ -67,8 +67,11 @@
 | 操作 | 快捷键 | 右键点按 |
 | --- | --- | --- |
 | Find | ⌘F | |
+| Find in All Tabs | ⇧⌘F | |
 | Find Next | ⌘G，或在搜索栏中按下 Return 键 | |
 | Find Previous | ⇧⌘G，或在搜索栏中按下 ⇧Return | |
+| Find Next Section | ⌥⌘G，或在搜索栏中按下 ⌥Return | |
+| Find Previous Section | ⇧⌥⌘G，或在搜索栏中按下 ⇧⌥Return | |
 | Copy | ⌘C | 所选文本 |
 | Highlight | ⇧⌘H | 所选文本 |
 | Underline | ⇧⌘U | 所选文本 |

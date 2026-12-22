@@ -1,5 +1,5 @@
 <!-- keywords: Rechtsklick, Sekundärklick, ctrl-Klick, Kontextmenü, Kontextmenüs, right-click, right click, Control-click, context menu, context menus, shortcut menu -->
-<!-- source: f9e1ad75cfd5 -->
+<!-- source: fb30b6a78c80 -->
 
 # Kontextmenüs
 
@@ -36,6 +36,7 @@ In einem Dokument mit [Ebenen](layers.md) enthält das Menü einer Anmerkung au�
 | Ein Eintrag der Gliederung | Create Anchor, Create Anchor and Open in New Window, Open in New Window, Add Entry After, Add Entry Inside, Rename, Go Here Instead, Move Up, Move Down, Indent, Outdent, Delete Entry, Build Outline from Headings. Siehe [Die Gliederung bearbeiten](outline-and-thumbnails.md#edit-the-outline). |
 | Eine Miniatur | Rotate Clockwise, Rotate Counterclockwise, Rotate 180°, Duplicate Page, Insert Blank Page, Insert Pages from PDF, Save selected page as a PDF, Export Page as Image, Move Page Up, Move Page Down, Delete Page. Wenn mehrere Seiten ausgewählt sind, nennen die Befehle deren Anzahl, z. B. Delete 3 Pages. Weitere Informationen findest du unter [Seiten neu anordnen](pages.md). |
 | Ein Suchergebnis | Create Anchor, Create Anchor and Open in New Window, Open in New Window |
+| Der Name eines Abschnitts in den Suchergebnissen | Die Abschnitte, zu denen er gehört, um zu einem davon zu gehen, dann Show in Outline, Copy Section Path und Hide Results oder Show Results. Siehe [Sehen, wo ein Abschnitt steht](search.md#see-where-a-section-is). |
 | Ein Anker | Open in New Window oder Close Window, Copy Text, Copy Screenshot, Delete Anchor |
 | Eine Anmerkung im Tab „Comments“ | „Show on Page“, „Comments…“, „Delete“ |
 | Eine Ebene im Tab „Document“ | „Put New Annotations Here“ oder „Stop Putting New Annotations Here“. Siehe [Ebenen ein- und ausblenden](layers.md). |

@@ -1,5 +1,5 @@
 <!-- keywords: キーボード, ショートカット, キー, ホットキー, ジェスチャ, トラックパッド, マウス, keyboard, shortcut, shortcuts, keys, hot keys, gestures, trackpad, mouse -->
-<!-- source: cf44049893a2 -->
+<!-- source: 1e7dbffc3f4b -->
 
 # キーボードショートカット
 
@@ -67,8 +67,11 @@
 | 操作 | ショートカット | 右クリック |
 | --- | --- | --- |
 | Find | ⌘F | |
+| Find in All Tabs | ⇧⌘F | |
 | Find Next | ⌘G、または検索フィールドで Return | |
 | Find Previous | ⇧⌘G、または検索フィールドで ⇧Return | |
+| Find Next Section | ⌥⌘G、または検索フィールドで ⌥Return | |
+| Find Previous Section | ⇧⌥⌘G、または検索フィールドで ⇧⌥Return | |
 | Copy | ⌘C | 選択したテキスト |
 | Highlight | ⇧⌘H | 選択したテキスト |
 | Underline | ⇧⌘U | 選択したテキスト |

@@ -1,5 +1,5 @@
-<!-- keywords: aba, abas, janela, janelas, nova aba, nova janela, Dock, janelas filhas, janelas de âncora, tab, tabs, window, windows, new tab, new window, child windows, anchor windows -->
-<!-- source: f07082cac4f4 -->
+<!-- keywords: aba, abas, janela, janelas, nova aba, nova janela, Dock, janelas filhas, janelas de âncora, buscar em todas as abas, tab, tabs, window, windows, new tab, new window, child windows, anchor windows, search all tabs -->
+<!-- source: 1cd6dd04c620 -->
 
 # Abas e janelas
 
@@ -11,6 +11,7 @@ O VectorPDF usa as abas de janela padrão do macOS.
 - **Abrir um PDF em uma nova aba:** pressione ⌥⌘O ou arraste-o para um documento aberto.
 - **Nova janela:** pressione ⌘N para abrir uma janela vazia ou ⌘O para abrir um PDF em uma nova janela.
 - **Mover uma aba:** arraste-a para a barra de abas de outra janela, ou para fora da barra de abas para que ela tenha uma janela própria.
+- **Buscar em todas as abas:** pressione ⇧⌘F. Consulte [Buscar em todas as abas de uma janela](search.md#search-all-the-tabs-in-a-window).
 - **Alternar entre abas:** pressione ⇧⌘] para a próxima aba e ⇧⌘[ para a anterior (Go > Next Tab e Go > Previous Tab). ⌃Tab e ⇧⌃Tab também funcionam.
 
 Para salvar as abas abertas como um grupo, clique no título do documento com o botão direito e escolha Save All Open Tabs as a Group. Consulte [Favoritos e Grupos de Abas](favorites-and-tab-groups.md).

@@ -1,5 +1,5 @@
 <!-- keywords: clavier, raccourci, raccourcis, touches, gestes, souris, keyboard, shortcut, shortcuts, keys, hot keys, gestures, trackpad, mouse -->
-<!-- source: cf44049893a2 -->
+<!-- source: 1e7dbffc3f4b -->
 
 # Raccourcis clavier
 
@@ -67,8 +67,11 @@ Bon nombre de ces commandes figurent aussi dans un menu du clic droit, comme ind
 | Action | Raccourci | Clic droit |
 | --- | --- | --- |
 | Find | ⌘F | |
+| Find in All Tabs | ⇧⌘F | |
 | Find Next | ⌘G, ou Return dans le champ de recherche | |
 | Find Previous | ⇧⌘G, ou ⇧Return dans le champ de recherche | |
+| Find Next Section | ⌥⌘G, ou ⌥Return dans le champ de recherche | |
+| Find Previous Section | ⇧⌥⌘G, ou ⇧⌥Return dans le champ de recherche | |
 | Copy | ⌘C | Texte sélectionné |
 | Highlight | ⇧⌘H | Texte sélectionné |
 | Underline | ⇧⌘U | Texte sélectionné |

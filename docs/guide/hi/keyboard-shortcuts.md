@@ -1,5 +1,5 @@
 <!-- keywords: कीबोर्ड, शॉर्टकट, कुंजियाँ, हॉट की, जेस्चर, ट्रैकपैड, माउस, keyboard, shortcut, shortcuts, keys, hot keys, gestures, trackpad, mouse -->
-<!-- source: cf44049893a2 -->
+<!-- source: 1e7dbffc3f4b -->
 
 # कीबोर्ड शॉर्टकट
 
@@ -67,8 +67,11 @@
 | क्रिया | शॉर्टकट | राइट-क्लिक |
 | --- | --- | --- |
 | Find | ⌘F | |
+| Find in All Tabs | ⇧⌘F | |
 | Find Next | ⌘G, या खोज फ़ील्ड में Return | |
 | Find Previous | ⇧⌘G, या खोज फ़ील्ड में ⇧Return | |
+| Find Next Section | ⌥⌘G, या खोज फ़ील्ड में ⌥Return | |
+| Find Previous Section | ⇧⌥⌘G, या खोज फ़ील्ड में ⇧⌥Return | |
 | Copy | ⌘C | चयनित टेक्स्ट |
 | Highlight | ⇧⌘H | चयनित टेक्स्ट |
 | Underline | ⇧⌘U | चयनित टेक्स्ट |

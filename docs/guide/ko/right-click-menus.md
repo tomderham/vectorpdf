@@ -1,5 +1,5 @@
 <!-- keywords: 오른쪽 클릭, 우클릭, Control-클릭, 컨텍스트 메뉴, 단축 메뉴, right-click, right click, Control-click, context menu, context menus, shortcut menu -->
-<!-- source: f9e1ad75cfd5 -->
+<!-- source: fb30b6a78c80 -->
 
 # 오른쪽 클릭 메뉴
 
@@ -36,6 +36,7 @@ SyncTeX를 켜고 LaTeX로 만든 PDF에서는 문서 안의 모든 메뉴가 **
 | 개요 항목 | Create Anchor, Create Anchor and Open in New Window, Open in New Window, Add Entry After, Add Entry Inside, Rename, Go Here Instead, Move Up, Move Down, Indent, Outdent, Delete Entry, Build Outline from Headings. [개요 편집하기](outline-and-thumbnails.md#edit-the-outline)를 참조하십시오. |
 | 축소판 | Rotate Clockwise, Rotate Counterclockwise, Rotate 180°, Duplicate Page, Insert Blank Page, Insert Pages from PDF, Save selected page as a PDF, Export Page as Image, Move Page Up, Move Page Down, Delete Page. 여러 페이지를 선택하면 Delete 3 Pages와 같이 명령에 페이지 수가 표시됩니다. [페이지 재배열하기](pages.md)를 참조하십시오. |
 | 검색 결과 | Create Anchor, Create Anchor and Open in New Window, Open in New Window |
+| 검색 결과의 섹션 이름 | 해당 섹션이 속한 상위 섹션(선택하면 이동), Show in Outline, Copy Section Path, Hide Results 또는 Show Results. [섹션의 위치 보기](search.md#see-where-a-section-is)를 참조하십시오. |
 | 앵커 | Open in New Window 또는 Close Window, Copy Text, Copy Screenshot, Delete Anchor |
 | Comments 탭의 주석 | Show on Page, Comments…, Delete |
 | Document 탭의 레이어 | Put New Annotations Here 또는 Stop Putting New Annotations Here. [레이어 보기 및 가리기](layers.md)를 참고하십시오. |

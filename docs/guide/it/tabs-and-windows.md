@@ -1,5 +1,5 @@
-<!-- keywords: pannello, pannelli, scheda, schede, finestra, finestre, nuovo pannello, nuova finestra, Dock, finestre figlie, finestre di ancoraggio, tab, tabs, window, windows, new tab, new window, child windows, anchor windows -->
-<!-- source: f07082cac4f4 -->
+<!-- keywords: pannello, pannelli, scheda, schede, finestra, finestre, nuovo pannello, nuova finestra, Dock, finestre figlie, finestre di ancoraggio, cercare in tutti i pannelli, tab, tabs, window, windows, new tab, new window, child windows, anchor windows, search all tabs -->
+<!-- source: 1cd6dd04c620 -->
 
 # Pannelli e finestre
 
@@ -11,6 +11,7 @@ VectorPDF usa i pannelli standard delle finestre di macOS.
 - **Aprire un PDF in un nuovo pannello:** premi ⌥⌘O oppure trascinalo su un documento aperto.
 - **Nuova finestra:** premi ⌘N per una finestra vuota oppure ⌘O per aprire un PDF in una nuova finestra.
 - **Spostare un pannello:** trascinalo sulla barra dei pannelli di un’altra finestra, oppure fuori dalla barra dei pannelli per dargli una finestra tutta sua.
+- **Cercare in tutti i pannelli:** premi ⇧⌘F. Consulta [Cercare in tutti i pannelli di una finestra](search.md#search-all-the-tabs-in-a-window).
 - **Passare da un pannello all'altro:** premi ⇧⌘] per il pannello successivo e ⇧⌘[ per quello precedente (Go > Next Tab e Go > Previous Tab). Funzionano anche ⌃Tab e ⇧⌃Tab.
 
 Per salvare i pannelli aperti come gruppo, fai clic con il tasto destro sul titolo del documento, quindi scegli Save All Open Tabs as a Group. Consulta [Preferiti e gruppi di pannelli](favorites-and-tab-groups.md).

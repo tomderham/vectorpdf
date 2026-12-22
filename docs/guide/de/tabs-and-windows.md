@@ -1,5 +1,5 @@
-<!-- keywords: Tab, Tabs, Fenster, neuer Tab, neues Fenster, untergeordnete Fenster, Ankerfenster, tab, tabs, window, windows, new tab, new window, Dock, child windows, anchor windows -->
-<!-- source: f07082cac4f4 -->
+<!-- keywords: Tab, Tabs, Fenster, neuer Tab, neues Fenster, untergeordnete Fenster, Ankerfenster, alle Tabs durchsuchen, tab, tabs, window, windows, new tab, new window, Dock, child windows, anchor windows, search all tabs -->
+<!-- source: 1cd6dd04c620 -->
 
 # Tabs und Fenster
 
@@ -11,6 +11,7 @@ VectorPDF verwendet die standardmäßigen Fenster-Tabs von macOS.
 - **Ein PDF in einem neuen Tab öffnen:** Drücke ⌥⌘O oder ziehe es auf ein geöffnetes Dokument.
 - **Neues Fenster:** Drücke ⌘N für ein leeres Fenster oder ⌘O, um ein PDF in einem neuen Fenster zu öffnen.
 - **Tab verschieben:** Ziehe ihn auf die Tableiste eines anderen Fensters oder aus der Tableiste heraus, um ihm ein eigenes Fenster zu geben.
+- **Alle Tabs durchsuchen:** Drücke ⇧⌘F. Siehe [Alle Tabs eines Fensters durchsuchen](search.md#search-all-the-tabs-in-a-window).
 - **Tabs wechseln:** Drücke ⇧⌘] für den nächsten Tab und ⇧⌘[ für den vorherigen (Go > Next Tab und Go > Previous Tab). ⌃Tab und ⇧⌃Tab funktionieren ebenfalls.
 
 Um die geöffneten Tabs als Gruppe zu sichern, klicke mit der rechten Maustaste auf den Titel des Dokuments und wähle dann „Save All Open Tabs as a Group“. Weitere Informationen findest du unter [Favoriten und Tabgruppen](favorites-and-tab-groups.md).

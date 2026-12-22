@@ -1,5 +1,5 @@
 <!-- keywords: राइट-क्लिक, राइट क्लिक, कंट्रोल-क्लिक, संदर्भ मेनू, शॉर्टकट मेनू, right-click, right click, Control-click, context menu, context menus, shortcut menu -->
-<!-- source: f9e1ad75cfd5 -->
+<!-- source: fb30b6a78c80 -->
 
 # राइट-क्लिक मेनू
 
@@ -36,6 +36,7 @@ SyncTeX चालू करके LaTeX से बने PDF में, दस�
 | आउटलाइन प्रविष्टि | Create Anchor, Create Anchor and Open in New Window, Open in New Window, Add Entry After, Add Entry Inside, Rename, Go Here Instead, Move Up, Move Down, Indent, Outdent, Delete Entry, Build Outline from Headings। [आउटलाइन संपादित करें](outline-and-thumbnails.md#edit-the-outline) देखें। |
 | थंबनेल | Rotate Clockwise, Rotate Counterclockwise, Rotate 180°, Duplicate Page, Insert Blank Page, Insert Pages from PDF, Save selected page as a PDF, Export Page as Image, Move Page Up, Move Page Down, Delete Page। कई पेज चुने होने पर कमांड में उनकी संख्या दिखती है, जैसे Delete 3 Pages। [पेजों को फिर से व्यवस्थित करें](pages.md) देखें। |
 | खोज परिणाम | Create Anchor, Create Anchor and Open in New Window, Open in New Window |
+| खोज परिणामों में सेक्शन का नाम | वे सेक्शन जिनका वह हिस्सा है, ताकि आप उनमें से किसी पर जा सकें, फिर Show in Outline, Copy Section Path, और Hide Results या Show Results। [देखें कि सेक्शन कहाँ है](search.md#see-where-a-section-is) देखें। |
 | ऐंकर | Open in New Window या Close Window, Copy Text, Copy Screenshot, Delete Anchor |
 | Comments टैब में कोई ऐनोटेशन | Show on Page, Comments…, Delete |
 | Document टैब में कोई लेयर | Put New Annotations Here, या Stop Putting New Annotations Here। देखें [लेयर दिखाएँ और छिपाएँ](layers.md)। |

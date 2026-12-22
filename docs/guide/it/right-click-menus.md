@@ -1,5 +1,5 @@
 <!-- keywords: clic destro, tasto destro, clic con il tasto destro, menu di scelta rapida, menu contestuale, menu contestuali, Ctrl-clic, right-click, right click, Control-click, context menu, context menus, shortcut menu -->
-<!-- source: f9e1ad75cfd5 -->
+<!-- source: fb30b6a78c80 -->
 
 # Menu di scelta rapida
 
@@ -36,6 +36,7 @@ In un documento con [livelli](layers.md), il menu di un'annotazione contiene anc
 | Una voce della struttura | Create Anchor, Create Anchor and Open in New Window, Open in New Window, Add Entry After, Add Entry Inside, Rename, Go Here Instead, Move Up, Move Down, Indent, Outdent, Delete Entry, Build Outline from Headings. Consulta [Modificare la struttura](outline-and-thumbnails.md#edit-the-outline). |
 | Una miniatura | Rotate Clockwise, Rotate Counterclockwise, Rotate 180°, Duplicate Page, Insert Blank Page, Insert Pages from PDF, Save selected page as a PDF, Export Page as Image, Move Page Up, Move Page Down, Delete Page. Con più pagine selezionate, i comandi ne indicano il numero, ad esempio Delete 3 Pages. Consulta [Riordinare le pagine](pages.md). |
 | Un risultato di ricerca | Create Anchor, Create Anchor and Open in New Window, Open in New Window |
+| Il nome di una sezione nei risultati di ricerca | Le sezioni di cui fa parte, per andare a una qualsiasi di esse, poi Show in Outline, Copy Section Path e Hide Results o Show Results. Consulta [Vedere dove si trova una sezione](search.md#see-where-a-section-is). |
 | Un ancoraggio | Open in New Window o Close Window, Copy Text, Copy Screenshot, Delete Anchor |
 | Un'annotazione nel pannello Comments | Show on Page, Comments…, Delete |
 | Un livello nel pannello Document | Put New Annotations Here oppure Stop Putting New Annotations Here. Consulta [Mostrare e nascondere i livelli](layers.md). |

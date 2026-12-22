@@ -1,5 +1,5 @@
 <!-- keywords: fenêtre, barre d’outils, barres d’outils, barre latérale, onglets, écran de démarrage, indicateur de page, commandes, pièces jointes, window, toolbar, toolbars, sidebar, tabs, start screen, interface, page indicator, controls, attachments, barre d’état, Inspector, status bar -->
-<!-- source: 52234d6db490 -->
+<!-- source: a5880cff677d -->
 
 # La fenêtre de VectorPDF
 
@@ -25,7 +25,7 @@ Consultez [Zoom, rotation et disposition des pages](zoom-and-layout.md) pour en 
 Les onglets en haut de la barre latérale permettent de basculer entre :
 
 - **Outline & Thumbnails :** la [table des matières ou une vignette de chaque page](outline-and-thumbnails.md).
-- **Search :** les [résultats pour le document actif](search.md). Vous pouvez déplacer Search sur le côté droit de la fenêtre pour la voir [à côté du plan](search.md#see-results-beside-the-outline).
+- **Search :** les [résultats pour le document actif](search.md). Vous pouvez déplacer Search sur le côté droit de la fenêtre pour la voir [à côté du plan](search.md#see-results-beside-the-outline). Pour rechercher dans tous les onglets de la fenêtre, appuyez sur ⇧⌘F : consultez [Rechercher dans tous les onglets d’une fenêtre](search.md#search-all-the-tabs-in-a-window).
 - **Anchors :** [les endroits que vous avez enregistrés](anchors.md).
 - **Document :** ce que le document contient en plus de ses pages : ses [calques](layers.md), ses [pièces jointes](attachments.md), ses [signatures numériques](digital-signatures.md) et, si vous les activez dans les réglages, ses [champs de formulaire, liens et destinations](document-tab.md). Choisissez ce qui s’affiche dans le menu en haut de l’onglet. Cet onglet n’apparaît que si le document en contient au moins un.
 - **Comments :** [toutes les annotations, avec leurs réponses et leur statut](draw-and-notes.md#see-all-annotations).

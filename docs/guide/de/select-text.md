@@ -1,11 +1,11 @@
 <!-- keywords: auswählen, Auswahl, kopieren, Text, Bildschirmfoto, Bild, nachschlagen, Wörterbuch, Definition, übersetzen, Übersetzung, sprechen, Sprachausgabe, vorlesen, Bereich, Lasso, select, selection, copy, text, screenshot, image, look up, dictionary, define, translate, translation, speak, speech, read aloud, area, lasso, erweitern, Umschalt-Klick, mehrere Seiten, beim Auswählen scrollen, extend, shift-click, several pages, scroll while selecting -->
-<!-- source: 8df3ff20c9b7 -->
+<!-- source: 4884a46c5751 -->
 
 # Text auswählen, kopieren und nachschlagen
 
 ## Text auswählen
 
-- **Ziehe** über den Text. Auswahlen folgen der Lesereihenfolge. Sie bleiben also in mehrspaltigen Layouts innerhalb einer Spalte und überspringen Zeilennummern am Rand. Sie können sich über mehrere Seiten erstrecken: Ziehe über den oberen oder unteren Fensterrand hinaus, dann scrollt das Dokument, umso schneller, je weiter du ziehst.
+- **Ziehe** über den Text. Auswahlen folgen der Lesereihenfolge. Sie bleiben also in mehrspaltigen Layouts innerhalb einer Spalte und überspringen Zeilennummern am Rand. Sie können sich über mehrere Seiten erstrecken: Ziehe über den oberen oder unteren Fensterrand hinaus, dann scrollt das Dokument, umso schneller, je weiter du ziehst. Die Kopf- und Fußzeilen und Seitenzahlen zwischen zwei Seiten werden ausgelassen, es sei denn, du beginnst oder endest in einer davon.
 - **Halte ⇧ gedrückt und klicke**, um die Auswahl von ihrem Anfang bis zur Klickstelle zu erweitern, auf jeder Seite. Klicke an den Anfang, scrolle zum Ende und klicke dort bei gedrückter ⇧-Taste. Danach kannst du weiterziehen.
 - **Doppelklicke**, um ein Wort auszuwählen, oder **klicke dreimal**, um eine Zeile auszuwählen.
 - **Halte ⌥ gedrückt und ziehe**, um einen rechteckigen Bereich auszuwählen, zum Beispiel eine Abbildung oder Tabelle. Anmerkungen und Messungen, die ganz darin liegen, werden ebenfalls ausgewählt, um sie gemeinsam zu bewegen, zu ändern oder zu löschen.

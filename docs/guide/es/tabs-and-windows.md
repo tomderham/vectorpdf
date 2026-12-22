@@ -1,5 +1,5 @@
-<!-- keywords: pestaña, pestañas, ventana, ventanas, nueva pestaña, nueva ventana, ventanas secundarias, ventanas de ancla, tab, tabs, window, windows, new tab, new window, Dock, child windows, anchor windows -->
-<!-- source: f07082cac4f4 -->
+<!-- keywords: pestaña, pestañas, ventana, ventanas, nueva pestaña, nueva ventana, ventanas secundarias, ventanas de ancla, buscar en todas las pestañas, tab, tabs, window, windows, new tab, new window, Dock, child windows, anchor windows, search all tabs -->
+<!-- source: 1cd6dd04c620 -->
 
 # Pestañas y ventanas
 
@@ -11,6 +11,7 @@ VectorPDF usa las pestañas de ventana estándar de macOS.
 - **Abrir un PDF en una pestaña nueva:** pulsa ⌥⌘O o arrástralo sobre un documento abierto.
 - **Ventana nueva:** pulsa ⌘N para abrir una ventana vacía, o ⌘O para abrir un PDF en una ventana nueva.
 - **Mover una pestaña:** arrástrala a la barra de pestañas de otra ventana, o fuera de la barra de pestañas para darle una ventana propia.
+- **Buscar en todas las pestañas:** pulsa ⇧⌘F. Consulta [Buscar en todas las pestañas de una ventana](search.md#search-all-the-tabs-in-a-window).
 - **Cambiar de pestaña:** pulsa ⇧⌘] para la pestaña siguiente y ⇧⌘[ para la anterior (Go > Next Tab y Go > Previous Tab). ⌃Tab y ⇧⌃Tab también funcionan.
 
 Para guardar las pestañas abiertas como grupo, haz clic con el botón derecho en el título del documento y elige Save All Open Tabs as a Group. Consulta [Favoritos y grupos de pestañas](favorites-and-tab-groups.md).

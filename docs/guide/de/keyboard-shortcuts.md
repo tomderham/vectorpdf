@@ -1,5 +1,5 @@
 <!-- keywords: Tastatur, Kurzbefehl, Kurzbefehle, Tastaturkurzbefehle, Tasten, Tastenkombination, Gesten, Trackpad, Maus, keyboard, shortcut, shortcuts, keys, hot keys, gestures, trackpad, mouse -->
-<!-- source: cf44049893a2 -->
+<!-- source: 1e7dbffc3f4b -->
 
 # Tastaturkurzbefehle
 
@@ -67,8 +67,11 @@ Viele dieser Befehle sind auch in einem Kontextmenü verfügbar. Das ist unten v
 | Aktion | Kurzbefehl | Rechtsklick |
 | --- | --- | --- |
 | Find | ⌘F | |
+| Find in All Tabs | ⇧⌘F | |
 | Find Next | ⌘G oder Return im Suchfeld | |
 | Find Previous | ⇧⌘G oder ⇧Return im Suchfeld | |
+| Find Next Section | ⌥⌘G oder ⌥Return im Suchfeld | |
+| Find Previous Section | ⇧⌥⌘G oder ⇧⌥Return im Suchfeld | |
 | Copy | ⌘C | Ausgewählter Text |
 | Highlight | ⇧⌘H | Ausgewählter Text |
 | Underline | ⇧⌘U | Ausgewählter Text |

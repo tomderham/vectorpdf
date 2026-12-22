@@ -1,5 +1,5 @@
 <!-- keywords: 右键点按, 右键, 按住 Control 键点按, 上下文菜单, 快捷菜单, right-click, right click, Control-click, context menu, context menus, shortcut menu -->
-<!-- source: f9e1ad75cfd5 -->
+<!-- source: fb30b6a78c80 -->
 
 # 右键菜单
 
@@ -36,6 +36,7 @@
 | 大纲条目 | Create Anchor、Create Anchor and Open in New Window、Open in New Window、Add Entry After、Add Entry Inside、Rename、Go Here Instead、Move Up、Move Down、Indent、Outdent、Delete Entry、Build Outline from Headings。请参阅[编辑大纲](outline-and-thumbnails.md#edit-the-outline)。 |
 | 缩略图 | Rotate Clockwise、Rotate Counterclockwise、Rotate 180°、Duplicate Page、Insert Blank Page、Insert Pages from PDF、Save selected page as a PDF、Export Page as Image、Move Page Up、Move Page Down、Delete Page。选择多个页面时，命令会显示页数，例如 Delete 3 Pages。请参阅[重新排列页面](pages.md)。 |
 | 搜索结果 | Create Anchor、Create Anchor and Open in New Window、Open in New Window |
+| 搜索结果中的章节名称 | 它所属的各级章节（可前往其中任何一个），然后是 Show in Outline、Copy Section Path，以及 Hide Results 或 Show Results。请参阅[查看章节所在位置](search.md#see-where-a-section-is)。 |
 | 锚点 | Open in New Window 或 Close Window、Copy Text、Copy Screenshot、Delete Anchor |
 | Comments 标签页中的注释 | Show on Page、Comments…、Delete |
 | Document 标签页中的图层 | Put New Annotations Here 或 Stop Putting New Annotations Here。请参阅[显示和隐藏图层](layers.md)。 |

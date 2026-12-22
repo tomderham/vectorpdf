@@ -1,5 +1,5 @@
 <!-- keywords: favorito, favoritos, grupo de pestañas, grupos de pestañas, grupo, grupos, fijar, estrella, sesión, proyecto, favorite, favorites, tab group, tab groups, group, groups, pin, star, session, project -->
-<!-- source: fbdc29d05937 -->
+<!-- source: 2810fdcf8aec -->
 
 # Favoritos y grupos de pestañas
 
@@ -12,9 +12,9 @@ Los favoritos mantienen a mano los PDF que más usas.
 
 Los mismos comandos aparecen cuando haces clic con el botón derecho en el título del documento o en una parte vacía de la barra de herramientas, junto con tus favoritos y grupos de pestañas.
 
-## Grupos de pestañas
+## Grupos de pestañas {#tab-groups}
 
-Un grupo de pestañas es un conjunto de documentos con nombre que se abren juntos como pestañas de una ventana, como las especificaciones de un proyecto.
+Un grupo de pestañas es un conjunto de documentos con nombre que se abren juntos como pestañas de una ventana, como las especificaciones de un proyecto. También recuerda en qué lado de la ventana está la [búsqueda](search.md#see-results-beside-the-outline) y si [Find in All Tabs](search.md#search-all-the-tabs-in-a-window) combina las secciones con el mismo número, como conviene para una norma y sus enmiendas.
 
 ### Guardar un grupo
 

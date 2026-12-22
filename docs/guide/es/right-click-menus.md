@@ -1,5 +1,5 @@
 <!-- keywords: clic derecho, clic con el botón derecho, clic con la tecla Control, menú contextual, menús contextuales, menú de función rápida, right-click, right click, Control-click, context menu, context menus, shortcut menu -->
-<!-- source: f9e1ad75cfd5 -->
+<!-- source: fb30b6a78c80 -->
 
 # Menús de clic derecho
 
@@ -36,6 +36,7 @@ En un documento con [capas](layers.md), el menú de una anotación también tien
 | Una entrada del esquema | Create Anchor, Create Anchor and Open in New Window, Open in New Window, Add Entry After, Add Entry Inside, Rename, Go Here Instead, Move Up, Move Down, Indent, Outdent, Delete Entry, Build Outline from Headings. Consulta [Editar el esquema](outline-and-thumbnails.md#edit-the-outline). |
 | Una miniatura | Rotate Clockwise, Rotate Counterclockwise, Rotate 180°, Duplicate Page, Insert Blank Page, Insert Pages from PDF, Save selected page as a PDF, Export Page as Image, Move Page Up, Move Page Down, Delete Page. Con varias páginas seleccionadas, los comandos indican cuántas, como Delete 3 Pages. Consulta [Reorganizar páginas](pages.md). |
 | Un resultado de búsqueda | Create Anchor, Create Anchor and Open in New Window, Open in New Window |
+| El nombre de una sección en los resultados de búsqueda | Las secciones de las que forma parte, para ir a cualquiera de ellas, y después Show in Outline, Copy Section Path y Hide Results o Show Results. Consulta [Ver dónde está una sección](search.md#see-where-a-section-is). |
 | Un ancla | Open in New Window o Close Window, Copy Text, Copy Screenshot, Delete Anchor |
 | Una anotación en la pestaña Comments | Show on Page, Comments…, Delete |
 | Una capa en la pestaña Document | Put New Annotations Here o Stop Putting New Annotations Here. Consulta [Mostrar y ocultar capas](layers.md). |

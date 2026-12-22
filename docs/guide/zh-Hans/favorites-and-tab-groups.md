@@ -1,5 +1,5 @@
 <!-- keywords: 个人收藏, 收藏, 标签页组, 组, 固定, 星标, 会话, 项目, favorite, favorites, tab group, tab groups, group, groups, pin, star, session, project -->
-<!-- source: fbdc29d05937 -->
+<!-- source: 2810fdcf8aec -->
 
 # 个人收藏和标签页组
 
@@ -12,9 +12,9 @@
 
 右键点按文稿标题或工具栏的空白部分时，也会出现相同的命令，以及你的 Favorites 和 Tab Groups。
 
-## 标签页组
+## 标签页组 {#tab-groups}
 
-标签页组是一组具有名称的文稿，它们作为同一窗口的标签页一起打开，例如某个项目的规范文件。
+标签页组是一组具有名称的文稿，它们作为同一窗口的标签页一起打开，例如某个项目的规范文件。它还会记住 [Search](search.md#see-results-beside-the-outline) 位于窗口的哪一侧，以及 [Find in All Tabs](search.md#search-all-the-tabs-in-a-window) 是否合并编号相同的章节，这对标准及其修正案很有用。
 
 ### 存储组
 

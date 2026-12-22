@@ -1,5 +1,5 @@
 <!-- keywords: ウインドウ, ツールバー, サイドバー, タブ, 画面, インターフェイス, 添付ファイル, window, toolbar, toolbars, sidebar, tabs, start screen, interface, controls, attachments, ステータスバー, Inspector, status bar, page indicator -->
-<!-- source: 52234d6db490 -->
+<!-- source: a5880cff677d -->
 
 # VectorPDF のウインドウ
 
@@ -25,7 +25,7 @@ VectorPDF の各ウインドウには、ツールバー、サイドバー、書�
 サイドバー上部のタブで、次の表示を切り替えます:
 
 - **Outline & Thumbnails:** [目次、または各ページのサムネール](outline-and-thumbnails.md)。
-- **Search:** [現在の書類の検索結果](search.md)。Search をウインドウの右側に移動して、[アウトラインの横](search.md#see-results-beside-the-outline)に表示することもできます。
+- **Search:** [現在の書類の検索結果](search.md)。Search をウインドウの右側に移動して、[アウトラインの横](search.md#see-results-beside-the-outline)に表示することもできます。ウインドウのすべてのタブを検索するには、⇧⌘F を押します。[ウインドウ内のすべてのタブを検索する](search.md#search-all-the-tabs-in-a-window)を参照してください。
 - **Anchors:** [保存した場所](anchors.md)。
 - **Document:** 書類のページ以外の内容です。[レイヤー](layers.md)、[添付ファイル](attachments.md)、[デジタル署名](digital-signatures.md)、および設定でオンにした場合は[フォームフィールド、リンク、移動先](document-tab.md)。何を表示するかはタブ上部のメニューから選択します。このタブは、書類にこれらのいずれかがある場合にのみ表示されます。
 - **Comments:** [すべての注釈と、その返信およびステータス](draw-and-notes.md#see-all-annotations)。
