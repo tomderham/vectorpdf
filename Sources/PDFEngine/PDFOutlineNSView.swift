@@ -33,6 +33,8 @@ public struct PDFOutlineNSView: NSViewRepresentable {
     /// The entry whose section holds the current search result.
     let activeSearchSection: UUID?
     let viewModel: PDFViewerViewModel?
+    /// The entry last asked to be shown.
+    let reveal: PDFViewerViewModel.OutlineReveal?
     let onSelect: (PDFOutlineNode) -> Void
 
     public init(
@@ -44,6 +46,7 @@ public struct PDFOutlineNSView: NSViewRepresentable {
         searchHits: [UUID: Int] = [:],
         activeSearchSection: UUID? = nil,
         viewModel: PDFViewerViewModel? = nil,
+        reveal: PDFViewerViewModel.OutlineReveal? = nil,
         onSelect: @escaping (PDFOutlineNode) -> Void
     ) {
         self.outline = outline
@@ -54,6 +57,7 @@ public struct PDFOutlineNSView: NSViewRepresentable {
         self.searchHits = searchHits
         self.activeSearchSection = activeSearchSection
         self.viewModel = viewModel
+        self.reveal = reveal
         self.onSelect = onSelect
     }
     
@@ -129,6 +133,7 @@ public struct PDFOutlineNSView: NSViewRepresentable {
             readingSection: readingSection
         )
         context.coordinator.updateSearchHits(searchHits, activeSection: activeSearchSection)
+        context.coordinator.reveal(reveal)
 
         return scrollView
     }
@@ -144,6 +149,7 @@ public struct PDFOutlineNSView: NSViewRepresentable {
             readingSection: readingSection
         )
         context.coordinator.updateSearchHits(searchHits, activeSection: activeSearchSection)
+        context.coordinator.reveal(reveal)
     }
 
     /// The outline leaves the sidebar when another tab or Thumbnails is chosen; what's open in it is kept.
@@ -243,6 +249,31 @@ public struct PDFOutlineNSView: NSViewRepresentable {
                 refreshActiveIndicators(scrollToVisible: true)
             }
         }
+
+        private var lastRevealToken: Int?
+
+        /// Shows an entry in the outline as asked (see `PDFViewerViewModel.showInOutline`): opens the
+        /// entries it's in, scrolls to it and selects it, without going to its heading.
+        func reveal(_ request: PDFViewerViewModel.OutlineReveal?) {
+            guard let request, request.token != lastRevealToken else { return }
+            lastRevealToken = request.token
+            // After any rebuild of the rows already on its way.
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                if self.viewModel?.outlineReveal == request { self.viewModel?.outlineReveal = nil }
+                guard let outlineView = self.outlineView, let wrapper = self.findWrapper(by: request.nodeId, in: self.displayedWrappers) else { return }
+                self.revealItem(wrapper, in: outlineView)
+                let row = outlineView.row(forItem: wrapper)
+                guard row >= 0 else { return }
+                self.isRevealing = true
+                outlineView.selectRowIndexes([row], byExtendingSelection: false)
+                self.isRevealing = false
+                outlineView.scrollToVisible(outlineView.rect(ofRow: row).insetBy(dx: 0, dy: -24))
+            }
+        }
+
+        /// Set while `reveal` selects a row, which doesn't go anywhere.
+        private var isRevealing = false
 
         /// Marks the entries holding search results, on the rows on screen; rows made later are
         /// marked as they're made.
@@ -509,6 +540,10 @@ public struct PDFOutlineNSView: NSViewRepresentable {
         public func outlineViewSelectionDidChange(_ notification: Notification) {
             guard let outlineView = notification.object as? NSOutlineView else { return }
             let row = outlineView.selectedRow
+            if isRevealing {
+                refreshActiveIndicators()
+                return
+            }
             guard row >= 0, let wrapper = outlineView.item(atRow: row) as? OutlineItemWrapper, let page = wrapper.node.targetPage else {
                 refreshActiveIndicators()
                 return

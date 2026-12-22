@@ -85,9 +85,8 @@ struct SearchSidebarView: View {
             .padding(.horizontal, 8)
             .padding(.top, 4)
 
-            if viewModel.hasOtherDocumentTabs {
-                SearchScopeMenu(viewModel: viewModel)
-            }
+            SearchMatchingBar(viewModel: viewModel, showsScope: viewModel.hasOtherDocumentTabs,
+                              options: Binding(get: { viewModel.searchOptions }, set: { viewModel.setSearchOptions($0) }))
 
             if viewModel.isRunningOCR {
                 HStack(spacing: 6) {
@@ -278,6 +277,7 @@ struct SearchSidebarView: View {
                                     SearchSectionHeaderView(
                                         title: section.title,
                                         path: section.path,
+                                        help: section.path.joined(separator: " › "),
                                         resultCount: sectionGroup.pages.reduce(0) { $0 + $1.matches.count },
                                         isCollapsed: isCollapsed,
                                         isActive: isCollapsed && sectionGroup.id == activeSection,
@@ -287,6 +287,13 @@ struct SearchSidebarView: View {
                                             viewModel.goToFirstResult(of: sectionGroup)
                                         }
                                     )
+                                    .contextMenu {
+                                        SearchSectionMenu(places: [SearchSectionMenu.Place(
+                                            id: "", tabTitle: "", section: section,
+                                            goTo: { viewModel.goToOutlineLevel($0, of: section) },
+                                            showInOutline: { viewModel.showInOutline(section) }
+                                        )], isCollapsed: isCollapsed) { viewModel.toggleSearchSection(sectionGroup) }
+                                    }
                                     .id(Self.headerId(sectionGroup.id))
                                 }
                             }
@@ -387,11 +394,13 @@ private struct RecentSearchesListView: View {
 
 /// The outline section of the results below it: a full-width bar, so it reads as the level above
 /// the page labels. Only the section's own title is shown, cut at the end when it's long (numbered
-/// headings start with their number); the path from the top of the outline is in its help tag.
+/// headings start with their number); the path from the top of the outline is in its help tag and
+/// its right-click menu (`SearchSectionMenu`).
 /// The triangle opens and closes the section's results; clicking the bar goes to its first result.
 struct SearchSectionHeaderView: View {
     let title: String
     let path: [String]
+    let help: String
     /// What the bar says below the title, such as the tabs it's in.
     var subtitle: String? = nil
     let resultCount: Int
@@ -444,7 +453,7 @@ struct SearchSectionHeaderView: View {
         .padding(.vertical, 6)
         .background(isActive ? AnyShapeStyle(Color.accentColor.opacity(0.12)) : AnyShapeStyle(.bar))
         .overlay(alignment: .bottom) { Divider() }
-        .help(path.joined(separator: " › "))
+        .help(help)
         .accessibilityElement(children: .combine)
         .accessibilityLabel((path + [subtitle].compactMap { $0 } + ["\(resultCount) results"]).joined(separator: ", "))
         .accessibilityAddTraits(.isHeader)

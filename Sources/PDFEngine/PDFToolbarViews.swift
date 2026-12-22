@@ -1136,29 +1136,8 @@ public struct SearchOptionsMenu: View {
         self.moveToOtherSide = moveToOtherSide
     }
 
-    private var isNonDefault: Bool {
-        viewModel.searchOptions != SearchOptions()
-    }
-
-    private func binding(for keyPath: WritableKeyPath<SearchOptions, Bool>) -> Binding<Bool> {
-        Binding(
-            get: { viewModel.searchOptions[keyPath: keyPath] },
-            set: { newValue in
-                viewModel.searchOptions[keyPath: keyPath] = newValue
-                viewModel.performSearch()
-            }
-        )
-    }
-
     public var body: some View {
         Menu {
-            Toggle("Match Case", isOn: binding(for: \.matchCase))
-            Toggle("Whole Word", isOn: binding(for: \.wholeWord))
-            Divider()
-            // Spaces, hyphens, dashes and line breaks match each other, as do straight and curly
-            // quotes, and ignored patterns (Settings) are looked past.
-            Toggle("Smart Search", isOn: binding(for: \.smartSearch))
-            Divider()
             // Each section's results hidden, to move between sections (⌥⌘G).
             Toggle("Show Sections Only", isOn: $viewModel.showsSearchSectionsOnly)
             Toggle("Show Search on Right", isOn: Binding(
@@ -1167,8 +1146,6 @@ public struct SearchOptionsMenu: View {
             ))
         } label: {
             Image(systemName: "slider.horizontal.3")
-                .symbolVariant(isNonDefault ? .fill : .none)
-                .foregroundStyle(isNonDefault ? Color.accentColor : Color.primary)
         }
         .menuStyle(.borderlessButton)
         .fixedSize()

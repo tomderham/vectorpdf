@@ -126,6 +126,42 @@ extension PDFViewerViewModel {
         return Self.section(of: searchResults[activeSearchMatchIndex], in: doc.outlineSections)?.nodeId
     }
 
+    // MARK: A section's place in the outline
+
+    /// A request to show an outline entry in the sidebar.
+    public struct OutlineReveal: Equatable, Sendable {
+        public let token: Int
+        public let nodeId: UUID
+    }
+
+    /// The outline entry `level` levels down the path to `section`. An outline read again since
+    /// (the file changed, or the outline was edited) has new entries: then the one with the same titles.
+    func outlineNode(for section: OutlineSections.Section, level: Int) -> PDFOutlineNode? {
+        guard let outline = document?.outline, section.levels.indices.contains(level) else { return nil }
+        var byId: PDFOutlineNode?, byTitle: PDFOutlineNode?
+        var idNodes = outline, titleNodes = outline
+        for step in section.levels[...level] {
+            byId = idNodes.first { $0.id == step.nodeId }
+            byTitle = titleNodes.first { $0.title == step.title }
+            idNodes = byId?.children ?? []
+            titleNodes = byTitle?.children ?? []
+        }
+        return byId ?? byTitle
+    }
+
+    /// Goes to the heading of the entry `level` levels down the path to `section`.
+    public func goToOutlineLevel(_ level: Int, of section: OutlineSections.Section) {
+        if let node = outlineNode(for: section, level: level) { jumpToOutlineEntry(node) }
+    }
+
+    /// Shows `section`'s entry in the sidebar's outline, opening the entries it's in. The page stays
+    /// where it is.
+    public func showInOutline(_ section: OutlineSections.Section) {
+        guard let node = outlineNode(for: section, level: section.levels.count - 1) else { return }
+        lastOutlineRevealToken &+= 1
+        outlineReveal = OutlineReveal(token: lastOutlineRevealToken, nodeId: node.id)
+    }
+
     // MARK: Sections
 
     /// Identifies a results section for opening and closing it, across results arriving.
@@ -283,10 +319,10 @@ extension PDFViewerViewModel {
     }
 
     /// One-off whole-document search that leaves the Search sidebar's query and results alone.
-    /// Empty until the document has finished opening.
+    /// Text recognized on scanned pages counts too. Empty until the document has finished opening.
     public func searchWholeDocument(_ query: String, options: SearchOptions = SearchOptions()) async -> [SearchResult] {
         guard isRenderActorReady, document != nil else { return [] }
-        return (try? await searchActor.search(query: query, options: withIgnoredPatterns(options))) ?? []
+        return (try? await searchActor.search(query: query, options: withIgnoredPatterns(options), ocrPages: ocrResults)) ?? []
     }
 
     /// `options` with the ignored patterns from Settings.
@@ -296,8 +332,16 @@ extension PDFViewerViewModel {
         return options
     }
 
+    /// Changes the matching options and searches again.
+    public func setSearchOptions(_ options: SearchOptions) {
+        guard options != searchOptions else { return }
+        searchOptions = options
+        performSearch()
+    }
+
     public func performSearch(autoNavigate: Bool = false) {
         searchTask?.cancel()
+        searchWhenShown = nil
         let query = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else {
             self.searchResults = []

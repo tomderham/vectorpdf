@@ -251,6 +251,24 @@ private func paragraphs(_ elements: [PDFLayoutElement]) -> [(text: String, bbox:
         #expect(try await actor.search(query: "cost-Benefit", options: SearchOptions(smartSearch: false)).count == 1)
     }
 
+    /// Whole Word finds text that starts or ends with punctuation, and still not parts of words.
+    @Test func wholeWordFindsTextWithPunctuationAtItsEnds() async throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).pdf")
+        defer { try? FileManager.default.removeItem(at: url) }
+        try writeLinesPDF(["Written in C++ and C++, not ABC++", "see (a) and 4(a)", "in # 5 but not # 57", "a category of cat"], to: url)
+        let actor = PDFSearchActor()
+        try await actor.openDocument(filePath: url.path)
+        for smart in [true, false] {
+            let options = SearchOptions(wholeWord: true, smartSearch: smart)
+            for (query, count) in [("C++", 2), ("(a)", 2), ("# 5", 1), ("cat", 1), ("categ", 0), ("ategory", 0)] {
+                let hits = try await actor.search(query: query, options: options)
+                #expect(hits.count == count, "\(query), smart \(smart)")
+            }
+        }
+        let regex = try await actor.search(query: #"C\+\+|categ"#, options: SearchOptions(wholeWord: true, isRegex: true))
+        #expect(regex.count == 2)
+    }
+
     /// The index joins a word hyphenated before a capital with its hyphen, and says where it is.
     @Test func indexRecordsHyphensKeptAtLineBreaks() {
         let index = page([block([line("AFFILIAT-", x: 72, y: 100), line("ED here", x: 72, y: 114)])]).searchableIndex

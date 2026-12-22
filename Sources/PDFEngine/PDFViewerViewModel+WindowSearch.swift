@@ -38,7 +38,19 @@ extension PDFViewerViewModel {
         // Coming to the front, the tab's copy of the list shows where the last tab left it.
         if currentWindow?.isKeyWindow == true { search?.alignList() }
         attach(to: search)
+        if currentWindow?.isKeyWindow == true { searchIfLeftUnsearched() }
     }
+
+    /// Runs the search that all tabs were searched for, when that stopped before reaching this tab.
+    func searchIfLeftUnsearched() {
+        guard !isSearchingAllTabs, document != nil, let left = searchWhenShown else { return }
+        searchQuery = left.query
+        searchOptions = left.options
+        performSearch()
+    }
+
+    /// The document is open, with its search workers.
+    var isReadyToSearch: Bool { document != nil && isRenderActorReady }
 
     /// Follows `search`'s side and scope from now on.
     func attach(to search: WindowSearch?) {
@@ -68,12 +80,16 @@ extension PDFViewerViewModel {
     }
 
     /// Find in All Tabs (⇧⌘F): every tab's Search searches all the window's tabs, for what this tab
-    /// last searched for if that's something else.
+    /// last searched for, matched the same way, if that's something else.
     public func showAllTabsSearch() {
         if windowSearch == nil { attachWindowSearch() }
-        guard let search = windowSearch else { return }
+        // Already searching all tabs, what's in its field stands.
+        guard let search = windowSearch, !search.isAllTabs else { return }
         let own = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !own.isEmpty, own != search.query.trimmingCharacters(in: .whitespacesAndNewlines) || search.groups.isEmpty && !search.isSearching {
+        if own.isEmpty {
+            // Stopped before it finished, it starts again.
+            if !search.isUpToDate { search.search(debounce: .zero) }
+        } else if !search.isUpToDate || own != search.query.trimmingCharacters(in: .whitespacesAndNewlines) || searchOptions != search.options {
             search.query = searchQuery
             search.options = searchOptions
             search.search(debounce: .zero)
@@ -85,7 +101,7 @@ extension PDFViewerViewModel {
     public func showThisDocumentSearch() {
         guard let search = windowSearch, search.isAllTabs else { return }
         let query = search.query.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !query.isEmpty, query != searchQuery.trimmingCharacters(in: .whitespacesAndNewlines) {
+        if !query.isEmpty, query != searchQuery.trimmingCharacters(in: .whitespacesAndNewlines) || search.options != searchOptions {
             searchQuery = search.query
             searchOptions = search.options
             performSearch()
@@ -104,6 +120,7 @@ extension PDFViewerViewModel {
     /// page highlights them and the Search tab lists them, without going to one.
     func showSearchResults(_ results: [SearchResult], for query: String, options: SearchOptions) {
         searchTask?.cancel()
+        searchWhenShown = nil
         searchQuery = query
         var own = options
         own.ignoredPatterns = []

@@ -35,6 +35,7 @@ In a document with [layers](layers.md), the menu for an annotation also has **La
 | An outline entry | Create Anchor, Create Anchor and Open in New Window, Open in New Window, Add Entry After, Add Entry Inside, Rename, Go Here Instead, Move Up, Move Down, Indent, Outdent, Delete Entry, Build Outline from Headings. See [Edit the outline](outline-and-thumbnails.md#edit-the-outline). |
 | A thumbnail | Rotate Clockwise, Rotate Counterclockwise, Rotate 180°, Duplicate Page, Insert Blank Page, Insert Pages from PDF, Save selected page as a PDF, Export Page as Image, Move Page Up, Move Page Down, Delete Page. With several pages selected, the commands name how many, such as Delete 3 Pages. See [Rearrange pages](pages.md). |
 | A search result | Create Anchor, Create Anchor and Open in New Window, Open in New Window |
+| A section's name in the search results | The sections it's part of, to go to any of them, then Show in Outline, Copy Section Path, and Hide Results or Show Results. See [See where a section is](search.md#see-where-a-section-is). |
 | An anchor | Open in New Window or Close Window, Copy Text, Copy Screenshot, Delete Anchor |
 | An annotation in the Comments tab | Show on Page, Comments…, Delete |
 | A layer in the Document tab | Put New Annotations Here, or Stop Putting New Annotations Here. See [Show and hide layers](layers.md). |

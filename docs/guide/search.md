@@ -1,4 +1,4 @@
-<!-- keywords: search, find, find next, match case, whole word, smart search, ignored patterns, regular expression, regex, tags, recent searches, search history, section, outline, table of contents, right side, beside the outline, move search, all tabs, every tab, other tabs, next section, previous section, sections only, collapse, hide results, find in all tabs, relevance, ranked, most relevant, combine sections, same number, amendment, standard, PDF -->
+<!-- keywords: search, find, find next, match case, whole word, smart search, ignored patterns, regular expression, regex, tags, recent searches, search history, section, outline, table of contents, right side, beside the outline, move search, all tabs, every tab, other tabs, next section, previous section, sections only, collapse, hide results, find in all tabs, relevance, ranked, most relevant, combine sections, same number, missing results, no results, section path, breadcrumb, hierarchy, show in outline, amendment, standard, PDF -->
 
 # Search a document
 
@@ -7,7 +7,7 @@
 1. Press ⌘F. VectorPDF shows the Search tab in the sidebar, or on the right of the window if you've [moved it there](#see-results-beside-the-outline).
 2. Type what you're looking for. Results appear as they're found, starting from the page you're on.
 
-Results are listed by page, each with the text around it, and every match is highlighted in the document. In a document with an [outline](outline-and-thumbnails.md), results are also grouped by the section they're in. The section's name stays at the top of the list while you scroll through its results. To see which larger sections it's part of, hold the pointer over it.
+Results are listed by page, each with the text around it, and every match is highlighted in the document. In a document with an [outline](outline-and-thumbnails.md), results are also grouped by the section they're in. The section's name stays at the top of the list while you scroll through its results. To see [which larger sections it's part of](#see-where-a-section-is), hold the pointer over it or right-click it.
 
 ## Move between results
 
@@ -22,6 +22,16 @@ Results are listed by page, each with the text around it, and every match is hig
 | Go to a section's first result | Click the section's name |
 
 Right-click a result to [create an anchor](anchors.md) from it, or to open it in a new window.
+
+### See where a section is
+
+Right-click a section's name in the results to see where it is in the outline: the sections it's part of, from the top down, then the section itself. Choose one to go to its heading. The menu also has:
+
+- **Show in Outline:** opens the outline in the sidebar and selects the section, without moving the page.
+- **Copy Section Path:** copies the names of all the levels.
+- **Hide Results** or **Show Results:** closes or opens the section's results in the list.
+
+You can also hold the pointer over the name to see the same path. When sections from several tabs are [combined](#standards-and-their-amendments), the menu has each tab's path.
 
 ### See just the sections
 
@@ -51,6 +61,8 @@ Results within a section stay in page order. Under each section's name is the ta
 
 Search shows the same results in every tab of the window, wherever Search is, so they stay as you switch tabs. Click a result to bring its tab to the front and go to it. Return and ⌘G go to the next result in the list, and ⌥⌘G to the next section, switching tabs as they need to. To go through the most relevant sections in turn, choose Show Sections Only from the options button and press ⌥⌘G. Each tab also highlights its own results, and its Search tab lists them.
 
+Text recognized on scanned pages is searched too. If some scanned pages haven't been recognized yet, Search says how many it left out; click Run OCR to recognize them and search again. If a tab's document is still opening, VectorPDF waits a few seconds for it, then tells you if it wasn't searched. Click Search Again when it's open.
+
 The first search of a long document takes a little longer to put in order, while VectorPDF reads how its sections refer to each other. Later searches use what it read.
 
 ### Standards and their amendments
@@ -74,11 +86,16 @@ VectorPDF goes to the nearest result. To forget a document's searches, choose Cl
 
 ## Search options
 
-Click the options button beside the search field:
+The buttons under the search field change how text is matched. Each is highlighted while it's on:
 
 - **Match Case:** finds only text with the same capitalization.
 - **Whole Word:** doesn't match inside longer words.
-- **Smart Search:** this is on unless you turn it off. Spaces, hyphens, dashes and line breaks match each other, so “end-to-end” also finds “end to end”, even across a line break. Straight and curly quotes match each other too.
+- **Smart** (Smart Search): this is on unless you turn it off. Spaces, hyphens, dashes and line breaks match each other, so “end-to-end” also finds “end to end”, even across a line break. Straight and curly quotes match each other too.
+
+If you can't find something, check these first: Match Case and Whole Word leave results out while they're on, and so does turning Smart off.
+
+To change how results are listed, click the options button beside the search field:
+
 - **Show Sections Only:** hides each section's results, leaving the list of sections. See [See just the sections](#see-just-the-sections).
 - **Show Search on Right:** moves Search out of the sidebar to the right of the window, so you can see it [beside the outline](#see-results-beside-the-outline).
 

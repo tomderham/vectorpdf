@@ -71,9 +71,12 @@ public struct SmartRegexBuilder {
             .joined(separator: "\\s+")
     }
 
-    /// Wraps a compiled pattern with word-boundary anchors to match whole words.
+    /// Wraps a compiled pattern so that it matches only whole words: neither end of a match can be
+    /// inside a word. `\b` alone needs a word character on one side, so it never matches where text
+    /// that starts or ends with punctuation ("C++", "(a)", "§ 5") meets a space or more punctuation.
     public static func applyWholeWord(_ pattern: String) -> String {
         guard !pattern.isEmpty else { return pattern }
-        return "\\b(?:\(pattern))\\b"
+        let edge = "(?:\\b|(?<!\\w)(?!\\w))"
+        return "\(edge)(?:\(pattern))\(edge)"
     }
 }

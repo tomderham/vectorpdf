@@ -38,14 +38,22 @@ struct SearchScopeMenu: View {
                 .pickerStyle(.inline)
                 .labelsHidden()
             } label: {
-                Text(allTabs ? "All Tabs" : "This Document")
+                HStack(spacing: 3) {
+                    Text(allTabs ? "All Tabs" : "This Document")
+                    Image(systemName: "chevron.up.chevron.down")
+                        .imageScale(.small)
+                        .foregroundStyle(.secondary)
+                }
+                .contentShape(Rectangle())
             }
-            .menuStyle(.borderlessButton)
+            // The borderless menu style draws its label at the standard size, whatever the font.
+            .menuStyle(.button)
+            .buttonStyle(.plain)
+            .menuIndicator(.hidden)
             .fixedSize()
-            Spacer()
         }
         .font(.caption)
-        .padding(.horizontal, 12)
+        .fixedSize()
         .help("Search this document (⌘F), or every tab in the window (⇧⌘F)")
     }
 }
@@ -94,7 +102,8 @@ struct AllTabsSearchView: View {
             .padding(.horizontal, 8)
             .padding(.top, 4)
 
-            SearchScopeMenu(viewModel: viewModel)
+            SearchMatchingBar(viewModel: viewModel, showsScope: true,
+                              options: Binding(get: { search.options }, set: { search.setOptions($0) }))
 
             if let status = search.status {
                 Text(status)
@@ -104,6 +113,18 @@ struct AllTabsSearchView: View {
                     .padding(.horizontal, 12)
             } else if hasQuery {
                 countBar
+                if search.skippedTabCount > 0 {
+                    SearchNoticeView(text: search.skippedTabCount == 1 ? "1 tab not searched: still opening" : "\(search.skippedTabCount) tabs not searched: still opening",
+                                     buttonTitle: "Search Again") {
+                        search.search(debounce: .zero)
+                    }
+                }
+                if search.unreadScannedPageCount > 0 {
+                    SearchNoticeView(text: search.unreadScannedPageCount == 1 ? "1 scanned page not searched" : "\(search.unreadScannedPageCount) scanned pages not searched",
+                                     buttonTitle: "Run OCR") {
+                        search.recognizeScannedPages()
+                    }
+                }
             }
 
             Divider()
@@ -144,6 +165,7 @@ struct AllTabsSearchView: View {
                                 SearchSectionHeaderView(
                                     title: group.title,
                                     path: group.path,
+                                    help: group.pathDescription,
                                     subtitle: group.parts.map(\.document.title).joined(separator: " · "),
                                     resultCount: group.resultCount,
                                     isCollapsed: isCollapsed,
@@ -154,6 +176,9 @@ struct AllTabsSearchView: View {
                                         search.goToFirstResult(of: group)
                                     }
                                 )
+                                .contextMenu {
+                                    SearchSectionMenu(places: places(of: group), isCollapsed: isCollapsed) { search.toggle(group) }
+                                }
                                 .id(Self.headerId(group.id))
                             }
                         }
@@ -231,6 +256,18 @@ struct AllTabsSearchView: View {
     /// A section bar's scroll id, apart from its results'.
     static func headerId(_ groupId: String) -> String { "group-\(groupId)" }
 
+    /// The outline sections a group's bar stands for, one per tab, in tabs still open.
+    private func places(of group: WindowSearch.Group) -> [SearchSectionMenu.Place] {
+        group.parts.compactMap { part in
+            guard let section = part.section, part.document.viewModel != nil else { return nil }
+            return SearchSectionMenu.Place(
+                id: part.id, tabTitle: part.document.title, section: section,
+                goTo: { search.goToOutlineLevel($0, of: section, in: part.document) },
+                showInOutline: { search.showInOutline(section, in: part.document) }
+            )
+        }
+    }
+
     @ViewBuilder
     private func resultMenu(_ match: SearchResult, in document: WindowSearch.Document) -> some View {
         if let tab = document.viewModel {
@@ -254,30 +291,14 @@ struct AllTabsSearchView: View {
     }
 }
 
-/// Matching options, as in a document's Search, and Combine Sections with the Same Number.
+/// How the results are listed, as in a document's Search, and Combine Sections with the Same Number.
 private struct AllTabsSearchOptionsMenu: View {
     @ObservedObject var search: WindowSearch
     @ObservedObject var viewModel: PDFViewerViewModel
     let moveToOtherSide: () -> Void
 
-    private func binding(for keyPath: WritableKeyPath<SearchOptions, Bool>) -> Binding<Bool> {
-        Binding(
-            get: { search.options[keyPath: keyPath] },
-            set: {
-                search.options[keyPath: keyPath] = $0
-                search.search(debounce: .zero)
-            }
-        )
-    }
-
     var body: some View {
-        let isNonDefault = search.options != SearchOptions() || search.combinesSectionNumbers
         Menu {
-            Toggle("Match Case", isOn: binding(for: \.matchCase))
-            Toggle("Whole Word", isOn: binding(for: \.wholeWord))
-            Divider()
-            Toggle("Smart Search", isOn: binding(for: \.smartSearch))
-            Divider()
             // Each section's results hidden, to move between sections (⌥⌘G).
             Toggle("Show Sections Only", isOn: $search.showsSectionsOnly)
             Toggle("Combine Sections with the Same Number", isOn: $search.combinesSectionNumbers)
@@ -288,8 +309,6 @@ private struct AllTabsSearchOptionsMenu: View {
             ))
         } label: {
             Image(systemName: "slider.horizontal.3")
-                .symbolVariant(isNonDefault ? .fill : .none)
-                .foregroundStyle(isNonDefault ? Color.accentColor : Color.primary)
         }
         .menuStyle(.borderlessButton)
         .fixedSize()

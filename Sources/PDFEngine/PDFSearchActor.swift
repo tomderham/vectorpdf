@@ -543,10 +543,11 @@ public actor PDFSearchActor {
         return lines
     }
 
-    /// Searches the entire document and returns aggregated results, in page order.
-    public func search(query: String, options: SearchOptions = SearchOptions()) async throws -> [SearchResult] {
+    /// Searches the entire document and returns aggregated results, in page order. `ocrPages` is
+    /// the text recognized on scanned pages.
+    public func search(query: String, options: SearchOptions = SearchOptions(), ocrPages: [Int: PDFOCRPageResult] = [:]) async throws -> [SearchResult] {
         var results: [SearchResult] = []
-        let stream = searchStream(query: query, options: options)
+        let stream = searchStream(query: query, options: options, ocrPages: ocrPages)
         for await res in stream {
             results.append(res)
         }

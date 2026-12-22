@@ -27,17 +27,25 @@ public struct OutlineSections: Sendable {
         public let index: Int
         /// The outline entry the section starts at.
         public let nodeId: UUID
-        /// Titles from the top-level entry down to this one.
-        public let path: [String]
-        public var title: String { path.last ?? "" }
+        /// The entries from the top of the outline down to this one.
+        public let levels: [Level]
+        /// Their titles.
+        public var path: [String] { levels.map(\.title) }
+        public var title: String { levels.last?.title ?? "" }
+    }
+
+    /// An outline entry holding a section, or the section's own.
+    public struct Level: Sendable, Hashable {
+        public let nodeId: UUID
+        public let title: String
+        /// Whether the entry points anywhere: some only group others.
+        public let hasDestination: Bool
     }
 
     private struct Start: Sendable {
         let page: Int
         /// -infinity for an entry naming only its page, which then starts at the top.
         let y: CGFloat
-        let nodeId: UUID
-        let path: [String]
     }
 
     /// How far below a place an entry may point and still count as starting before it. An entry
@@ -46,16 +54,18 @@ public struct OutlineSections: Sendable {
     static let headingAllowance: CGFloat = 6
 
     private let starts: [Start]
+    /// Every section, in the order they start: `sections[i].index == i`.
+    public let sections: [Section]
 
     public init(outline: [PDFOutlineNode]) {
-        var collected: [(order: Int, start: Start)] = []
-        func visit(_ nodes: [PDFOutlineNode], parents: [String]) {
+        var collected: [(order: Int, start: Start, levels: [Level])] = []
+        func visit(_ nodes: [PDFOutlineNode], parents: [Level]) {
             for node in nodes {
-                let path = parents + [node.title]
+                let levels = parents + [Level(nodeId: node.id, title: node.title, hasDestination: node.targetPage != nil)]
                 if let page = node.targetPage {
-                    collected.append((collected.count, Start(page: page, y: node.targetY ?? -.infinity, nodeId: node.id, path: path)))
+                    collected.append((collected.count, Start(page: page, y: node.targetY ?? -.infinity), levels))
                 }
-                visit(node.children, parents: path)
+                visit(node.children, parents: levels)
             }
         }
         visit(outline, parents: [])
@@ -67,14 +77,12 @@ public struct OutlineSections: Sendable {
             return a.order < b.order
         }
         starts = collected.map(\.start)
+        sections = collected.enumerated().map { index, entry in
+            Section(index: index, nodeId: entry.levels[entry.levels.count - 1].nodeId, levels: entry.levels)
+        }
     }
 
     public var isEmpty: Bool { starts.isEmpty }
-
-    /// Every section, in the order they start: `sections[i].index == i`.
-    public var sections: [Section] {
-        starts.enumerated().map { Section(index: $0.offset, nodeId: $0.element.nodeId, path: $0.element.path) }
-    }
 
     /// The section holding the place `y` (page space, y down) on `page`, or nil if it comes
     /// before every entry. A nil `y` means the top of the page.
@@ -93,7 +101,7 @@ public struct OutlineSections: Sendable {
             }
         }
         guard low > 0 else { return nil }
-        return Section(index: low - 1, nodeId: starts[low - 1].nodeId, path: starts[low - 1].path)
+        return sections[low - 1]
     }
 }
 

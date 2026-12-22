@@ -568,6 +568,12 @@ public final class PDFViewerViewModel: ObservableObject {
     /// Whether this window's Search searches every tab (`windowSearch.isAllTabs`).
     @Published public internal(set) var isSearchingAllTabs = false
     var windowSearchObservations: [AnyCancellable] = []
+    /// What a search of all tabs was looking for when it was stopped before reaching this tab: this
+    /// tab searches for it when it next comes to the front.
+    var searchWhenShown: (query: String, options: SearchOptions)?
+    /// The outline entry last asked to be shown in the sidebar (see `showInOutline`), until it is.
+    @Published public internal(set) var outlineReveal: OutlineReveal?
+    var lastOutlineRevealToken = 0
     /// The section graph for ranking search results, and the document and outline it was built for.
     var sectionGraphCache: (key: SectionGraphKey, graph: DocumentSectionGraph)?
 

@@ -704,6 +704,15 @@ public struct PDFViewerMainView: View {
             tocSearchQuery = ""
             showSidebarForOpenedDocument()
         }
+        .onChange(of: viewModel.outlineReveal) { _, reveal in
+            // Show in Outline: the outline comes up unfiltered, and shows the entry itself.
+            guard reveal != nil else { return }
+            tocSearchQuery = ""
+            overviewMode = .outline
+            selectedSidebarTab = 0
+            viewModel.isSidebarVisible = true
+            sidebarVisibility = .all
+        }
         .onChange(of: viewModel.isTwoPageMode) { _, isTwoPage in
             // The view model hides the sidebar for spreads, and brings it back after.
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
@@ -957,7 +966,9 @@ public struct PDFViewerMainView: View {
                                         // Marked only while the results show beside the outline.
                                         searchHits: viewModel.isRightSearchOnScreen ? viewModel.searchHitsBySection : [:],
                                         activeSearchSection: viewModel.isRightSearchOnScreen ? viewModel.activeSearchSectionId : nil,
-                                        viewModel: viewModel
+                                        viewModel: viewModel,
+                                        // Not in a filtered outline, which may not have the entry.
+                                        reveal: tocSearchQuery.isEmpty ? viewModel.outlineReveal : nil
                                     ) { node in
                                         viewModel.jumpToOutlineEntry(node)
                                         if viewModel.isRightSearchOnScreen {

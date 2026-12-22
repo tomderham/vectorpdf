@@ -36,16 +36,25 @@ public final class WindowSearch: ObservableObject {
         public let id: String
         /// The section's title (its number first, when it has one), or "Page n".
         public let title: String
-        /// Titles from the top of the outline down, for the help tag.
+        /// Titles from the top of the outline down.
         public let path: [String]
         public let parts: [Part]
         public var resultCount: Int { parts.reduce(0) { $0 + $1.resultCount } }
+        /// Where it is, for the help tag: its path, or with sections combined, its path in each tab.
+        public var pathDescription: String {
+            guard parts.count > 1 else { return path.joined(separator: " › ") }
+            return parts.map { part in
+                part.document.title + ": " + (part.section?.path.joined(separator: " › ") ?? "")
+            }.joined(separator: "\n")
+        }
     }
 
     /// A group's results in one tab.
     public struct Part: Identifiable {
         public var id: String { "\(ObjectIdentifier(document).hashValue)-\(pages.first?.id.uuidString ?? "")" }
         public let document: Document
+        /// Nil for results on a page outside any section.
+        public let section: OutlineSections.Section?
         public let pages: [PDFViewerViewModel.SearchPageGroup]
         public var resultCount: Int { pages.reduce(0) { $0 + $1.matches.count } }
     }
@@ -56,20 +65,39 @@ public final class WindowSearch: ObservableObject {
         public private(set) weak var viewModel: PDFViewerViewModel?
         public let title: String
         let results: [SearchResult]
+        /// The places holding results, in the order they're first found, and each one's results.
+        let places: [RelevanceRanker.Place]
+        let resultsByPlace: [RelevanceRanker.Place: [SearchResult]]
         let sections: OutlineSections
+        /// Where the tab comes among those searched.
+        let tabIndex: Int
+        /// Its results by section, before they're ranked.
+        fileprivate var unrankedGroups: [Group] = []
         let pageLabel: (Int) -> String
         var graph: DocumentSectionGraph?
 
-        init(viewModel: PDFViewerViewModel, results: [SearchResult]) {
+        init(viewModel: PDFViewerViewModel, results: [SearchResult], tabIndex: Int = 0) {
             self.viewModel = viewModel
             self.title = viewModel.documentTitle
             self.results = results
+            self.tabIndex = tabIndex
             let doc = viewModel.document
-            self.sections = doc?.outlineSections ?? OutlineSections(outline: [])
+            let sections = doc?.outlineSections ?? OutlineSections(outline: [])
+            self.sections = sections
+            // Worked out once: a long standard has thousands of results in hundreds of sections.
+            var places: [RelevanceRanker.Place] = []
+            var byPlace: [RelevanceRanker.Place: [SearchResult]] = [:]
+            for result in results {
+                let place = Self.place(of: result, in: sections)
+                if byPlace[place] == nil { places.append(place) }
+                byPlace[place, default: []].append(result)
+            }
+            self.places = places
+            self.resultsByPlace = byPlace
             self.pageLabel = { [weak doc] page in doc?.displayLabel(forPage: page) ?? String(page + 1) }
         }
 
-        func place(of result: SearchResult) -> RelevanceRanker.Place {
+        private static func place(of result: SearchResult, in sections: OutlineSections) -> RelevanceRanker.Place {
             if !sections.isEmpty, let section = PDFViewerViewModel.section(of: result, in: sections) {
                 return .section(section.index)
             }
@@ -105,6 +133,10 @@ public final class WindowSearch: ObservableObject {
     @Published public private(set) var isSearching = false
     /// What the search is doing, while it runs ("Searching 2 of 5 tabs…").
     @Published public private(set) var status: String?
+    /// Tabs left out of the last search because their documents were still opening.
+    @Published public private(set) var skippedTabCount = 0
+    /// Scanned pages the last search couldn't read, since their text hasn't been recognized.
+    @Published public private(set) var unreadScannedPageCount = 0
     /// Whether `groups` are ranked by relevance yet, or still in tab order.
     @Published public private(set) var isRanked = false
     @Published public private(set) var activeResultId: UUID?
@@ -138,8 +170,17 @@ public final class WindowSearch: ObservableObject {
     var onSideChanged: ((Bool) -> Void)?
     private var documents: [Document] = []
     private var task: Task<Void, Never>?
-    /// Every tab has been searched, so the results can be ranked (again).
+    /// Every tab has been searched and its section graph built, so the results can be ranked (again).
     private var canRank = false
+    /// The search ran to its end.
+    private var isFinished = false
+    /// The results are for `query` and `options`, or will be: a search stopped before its end has
+    /// to be run again.
+    var isUpToDate: Bool {
+        isSearching || isFinished || query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+    /// How long a search waits for tabs whose documents are still opening, once it has searched the rest.
+    var openingTimeout: Duration = .seconds(10)
 
     init(members: @escaping () -> [PDFViewerViewModel]) {
         self.members = members
@@ -160,12 +201,33 @@ public final class WindowSearch: ObservableObject {
         isAllTabs = true
     }
 
-    /// Back to each tab searching its own document.
+    /// Back to each tab searching its own document. A search of all tabs still running stops, or it
+    /// would replace what a tab searches for next; the tabs it hadn't reached search for the same
+    /// when they next come to the front.
     public func searchThisDocument() {
         isAllTabs = false
+        guard isSearching else { return }
+        task?.cancel()
+        task = nil
+        isSearching = false
+        status = nil
+        canRank = false
+        let query = self.query.trimmingCharacters(in: .whitespacesAndNewlines)
+        for viewModel in members() where viewModel.document != nil && !viewModel.isComparePane {
+            if viewModel.searchQuery.trimmingCharacters(in: .whitespacesAndNewlines) != query || viewModel.searchOptions != options {
+                viewModel.searchWhenShown = (query, options)
+            }
+        }
     }
 
     // MARK: Searching
+
+    /// Changes the matching options and searches again.
+    public func setOptions(_ options: SearchOptions) {
+        guard options != self.options else { return }
+        self.options = options
+        search(debounce: .zero)
+    }
 
     /// Searches every tab for `query` after a short pause, so typing doesn't start a search per key.
     public func search(debounce: Duration = .milliseconds(250)) {
@@ -173,6 +235,9 @@ public final class WindowSearch: ObservableObject {
         let query = self.query.trimmingCharacters(in: .whitespacesAndNewlines)
         documents = []
         canRank = false
+        isFinished = false
+        skippedTabCount = 0
+        unreadScannedPageCount = 0
         orderedResults = []
         groupStarts = []
         toggledGroups = []
@@ -189,31 +254,78 @@ public final class WindowSearch: ObservableObject {
         isSearching = true
         status = "Searching…"
         let options = self.options
-        let tabs = members().filter { $0.document != nil && !$0.isComparePane }
+        // A tab whose document is still opening is searched when it's ready.
+        let tabs = members().filter { ($0.document != nil || $0.isLoadingDocument) && !$0.isComparePane }
         task = Task { [weak self] in
             if debounce > .zero { try? await Task.sleep(for: debounce) }
             guard !Task.isCancelled, let self else { return }
-            for (i, viewModel) in tabs.enumerated() {
-                if tabs.count > 1 { self.status = "Searching \(i + 1) of \(tabs.count) tabs…" }
-                let results = await viewModel.searchWholeDocument(query, options: options)
-                guard !Task.isCancelled else { return }
-                viewModel.showSearchResults(results, for: query, options: options)
-                self.documents.append(Document(viewModel: viewModel, results: results))
-                self.publish(self.unrankedGroups())
+            var searched = 0
+            @MainActor func search(_ index: Int) async {
+                searched += 1
+                if tabs.count > 1 { self.status = "Searching \(searched) of \(tabs.count) tabs…" }
+                await self.searchTab(tabs[index], at: index, for: query, options: options)
             }
+            var opening: [Int] = []
+            for index in tabs.indices {
+                guard tabs[index].isReadyToSearch else { opening.append(index); continue }
+                await search(index)
+                guard !Task.isCancelled else { return }
+            }
+            let deadline = ContinuousClock.now + self.openingTimeout
+            while !opening.isEmpty, ContinuousClock.now < deadline {
+                if let next = opening.firstIndex(where: { tabs[$0].isReadyToSearch }) {
+                    await search(opening.remove(at: next))
+                } else {
+                    self.status = opening.count == 1 ? "Waiting for a tab to open…" : "Waiting for \(opening.count) tabs to open…"
+                    try? await Task.sleep(for: .milliseconds(100))
+                }
+                guard !Task.isCancelled else { return }
+                // One that couldn't be opened, or whose password wasn't given, has nothing to search.
+                opening.removeAll { tabs[$0].document == nil && !tabs[$0].isLoadingDocument }
+            }
+            self.skippedTabCount = opening.count
             await self.rank()
+        }
+    }
+
+    private func searchTab(_ viewModel: PDFViewerViewModel, at index: Int, for query: String, options: SearchOptions) async {
+        let results = await viewModel.searchWholeDocument(query, options: options)
+        guard !Task.isCancelled else { return }
+        viewModel.showSearchResults(results, for: query, options: options)
+        let document = Document(viewModel: viewModel, results: results, tabIndex: index)
+        document.unrankedGroups = document.places.map { makeGroup([(document, $0)]) }
+        documents.insert(document, at: documents.firstIndex { $0.tabIndex > index } ?? documents.count)
+        publish(documents.flatMap(\.unrankedGroups))
+    }
+
+    /// Recognizes the text on the scanned pages in every tab, then searches again.
+    public func recognizeScannedPages() {
+        guard !isSearching else { return }
+        isSearching = true
+        isFinished = false
+        status = "Recognizing text in scanned pages…"
+        let tabs = members().filter { $0.document != nil && !$0.isComparePane }
+        task = Task { [weak self] in
+            for viewModel in tabs where !viewModel.detectedScannedPages.isEmpty {
+                // Recognition started when the document opened finishes first.
+                while viewModel.isRunningOCR, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(200)) }
+                guard !Task.isCancelled else { return }
+                await viewModel.runOCROnAllScannedPages()
+                guard !Task.isCancelled else { return }
+            }
+            self?.search(debounce: .zero)
         }
     }
 
     /// Ranks the results found, building any section graph not built yet.
     private func rank() async {
         guard !documents.isEmpty, documents.contains(where: { !$0.results.isEmpty }) else { finish(); return }
-        canRank = true
         status = "Ranking by relevance…"
         for document in documents where document.graph == nil && !document.results.isEmpty {
             document.graph = await document.viewModel?.sectionGraph()
             guard !Task.isCancelled else { return }
         }
+        canRank = true
         await rerank()
     }
 
@@ -222,9 +334,7 @@ public final class WindowSearch: ObservableObject {
         let documents = self.documents
         guard !documents.isEmpty, canRank else { return }
         let input = documents.map { document in
-            var hits: [RelevanceRanker.Place: Int] = [:]
-            for result in document.results { hits[document.place(of: result), default: 0] += 1 }
-            return RelevanceRanker.Document(graph: document.graph, hits: hits)
+            RelevanceRanker.Document(graph: document.graph, hits: document.resultsByPlace.mapValues(\.count))
         }
         let combine = combinesSectionNumbers
         let ranked = await Task.detached(priority: .userInitiated) {
@@ -240,29 +350,17 @@ public final class WindowSearch: ObservableObject {
 
     private func finish() {
         isSearching = false
+        isFinished = true
         status = nil
+        unreadScannedPageCount = documents.reduce(0) { $0 + ($1.viewModel?.detectedScannedPages.count ?? 0) }
         if activeResultId == nil, let first = orderedResults.first {
             activeResultId = first.result.id
         }
     }
 
-    /// The results found so far, by tab and then by section.
-    private func unrankedGroups() -> [Group] {
-        documents.flatMap { document -> [Group] in
-            var order: [RelevanceRanker.Place] = []
-            var seen: Set<RelevanceRanker.Place> = []
-            for result in document.results {
-                let place = document.place(of: result)
-                if seen.insert(place).inserted { order.append(place) }
-            }
-            return order.map { makeGroup([(document, $0)]) }
-        }
-    }
-
     private func makeGroup(_ members: [(Document, RelevanceRanker.Place)]) -> Group {
         let parts = members.compactMap { document, place -> Part? in
-            let results = document.results.filter { document.place(of: $0) == place }
-            guard !results.isEmpty else { return nil }
+            guard let results = document.resultsByPlace[place] else { return nil }
             var pages: [PDFViewerViewModel.SearchPageGroup] = []
             for result in results {
                 if let last = pages.last, last.pageIndex == result.pageIndex {
@@ -271,14 +369,17 @@ public final class WindowSearch: ObservableObject {
                     pages.append(PDFViewerViewModel.SearchPageGroup(pageIndex: result.pageIndex, matches: [result]))
                 }
             }
-            return Part(document: document, pages: pages)
+            var section: OutlineSections.Section?
+            if case .section(let index) = place { section = document.sections.sections[index] }
+            return Part(document: document, section: section, pages: pages)
         }
         let (first, firstPlace) = members[0]
         let title: String, path: [String]
         switch firstPlace {
         case .section(let index):
-            path = first.sections.sections[index].path
-            title = path.last ?? ""
+            let section = first.sections.sections[index]
+            path = section.path
+            title = section.title
         case .page(let page):
             title = "Page \(first.pageLabel(page))"
             path = [first.title, title]
@@ -391,14 +492,31 @@ public final class WindowSearch: ObservableObject {
         if !viewModel.searchResults.contains(where: { $0.id == result.id }) {
             viewModel.showSearchResults(document.results, for: query.trimmingCharacters(in: .whitespacesAndNewlines), options: options)
         }
-        if let window = viewModel.currentWindow {
-            if let group = window.tabGroup, group.selectedWindow !== window {
-                group.selectedWindow = window
-                alignList()
-            }
-            if !window.isKeyWindow { window.makeKeyAndOrderFront(nil) }
-        }
+        bringToFront(viewModel)
         viewModel.navigateToMatch(result)
+    }
+
+    private func bringToFront(_ viewModel: PDFViewerViewModel) {
+        guard let window = viewModel.currentWindow else { return }
+        if let group = window.tabGroup, group.selectedWindow !== window {
+            group.selectedWindow = window
+            alignList()
+        }
+        if !window.isKeyWindow { window.makeKeyAndOrderFront(nil) }
+    }
+
+    /// Goes to the heading of a section's entry, or of one it's in, in its tab.
+    public func goToOutlineLevel(_ level: Int, of section: OutlineSections.Section, in document: Document) {
+        guard let viewModel = document.viewModel, viewModel.document != nil else { return }
+        bringToFront(viewModel)
+        viewModel.goToOutlineLevel(level, of: section)
+    }
+
+    /// Shows a section's entry in its tab's outline.
+    public func showInOutline(_ section: OutlineSections.Section, in document: Document) {
+        guard let viewModel = document.viewModel, viewModel.document != nil else { return }
+        bringToFront(viewModel)
+        viewModel.showInOutline(section)
     }
 
     /// Whether `result` is the one gone to last.
