@@ -101,14 +101,11 @@ struct AllTabsSearchFixTests {
         let rfc = await open("rfc9457.pdf")
         let line = PDFOCRLine(text: "zyzzyva scanned", confidence: 1, boundingBox: CGRect(x: 50, y: 50, width: 200, height: 12))
         rfc.ocrResults = [0: PDFOCRPageResult(pageIndex: 0, lines: [line], fullText: line.text)]
-        rfc.detectedScannedPages = [3, 4]
         let search = window([rfc])
         search.query = "zyzzyva"
         search.search(debounce: .zero)
         await waitUntil { !search.isSearching }
         #expect(search.orderedResults.count == 1 && rfc.searchResults.count == 1)
-        // Pages not recognized yet are owned up to.
-        #expect(search.unreadScannedPageCount == 2)
     }
 
     @MainActor
@@ -273,24 +270,44 @@ struct AllTabsSearchFixTests {
         #expect(!lcms.searchResults.isEmpty && lcms.searchQuery == "profile")
     }
 
-    /// Combining sections while scanned pages are recognized doesn't end the wait for them.
+    /// Scans nothing has read yet are recognized after the search, and what's in them joins the
+    /// results without anything being asked, or the sections shown changing places.
     @MainActor
-    @Test func combiningWhileRecognizingLeavesItRunning() async {
-        let rfc = await open("rfc9457.pdf")
-        let search = window([rfc])
+    @Test func scansAreRecognizedAfterTheSearch() async throws {
+        let directory = try makeScratchDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("scan.pdf")
+        let size = CGSize(width: 612, height: 792)
+        makeScannedPDF(at: url, images: [makeTextImage(lines: ["A problem with the turbine"], pageSize: size)], pageSize: size)
+        let rfc = await open("rfc9457.pdf"), scan = PDFViewerViewModel()
+        let search = window([scan, rfc])
+        await scan.loadDocument(from: url.path)
+        // Only the search is to recognize it.
+        scan.ocrGeneration += 1
+        scan.ocrResults = [:]
         search.query = "problem"
         search.search(debounce: .zero)
         await waitUntil { !search.isSearching }
-        rfc.detectedScannedPages = [0]
-        rfc.isRunningOCR = true
-        search.recognizeScannedPages()
-        search.combinesSectionNumbers = true
-        try? await Task.sleep(for: .milliseconds(300))
-        #expect(search.isSearching && search.status?.hasPrefix("Recognizing") == true)
-        rfc.detectedScannedPages = []
-        rfc.isRunningOCR = false
+        let sections = search.groups.map(\.title), count = search.orderedResults.count
+        #expect(!sections.isEmpty && !search.orderedResults.contains { $0.document.viewModel === scan })
+        let scrolls = search.scrollRevision, active = search.activeResultId
+
+        await waitUntil { !search.isLookingInPictures }
+        #expect(search.orderedResults.count == count + 1)
+        #expect(search.orderedResults.last?.document.viewModel === scan)
+        #expect(Array(search.groups.map(\.title).dropLast()) == sections)
+        #expect(search.scrollRevision == scrolls && search.activeResultId == active)
+        #expect(scan.searchResults.count == 1)
+
+        // Text only a scan has, when nothing was found before.
+        scan.ocrGeneration += 1
+        scan.ocrResults = [:]
+        search.query = "turbine"
+        search.search(debounce: .zero)
         await waitUntil { !search.isSearching }
-        #expect(!search.orderedResults.isEmpty)
+        #expect(search.orderedResults.isEmpty && search.isLookingInPictures)
+        await waitUntil { !search.isLookingInPictures }
+        #expect(search.orderedResults.count == 1 && search.activeResultId != nil)
     }
 
     /// A combined group is named after a section with results in it.

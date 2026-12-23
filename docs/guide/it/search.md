@@ -1,5 +1,5 @@
 <!-- keywords: cercare, ricerca, trova, trova successivo, maiuscole e minuscole, parola intera, ricerca intelligente, schemi ignorati, espressione regolare, tag, ricerche recenti, cronologia ricerche, sezione, struttura, indice, lato destro, accanto alla struttura, spostare la ricerca, tutti i pannelli, ogni pannello, altri pannelli, sezione successiva, sezione precedente, solo sezioni, comprimere, nascondere i risultati, cercare in tutti i pannelli, pertinenza, più pertinenti, combinare le sezioni, stesso numero, risultati mancanti, nessun risultato, percorso della sezione, gerarchia, mostrare nella struttura, emendamento, standard, search, find, find next, match case, whole word, smart search, ignored patterns, regular expression, regex, tags, recent searches, search history, section, outline, table of contents, right side, beside the outline, move search, all tabs, every tab, other tabs, next section, previous section, sections only, collapse, hide results, find in all tabs, relevance, ranked, most relevant, combine sections, same number, missing results, no results, section path, breadcrumb, hierarchy, show in outline, amendment, standard, PDF -->
-<!-- source: 2b01b586ba7a -->
+<!-- source: 11b488d9dd54 -->
 
 # Cercare in un documento
 
@@ -64,7 +64,7 @@ La ricerca mostra gli stessi risultati in ogni pannello della finestra, ovunque 
 
 Se aggiungi un pannello alla finestra, o se il documento di un pannello cambia, VectorPDF cerca di nuovo in tutti i pannelli. Quando chiudi un pannello, i suoi risultati vengono rimossi.
 
-La ricerca include anche il testo riconosciuto nelle pagine scansionate. Se alcune pagine scansionate non sono ancora state riconosciute, la ricerca indica quante ne ha tralasciate; fai clic su Run OCR per riconoscerle e cercare di nuovo. Se il documento di un pannello è ancora in fase di apertura, VectorPDF lo attende per qualche secondo, poi ti avvisa se non è stato incluso nella ricerca. Fai clic su Search Again quando è aperto.
+La ricerca include anche il testo riconosciuto nelle pagine scansionate. Le scansioni e le immagini non ancora riconosciute vengono riconosciute in background dopo la ricerca, e le loro corrispondenze si aggiungono ai risultati man mano che vengono trovate. Se il documento di un pannello è ancora in fase di apertura, VectorPDF lo attende per qualche secondo, poi ti avvisa se non è stato incluso nella ricerca. Fai clic su Search Again quando è aperto.
 
 La prima ricerca in un documento lungo richiede un po’ più di tempo per l’ordinamento, mentre VectorPDF legge come le sue sezioni rimandano l’una all’altra. Le ricerche successive usano ciò che ha già letto.
 

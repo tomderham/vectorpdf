@@ -1,5 +1,5 @@
 <!-- keywords: suchen, finden, weitersuchen, Groß-/Kleinschreibung, ganzes Wort, intelligente Suche, ignorierte Muster, regulärer Ausdruck, Tags, Suchverlauf, letzte Suchen, Abschnitt, Gliederung, Inhaltsverzeichnis, rechte Seite, neben der Gliederung, Suche verschieben, alle Tabs, jeder Tab, andere Tabs, nächster Abschnitt, vorheriger Abschnitt, nur Abschnitte, einklappen, Ergebnisse ausblenden, in allen Tabs suchen, Relevanz, relevanteste, Abschnitte zusammenfassen, gleiche Nummer, fehlende Ergebnisse, keine Ergebnisse, Abschnittspfad, Hierarchie, in Gliederung zeigen, Änderung, Norm, search, find, find next, match case, whole word, smart search, ignored patterns, regular expression, regex, tags, recent searches, search history, section, outline, table of contents, right side, beside the outline, move search, all tabs, every tab, other tabs, next section, previous section, sections only, collapse, hide results, find in all tabs, relevance, ranked, most relevant, combine sections, same number, missing results, no results, section path, breadcrumb, hierarchy, show in outline, amendment, standard, PDF -->
-<!-- source: 2b01b586ba7a -->
+<!-- source: 11b488d9dd54 -->
 
 # Ein Dokument durchsuchen
 
@@ -64,7 +64,7 @@ Die Suche zeigt in jedem Tab des Fensters dieselben Ergebnisse, egal auf welcher
 
 Wenn du dem Fenster einen Tab hinzufügst oder sich das Dokument eines Tabs ändert, durchsucht VectorPDF alle Tabs erneut. Schließt du einen Tab, werden seine Ergebnisse entfernt.
 
-Auf gescannten Seiten erkannter Text wird ebenfalls durchsucht. Wurden einige gescannte Seiten noch nicht erkannt, gibt die Suche an, wie viele sie ausgelassen hat. Klicke auf „Run OCR“, um sie zu erkennen und erneut zu suchen. Wird das Dokument eines Tabs noch geöffnet, wartet VectorPDF einige Sekunden darauf und teilt dir dann mit, wenn es nicht durchsucht wurde. Klicke auf „Search Again“, sobald es geöffnet ist.
+Auf gescannten Seiten erkannter Text wird ebenfalls durchsucht. Scans und Bilder, die noch nicht erkannt wurden, werden nach der Suche im Hintergrund erkannt. Ihre Treffer werden den Ergebnissen hinzugefügt, sobald sie gefunden werden. Wird das Dokument eines Tabs noch geöffnet, wartet VectorPDF einige Sekunden darauf und teilt dir dann mit, wenn es nicht durchsucht wurde. Klicke auf „Search Again“, sobald es geöffnet ist.
 
 Bei der ersten Suche in einem langen Dokument dauert das Sortieren etwas länger, weil VectorPDF liest, wie dessen Abschnitte aufeinander verweisen. Spätere Suchen verwenden das bereits Gelesene.
 

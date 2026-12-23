@@ -63,7 +63,7 @@ Search shows the same results in every tab of the window, wherever Search is, so
 
 If you add a tab to the window, or a tab's document changes, VectorPDF searches all the tabs again. When you close a tab, its results are removed.
 
-Text recognized on scanned pages is searched too. If some scanned pages haven't been recognized yet, Search says how many it left out; click Run OCR to recognize them and search again. If a tab's document is still opening, VectorPDF waits a few seconds for it, then tells you if it wasn't searched. Click Search Again when it's open.
+Text recognized on scanned pages is searched too. Scans and pictures that haven't been recognized yet are recognized in the background after the search, and their matches are added to the results as they're found. If a tab's document is still opening, VectorPDF waits a few seconds for it, then tells you if it wasn't searched. Click Search Again when it's open.
 
 The first search of a long document takes a little longer to put in order, while VectorPDF reads how its sections refer to each other. Later searches use what it read.
 

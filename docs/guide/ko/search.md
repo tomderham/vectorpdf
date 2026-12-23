@@ -1,5 +1,5 @@
 <!-- keywords: 검색, 찾기, 다음 찾기, 대소문자 구분, 단어 단위, 스마트 검색, 무시할 패턴, 정규 표현식, 태그, 최근 검색, 검색 기록, 섹션, 개요, 목차, 오른쪽, 개요 옆, 검색 이동, 모든 탭, 각 탭, 다른 탭, 다음 섹션, 이전 섹션, 섹션만, 접기, 결과 가리기, 모든 탭에서 찾기, 관련도, 관련성 높은 순, 섹션 결합, 같은 번호, 누락된 결과, 결과 없음, 섹션 경로, 계층, 개요에서 보기, 개정안, 표준, search, find, find next, match case, whole word, smart search, ignored patterns, regular expression, regex, tags, recent searches, search history, section, outline, table of contents, right side, beside the outline, move search, all tabs, every tab, other tabs, next section, previous section, sections only, collapse, hide results, find in all tabs, relevance, ranked, most relevant, combine sections, same number, missing results, no results, section path, breadcrumb, hierarchy, show in outline, amendment, standard, PDF -->
-<!-- source: 2b01b586ba7a -->
+<!-- source: 11b488d9dd54 -->
 
 # 문서 검색하기
 
@@ -64,7 +64,7 @@ Search가 어느 쪽에 있든 윈도우의 모든 탭에 같은 결과가 표�
 
 윈도우에 탭을 추가하거나 탭의 문서가 변경되면 VectorPDF가 모든 탭을 다시 검색합니다. 탭을 닫으면 해당 탭의 결과가 제거됩니다.
 
-스캔한 페이지에서 인식된 텍스트도 검색됩니다. 아직 인식되지 않은 스캔 페이지가 있으면 제외된 페이지 수가 Search에 표시됩니다. Run OCR을 클릭하면 해당 페이지를 인식하고 다시 검색합니다. 탭의 문서가 아직 열리는 중이면 VectorPDF가 몇 초 동안 기다린 다음, 검색하지 못한 경우 이를 알려 줍니다. 문서가 열리면 Search Again을 클릭합니다.
+스캔한 페이지에서 인식된 텍스트도 검색됩니다. 아직 인식되지 않은 스캔과 이미지는 검색 후 백그라운드에서 인식되며, 일치하는 항목은 찾는 대로 결과에 추가됩니다. 탭의 문서가 아직 열리는 중이면 VectorPDF가 몇 초 동안 기다린 다음, 검색하지 못한 경우 이를 알려 줍니다. 문서가 열리면 Search Again을 클릭합니다.
 
 긴 문서를 처음 검색할 때는 VectorPDF가 섹션 간의 참조 관계를 읽기 때문에 정렬하는 데 시간이 조금 더 걸립니다. 이후 검색에서는 이미 읽은 내용을 사용합니다.
 

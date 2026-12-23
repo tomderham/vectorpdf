@@ -64,10 +64,13 @@ public final class WindowSearch: ObservableObject {
     public final class Document {
         public private(set) weak var viewModel: PDFViewerViewModel?
         public let title: String
-        let results: [SearchResult]
+        /// Its results in reading order, with those in text recognized since the search.
+        private(set) var results: [SearchResult] = []
         /// The places holding results, in the order they're first found, and each one's results.
-        let places: [RelevanceRanker.Place]
-        let resultsByPlace: [RelevanceRanker.Place: [SearchResult]]
+        private(set) var places: [RelevanceRanker.Place] = []
+        private(set) var resultsByPlace: [RelevanceRanker.Place: [SearchResult]] = [:]
+        /// The pages whose recognized text has been searched.
+        private(set) var recognizedPages: Set<Int>
         let sections: OutlineSections
         /// The tab's `outlineRevision` those sections are from.
         let outlineRevision: Int
@@ -80,16 +83,22 @@ public final class WindowSearch: ObservableObject {
         let pageLabel: (Int) -> String
         var graph: DocumentSectionGraph?
 
-        init(viewModel: PDFViewerViewModel, results: [SearchResult], tabIndex: Int = 0) {
+        init(viewModel: PDFViewerViewModel, results: [SearchResult], recognizedPages: Set<Int> = [], tabIndex: Int = 0) {
             self.contentVersion = viewModel.searchContentVersion
             self.viewModel = viewModel
             self.title = viewModel.documentTitle
-            self.results = results
+            self.recognizedPages = recognizedPages
             self.tabIndex = tabIndex
             let doc = viewModel.document
             let sections = doc?.outlineSections ?? OutlineSections(outline: [])
             self.sections = sections
             self.outlineRevision = viewModel.outlineRevision
+            self.pageLabel = { [weak doc] page in doc?.displayLabel(forPage: page) ?? String(page + 1) }
+            setResults(results)
+        }
+
+        private func setResults(_ results: [SearchResult]) {
+            self.results = results
             // Worked out once: a long standard has thousands of results in hundreds of sections.
             var places: [RelevanceRanker.Place] = []
             var byPlace: [RelevanceRanker.Place: [SearchResult]] = [:]
@@ -100,7 +109,19 @@ public final class WindowSearch: ObservableObject {
             }
             self.places = places
             self.resultsByPlace = byPlace
-            self.pageLabel = { [weak doc] page in doc?.displayLabel(forPage: page) ?? String(page + 1) }
+        }
+
+        /// Adds what's found in text recognized since it was searched. Returns whether anything was.
+        fileprivate func addRecognizedResults(for query: String, options: SearchOptions) -> Bool {
+            guard let viewModel, let doc = viewModel.document, viewModel.searchContentVersion == contentVersion else { return false }
+            let options = viewModel.withIgnoredPatterns(options)
+            var found: [SearchResult] = []
+            for (page, text) in viewModel.ocrResults where page < doc.pageCount && recognizedPages.insert(page).inserted {
+                found += PDFSearchActor.matches(inRecognized: text, bounds: doc.pageBounds[page], query: query, options: options)
+            }
+            guard !found.isEmpty else { return false }
+            setResults((results + found).sorted { ($0.pageIndex, $0.rect.minY) < ($1.pageIndex, $1.rect.minY) })
+            return true
         }
 
         private static func place(of result: SearchResult, in sections: OutlineSections) -> RelevanceRanker.Place {
@@ -141,8 +162,8 @@ public final class WindowSearch: ObservableObject {
     @Published public private(set) var status: String?
     /// Tabs left out of the last search because their documents were still opening.
     @Published public private(set) var skippedTabCount = 0
-    /// Scanned pages the last search couldn't read, since their text hasn't been recognized.
-    @Published public private(set) var unreadScannedPageCount = 0
+    /// Text in scans and pictures is still being recognized; what's found in it joins the results.
+    @Published public private(set) var isLookingInPictures = false
     /// Whether `groups` are ranked by relevance yet, or still in tab order.
     @Published public private(set) var isRanked = false
     @Published public private(set) var activeResultId: UUID?
@@ -178,7 +199,7 @@ public final class WindowSearch: ObservableObject {
     var onSideChanged: ((Bool) -> Void)?
     private var documents: [Document] = []
     private var task: Task<Void, Never>?
-    /// Looks for scans among the pages with text, once a search has finished.
+    /// Recognizes the text in scans and pictures, once a search has finished.
     private var pictureTask: Task<Void, Never>?
     /// Every tab has been searched and its section graph built, so the results can be ranked (again).
     private var canRank = false
@@ -186,12 +207,12 @@ public final class WindowSearch: ObservableObject {
     private var isFinished = false
     /// The tabs the last search set out to search.
     private var tabsToSearch: Set<ObjectIdentifier> = []
-    /// Scanned pages are being recognized; every tab is searched again when that's done.
-    private var isRecognizing = false
+    /// Changes when results are added to a search that has finished.
+    private var resultsRevision = 0
     /// The results are for `query` and `options` in the window's tabs as they are now, or will be:
     /// a search stopped before its end has to be run again.
     var isUpToDate: Bool {
-        if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isRecognizing { return true }
+        if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return true }
         return (isSearching || isFinished) && !isMissingChanges
     }
     /// A tab was added to the window, or a tab's document changed, after the search got to it.
@@ -235,7 +256,6 @@ public final class WindowSearch: ObservableObject {
         task?.cancel()
         task = nil
         isSearching = false
-        isRecognizing = false
         status = nil
         canRank = false
         let query = self.query.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -288,10 +308,9 @@ public final class WindowSearch: ObservableObject {
         documents = []
         canRank = false
         isFinished = false
-        isRecognizing = false
         tabsToSearch = []
         skippedTabCount = 0
-        unreadScannedPageCount = 0
+        isLookingInPictures = false
         orderedResults = []
         groupStarts = []
         toggledGroups = []
@@ -346,40 +365,19 @@ public final class WindowSearch: ObservableObject {
     }
 
     private func searchTab(_ viewModel: PDFViewerViewModel, at index: Int, for query: String, options: SearchOptions) async {
-        var results: [SearchResult], version: UUID
+        var results: [SearchResult], version: UUID, recognizedPages: Set<Int>
         // A document that changed while it was searched is searched again.
         repeat {
             version = viewModel.searchContentVersion
+            recognizedPages = Set(viewModel.ocrResults.keys)
             results = await viewModel.searchWholeDocument(query, options: options)
             guard !Task.isCancelled else { return }
         } while version != viewModel.searchContentVersion
-        viewModel.showSearchResults(results, for: query, options: options)
-        let document = Document(viewModel: viewModel, results: results, tabIndex: index)
+        viewModel.showSearchResults(results, for: query, options: options, recognizedPages: recognizedPages)
+        let document = Document(viewModel: viewModel, results: results, recognizedPages: recognizedPages, tabIndex: index)
         document.unrankedGroups = document.places.map { makeGroup([(document, $0)]) }
         documents.insert(document, at: documents.firstIndex { $0.tabIndex > index } ?? documents.count)
         publish(documents.flatMap(\.unrankedGroups))
-    }
-
-    /// Recognizes the text on the scanned pages in every tab, then searches again.
-    public func recognizeScannedPages() {
-        guard !isSearching else { return }
-        isSearching = true
-        isFinished = false
-        isRecognizing = true
-        // Combine Sections waits for the search that follows.
-        canRank = false
-        status = "Recognizing text in scanned pages…"
-        let tabs = members().filter { $0.document != nil && !$0.isComparePane }
-        task = Task { [weak self] in
-            for viewModel in tabs where !viewModel.detectedScannedPages.isEmpty {
-                // Recognition started when the document opened finishes first.
-                while viewModel.isRunningOCR, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(200)) }
-                guard !Task.isCancelled else { return }
-                await viewModel.runOCROnAllScannedPages()
-                guard !Task.isCancelled else { return }
-            }
-            self?.search(debounce: .zero)
-        }
     }
 
     /// Ranks the results found, building any section graph not built yet.
@@ -406,12 +404,14 @@ public final class WindowSearch: ObservableObject {
         let input = documents.map { document in
             RelevanceRanker.Document(graph: document.graph, hits: document.resultsByPlace.mapValues(\.count))
         }
-        let combine = combinesSectionNumbers
+        let combine = combinesSectionNumbers, revision = resultsRevision
         let ranked = await Task.detached(priority: .userInitiated) {
             RelevanceRanker.rank(input, combiningNumbers: combine)
         }.value
         // Combine Sections changed meanwhile ranks again itself, and may already have.
         guard !Task.isCancelled, canRank, combine == combinesSectionNumbers, documents.map(ObjectIdentifier.init) == self.documents.map(ObjectIdentifier.init) else { return }
+        // Results were added meanwhile, perhaps in sections not ranked here.
+        guard revision == resultsRevision else { return await rerank() }
         isRanked = true
         publish(ranked.map { group in
             makeGroup(group.members.map { (documents[$0.document], $0.place) })
@@ -423,14 +423,7 @@ public final class WindowSearch: ObservableObject {
         isSearching = false
         isFinished = true
         status = nil
-        countUnreadScannedPages()
-        // Pages that are scans only in part take looking at, one by one.
-        let documents = self.documents
-        pictureTask = Task { [weak self] in
-            for document in documents { await document.viewModel?.noteScannedPagesSearched(lookingAtPictures: true) }
-            guard !Task.isCancelled else { return }
-            self?.countUnreadScannedPages()
-        }
+        recognizePictures()
         if activeResultId == nil, let first = orderedResults.first {
             activeResultId = first.result.id
         }
@@ -446,8 +439,70 @@ public final class WindowSearch: ObservableObject {
         dropClosedTabs()
     }
 
-    private func countUnreadScannedPages() {
-        unreadScannedPageCount = documents.reduce(0) { $0 + ($1.viewModel?.detectedScannedPages.count ?? 0) }
+    /// Recognizes the text in each tab's scans and pictures, out of the way of everything else (see
+    /// `runOCROnAllScannedPages`), adding what's found in it to the results now and then.
+    private func recognizePictures() {
+        pictureTask?.cancel()
+        let documents = self.documents
+        let query = self.query.trimmingCharacters(in: .whitespacesAndNewlines), options = self.options
+        isLookingInPictures = true
+        pictureTask = Task(priority: .utility) { [weak self] in
+            for document in documents {
+                guard let viewModel = document.viewModel else { continue }
+                var isDone = false
+                let recognition = Task(priority: .utility) {
+                    await viewModel.runOCROnAllScannedPages()
+                    isDone = true
+                }
+                while !isDone {
+                    // Often there's nothing to recognize.
+                    try? await Task.sleep(for: .milliseconds(100))
+                    for _ in 0..<19 where !isDone && !Task.isCancelled { try? await Task.sleep(for: .milliseconds(100)) }
+                    guard !Task.isCancelled, let self else { return }
+                    await self.addRecognizedResults(in: document, for: query, options: options)
+                    guard !Task.isCancelled else { return }
+                }
+                await recognition.value
+                await self?.addRecognizedResults(in: document, for: query, options: options)
+                guard !Task.isCancelled else { return }
+            }
+            self?.isLookingInPictures = false
+        }
+    }
+
+    /// Adds what's found in text recognized in a tab since it was searched. The list may be in use,
+    /// so its sections stay in the order they're in, with new ones after them.
+    private func addRecognizedResults(in document: Document, for query: String, options: SearchOptions) async {
+        guard documents.contains(where: { $0 === document }), document.addRecognizedResults(for: query, options: options) else { return }
+        resultsRevision += 1
+        if document.graph == nil {
+            document.graph = await document.viewModel?.sectionGraph(of: document.sections, outlineRevision: document.outlineRevision)
+        }
+        while !Task.isCancelled {
+            let documents = self.documents, combine = combinesSectionNumbers, revision = resultsRevision
+            let input = documents.map { RelevanceRanker.Document(graph: $0.graph, hits: $0.resultsByPlace.mapValues(\.count)) }
+            let ranked = await Task.detached(priority: .utility) {
+                RelevanceRanker.rank(input, combiningNumbers: combine)
+            }.value
+            guard !Task.isCancelled else { return }
+            // Something else changed meanwhile.
+            guard combine == combinesSectionNumbers, revision == resultsRevision,
+                  documents.map(ObjectIdentifier.init) == self.documents.map(ObjectIdentifier.init) else { continue }
+            var place: [UUID: Int] = [:]
+            for (index, group) in groups.enumerated() {
+                for part in group.parts { for page in part.pages { for match in page.matches { place[match.id] = index } } }
+            }
+            let new = ranked.map { group in makeGroup(group.members.map { (documents[$0.document], $0.place) }) }
+            let placed = new.enumerated().map { index, group in
+                let shown = group.parts.lazy.flatMap(\.pages).flatMap(\.matches).compactMap { place[$0.id] }.min()
+                return (place: shown ?? groups.count, rank: index, group: group)
+            }
+            canRank = true
+            isRanked = true
+            publish(placed.sorted { ($0.place, $0.rank) < ($1.place, $1.rank) }.map(\.group), keepingScroll: true)
+            if activeResultId == nil { activeResultId = orderedResults.first?.result.id }
+            return
+        }
     }
 
     private func makeGroup(_ members: [(Document, RelevanceRanker.Place)]) -> Group {
@@ -481,7 +536,7 @@ public final class WindowSearch: ObservableObject {
         return Group(id: id, title: title, path: path, parts: parts)
     }
 
-    private func publish(_ groups: [Group]) {
+    private func publish(_ groups: [Group], keepingScroll: Bool = false) {
         self.groups = groups
         orderedResults = []
         groupStarts = []
@@ -495,7 +550,7 @@ public final class WindowSearch: ObservableObject {
             activeResultId = nil
         }
         // Re-sorted, the list keeps the result chosen in view.
-        if activeResultId != nil { scrollRevision &+= 1 }
+        if activeResultId != nil, !keepingScroll { scrollRevision &+= 1 }
     }
 
     // MARK: Going to results
@@ -511,7 +566,7 @@ public final class WindowSearch: ObservableObject {
 
     private func step(by offset: Int) {
         guard !orderedResults.isEmpty else {
-            goesToFirstResult = isSearching && !isRecognizing
+            goesToFirstResult = isSearching
             return
         }
         guard hasGoneToActiveResult, let index = activeIndex else {
@@ -533,7 +588,7 @@ public final class WindowSearch: ObservableObject {
 
     private func stepSection(by offset: Int) {
         guard !groupStarts.isEmpty else {
-            goesToFirstResult = isSearching && !isRecognizing
+            goesToFirstResult = isSearching
             return
         }
         guard hasGoneToActiveResult, let current = activeGroupIndex else {
@@ -601,7 +656,7 @@ public final class WindowSearch: ObservableObject {
         guard let viewModel = document.viewModel, viewModel.document != nil else { return }
         // The tab may have searched for something else since.
         if !viewModel.searchResults.contains(where: { $0.id == result.id }) {
-            viewModel.showSearchResults(document.results, for: query.trimmingCharacters(in: .whitespacesAndNewlines), options: options)
+            viewModel.showSearchResults(document.results, for: query.trimmingCharacters(in: .whitespacesAndNewlines), options: options, recognizedPages: document.recognizedPages)
         }
         bringToFront(viewModel)
         viewModel.navigateToMatch(result)

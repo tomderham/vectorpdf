@@ -1,5 +1,5 @@
 <!-- keywords: buscar, búsqueda, buscar siguiente, mayúsculas y minúsculas, palabra completa, búsqueda inteligente, patrones ignorados, expresión regular, etiquetas, búsquedas recientes, historial de búsqueda, sección, esquema, tabla de contenido, lado derecho, junto al esquema, mover la búsqueda, todas las pestañas, cada pestaña, otras pestañas, sección siguiente, sección anterior, solo secciones, contraer, ocultar resultados, buscar en todas las pestañas, relevancia, más relevantes, combinar secciones, mismo número, faltan resultados, sin resultados, ruta de la sección, jerarquía, mostrar en el esquema, enmienda, norma, search, find, find next, match case, whole word, smart search, ignored patterns, regular expression, regex, tags, recent searches, search history, section, outline, table of contents, right side, beside the outline, move search, all tabs, every tab, other tabs, next section, previous section, sections only, collapse, hide results, find in all tabs, relevance, ranked, most relevant, combine sections, same number, missing results, no results, section path, breadcrumb, hierarchy, show in outline, amendment, standard, PDF -->
-<!-- source: 2b01b586ba7a -->
+<!-- source: 11b488d9dd54 -->
 
 # Buscar en un documento
 
@@ -64,7 +64,7 @@ La búsqueda muestra los mismos resultados en todas las pestañas de la ventana,
 
 Si añades una pestaña a la ventana, o si cambia el documento de una pestaña, VectorPDF vuelve a buscar en todas las pestañas. Al cerrar una pestaña, se eliminan sus resultados.
 
-También se busca en el texto reconocido de las páginas escaneadas. Si aún no se han reconocido algunas páginas escaneadas, la búsqueda indica cuántas ha omitido; haz clic en Run OCR para reconocerlas y volver a buscar. Si el documento de una pestaña aún se está abriendo, VectorPDF lo espera unos segundos y después te avisa si no se ha buscado en él. Haz clic en Search Again cuando esté abierto.
+También se busca en el texto reconocido de las páginas escaneadas. Los escaneos y las imágenes que aún no se han reconocido se reconocen en segundo plano después de la búsqueda, y sus coincidencias se añaden a los resultados a medida que se encuentran. Si el documento de una pestaña aún se está abriendo, VectorPDF lo espera unos segundos y después te avisa si no se ha buscado en él. Haz clic en Search Again cuando esté abierto.
 
 La primera búsqueda en un documento largo tarda un poco más en ordenarse, mientras VectorPDF lee cómo sus secciones remiten unas a otras. Las búsquedas posteriores usan lo que ya leyó.
 

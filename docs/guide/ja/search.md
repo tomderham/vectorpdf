@@ -1,5 +1,5 @@
 <!-- keywords: 検索, 探す, 次を検索, 大文字と小文字を区別, 単語単位, スマート検索, 無視するパターン, 正規表現, タグ, 最近の検索, 検索履歴, セクション, アウトライン, 目次, 右側, アウトラインの横, 検索を移動, すべてのタブ, 各タブ, ほかのタブ, 次のセクション, 前のセクション, セクションのみ, 折りたたむ, 結果を隠す, すべてのタブで検索, 関連度, 関連性の高い順, セクションをまとめる, 同じ番号, 結果が見つからない, 結果なし, セクションのパス, 階層, アウトラインに表示, 修正票, 規格, search, find, find next, match case, whole word, smart search, ignored patterns, regular expression, regex, tags, recent searches, search history, section, outline, table of contents, right side, beside the outline, move search, all tabs, every tab, other tabs, next section, previous section, sections only, collapse, hide results, find in all tabs, relevance, ranked, most relevant, combine sections, same number, missing results, no results, section path, breadcrumb, hierarchy, show in outline, amendment, standard, PDF -->
-<!-- source: 2b01b586ba7a -->
+<!-- source: 11b488d9dd54 -->
 
 # 書類を検索する
 
@@ -64,7 +64,7 @@ Search がどちら側にあっても、ウインドウのすべてのタブに�
 
 ウインドウにタブを追加したり、タブの書類が変更されたりすると、VectorPDF はすべてのタブをもう一度検索します。タブを閉じると、そのタブの結果は取り除かれます。
 
-スキャンしたページで認識されたテキストも検索されます。まだ認識されていないスキャンページがある場合は、検索から除外されたページ数が Search に表示されます。Run OCR をクリックすると、それらのページを認識してもう一度検索します。タブの書類がまだ開いている途中の場合、VectorPDF は数秒待ち、検索できなかったときはそのことを知らせます。書類が開いたら Search Again をクリックします。
+スキャンしたページで認識されたテキストも検索されます。まだ認識されていないスキャンや画像は、検索後にバックグラウンドで認識され、見つかった一致項目が順次検索結果に追加されます。タブの書類がまだ開いている途中の場合、VectorPDF は数秒待ち、検索できなかったときはそのことを知らせます。書類が開いたら Search Again をクリックします。
 
 長い書類を初めて検索するときは、VectorPDF がセクション間の参照関係を読み取るため、並べ替えに少し時間がかかります。次回以降の検索では、読み取った内容が使われます。
 

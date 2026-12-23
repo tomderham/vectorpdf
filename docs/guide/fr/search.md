@@ -1,5 +1,5 @@
 <!-- keywords: rechercher, recherche, trouver, résultat suivant, casse, mot entier, recherche intelligente, motifs ignorés, expression régulière, balises, recherches récentes, historique de recherche, section, plan, table des matières, côté droit, à côté du plan, déplacer la recherche, tous les onglets, chaque onglet, autres onglets, section suivante, section précédente, sections uniquement, réduire, masquer les résultats, rechercher dans tous les onglets, pertinence, plus pertinents, combiner les sections, même numéro, résultats manquants, aucun résultat, chemin de section, hiérarchie, afficher dans le plan, amendement, norme, search, find, find next, match case, whole word, smart search, ignored patterns, regular expression, regex, tags, recent searches, search history, section, outline, table of contents, right side, beside the outline, move search, all tabs, every tab, other tabs, next section, previous section, sections only, collapse, hide results, find in all tabs, relevance, ranked, most relevant, combine sections, same number, missing results, no results, section path, breadcrumb, hierarchy, show in outline, amendment, standard, PDF -->
-<!-- source: 2b01b586ba7a -->
+<!-- source: 11b488d9dd54 -->
 
 # Rechercher dans un document
 
@@ -64,7 +64,7 @@ La recherche affiche les mêmes résultats dans tous les onglets de la fenêtre,
 
 Si vous ajoutez un onglet à la fenêtre, ou si le document d’un onglet change, VectorPDF relance la recherche dans tous les onglets. Lorsque vous fermez un onglet, ses résultats sont supprimés.
 
-Le texte reconnu sur les pages numérisées est également pris en compte. Si certaines pages numérisées n’ont pas encore été reconnues, la recherche indique combien elle en a ignoré ; cliquez sur Run OCR pour les reconnaître et relancer la recherche. Si le document d’un onglet est encore en cours d’ouverture, VectorPDF l’attend quelques secondes, puis vous prévient s’il n’a pas été parcouru. Cliquez sur Search Again une fois qu’il est ouvert.
+Le texte reconnu sur les pages numérisées est également pris en compte. Les numérisations et les images qui n’ont pas encore été reconnues le sont en arrière-plan après la recherche, et leurs occurrences s’ajoutent aux résultats à mesure qu’elles sont trouvées. Si le document d’un onglet est encore en cours d’ouverture, VectorPDF l’attend quelques secondes, puis vous prévient s’il n’a pas été parcouru. Cliquez sur Search Again une fois qu’il est ouvert.
 
 La première recherche dans un long document est un peu plus longue à classer, le temps que VectorPDF lise comment ses sections renvoient les unes aux autres. Les recherches suivantes réutilisent ce qu’il a lu.
 

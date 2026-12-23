@@ -169,9 +169,9 @@ extension PDFViewerViewModel {
         if ocrGeneration == generation { backgroundRecognition = nil }
     }
 
-    /// Returns once no search of this document is running, so recognition doesn't slow one down.
+    /// Returns once no search of this document or the window's tabs is running, so recognition doesn't slow one down.
     func waitForSearches() async {
-        while isSearching || wholeDocumentSearchCount > 0, !Task.isCancelled {
+        while isSearching || wholeDocumentSearchCount > 0 || windowSearch?.isSearching == true, !Task.isCancelled {
             try? await Task.sleep(for: .milliseconds(100))
         }
     }
@@ -229,19 +229,11 @@ extension PDFViewerViewModel {
         return true
     }
 
-    /// Notes the scanned pages a search has gone past, so what it couldn't look in is owned up
-    /// to. With `lookingAtPictures`, those that are scans only in part too, which takes longer.
-    func noteScannedPagesSearched(lookingAtPictures: Bool) async {
+    /// Notes the scanned pages a search has gone past that haven't been recognized.
+    func noteScannedPagesSearched() async {
         guard let doc = document, let scans = await searchActor.scannedPages(), document === doc else { return }
-        let generation = ocrGeneration
         let unread = scans.whole.filter { $0 < doc.pageCount && ocrResults[$0] == nil }
         if !detectedScannedPages.isSuperset(of: unread) { detectedScannedPages.formUnion(unread) }
-        guard lookingAtPictures else { return }
-        for page in scans.part where page < doc.pageCount && ocrResults[page] == nil {
-            await waitForSearches()
-            guard !Task.isCancelled, document === doc, ocrGeneration == generation else { return }
-            _ = await isPartlyScanned(page)
-        }
     }
 
     /// How many pages have had text recognized on them.

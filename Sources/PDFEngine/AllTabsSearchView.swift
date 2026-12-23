@@ -119,11 +119,12 @@ struct AllTabsSearchView: View {
                         search.search(debounce: .zero)
                     }
                 }
-                if search.unreadScannedPageCount > 0 {
-                    SearchNoticeView(text: search.unreadScannedPageCount == 1 ? "1 scanned page not searched" : "\(search.unreadScannedPageCount) scanned pages not searched",
-                                     buttonTitle: "Run OCR") {
-                        search.recognizeScannedPages()
-                    }
+                if search.isLookingInPictures, search.orderedResults.isEmpty {
+                    Text("Recognizing text in pictures...")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 12)
                 }
             }
 

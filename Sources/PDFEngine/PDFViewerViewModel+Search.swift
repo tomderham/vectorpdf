@@ -328,7 +328,7 @@ extension PDFViewerViewModel {
         wholeDocumentSearchCount += 1
         defer { wholeDocumentSearchCount -= 1 }
         let results = (try? await searchActor.search(query: query, options: withIgnoredPatterns(options), ocrPages: ocrResults)) ?? []
-        await noteScannedPagesSearched(lookingAtPictures: false)
+        await noteScannedPagesSearched()
         return results
     }
 
@@ -432,7 +432,7 @@ extension PDFViewerViewModel {
     /// Recognizes the scanned pages the search has gone past, beyond those recognized when the
     /// document opened; what's found on them is added to its results.
     private func recognizeScannedPagesSearched() async {
-        await noteScannedPagesSearched(lookingAtPictures: false)
+        await noteScannedPagesSearched()
         guard !Task.isCancelled else { return }
         // Not part of the search, so the next one only holds it up.
         Task { [weak self] in await self?.runOCROnAllScannedPages() }

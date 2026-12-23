@@ -1,5 +1,5 @@
 <!-- keywords: 搜索, 查找, 查找下一个, 区分大小写, 全字匹配, 智能搜索, 忽略的模式, 正则表达式, 标签, 最近搜索, 搜索历史, 章节, 大纲, 目录, 右侧, 大纲旁边, 移动搜索, 所有标签页, 每个标签页, 其他标签页, 下一章节, 上一章节, 仅章节, 折叠, 隐藏结果, 在所有标签页中查找, 相关性, 最相关, 合并章节, 相同编号, 缺少结果, 无结果, 章节路径, 层级, 在大纲中显示, 修正案, 标准, search, find, find next, match case, whole word, smart search, ignored patterns, regular expression, regex, tags, recent searches, search history, section, outline, table of contents, right side, beside the outline, move search, all tabs, every tab, other tabs, next section, previous section, sections only, collapse, hide results, find in all tabs, relevance, ranked, most relevant, combine sections, same number, missing results, no results, section path, breadcrumb, hierarchy, show in outline, amendment, standard, PDF -->
-<!-- source: 2b01b586ba7a -->
+<!-- source: 11b488d9dd54 -->
 
 # 搜索文稿
 
@@ -64,7 +64,7 @@ Search 与 [Inspector](rulers-and-inspector.md#the-inspector) 共用窗口右侧
 
 如果你向窗口添加标签页，或者某个标签页的文稿发生更改，VectorPDF 会重新搜索所有标签页。关闭标签页后，其结果会被移除。
 
-扫描页面上已识别的文本也会被搜索。如果有些扫描页面尚未识别，Search 会显示略过了多少页；点按 Run OCR 可识别这些页面并重新搜索。如果某个标签页的文稿仍在打开，VectorPDF 会等待几秒钟，如果未能搜索该文稿则会告诉你。待其打开后，点按 Search Again。
+扫描页面上已识别的文本也会被搜索。尚未识别的扫描件和图片会在搜索后于后台识别，找到的匹配项会陆续添加到结果中。如果某个标签页的文稿仍在打开，VectorPDF 会等待几秒钟，如果未能搜索该文稿则会告诉你。待其打开后，点按 Search Again。
 
 首次搜索较长的文稿时，排序所需的时间会稍长一些，因为 VectorPDF 需要读取各章节之间的引用关系。之后的搜索会使用已读取的信息。
 

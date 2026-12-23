@@ -315,7 +315,7 @@ struct AllTabsSearchTests {
     @MainActor
     @Test func aDocumentsSearchSectionsCanBeSteppedThroughAndClosed() async throws {
         let rfc = await open("rfc9457.pdf")
-        rfc.showSearchResults(await rfc.searchWholeDocument("problem"), for: "problem", options: SearchOptions())
+        rfc.showSearchResults(await rfc.searchWholeDocument("problem"), for: "problem", options: SearchOptions(), recognizedPages: [])
         let groups = rfc.searchSectionGroups.filter { $0.section != nil }
         try #require(groups.count > 2)
 

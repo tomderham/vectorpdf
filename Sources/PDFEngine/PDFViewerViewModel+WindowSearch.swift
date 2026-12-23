@@ -125,8 +125,9 @@ extension PDFViewerViewModel {
     }
 
     /// Shows `results` as this tab's search for `query`, as found by a search of all tabs: the
-    /// page highlights them and the Search tab lists them, without going to one.
-    func showSearchResults(_ results: [SearchResult], for query: String, options: SearchOptions) {
+    /// page highlights them and the Search tab lists them, without going to one. `recognizedPages`
+    /// are those whose recognized text was searched.
+    func showSearchResults(_ results: [SearchResult], for query: String, options: SearchOptions, recognizedPages: Set<Int>) {
         searchTask?.cancel()
         searchWhenShown = nil
         searchQuery = query
@@ -140,11 +141,12 @@ extension PDFViewerViewModel {
         searchResultsByPage = Dictionary(grouping: searchResults, by: \.pageIndex)
         isSearching = false
         isShowingAllTabsResults = true
-        recognizedPagesSearched = Set(ocrResults.keys)
+        recognizedPagesSearched = recognizedPages
         activeSearchMatchIndex = 0
         activeSearchMatchId = nil
         hasNavigatedToActiveSearchMatch = false
         autoNavigateOnSearchResults = false
+        addMatches(inRecognizedPages: Array(ocrResults.keys))
     }
 
     /// The search of all tabs was cleared: so are the results it gave this tab, unless the tab has
