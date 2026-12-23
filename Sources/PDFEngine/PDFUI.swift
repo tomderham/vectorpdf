@@ -639,6 +639,9 @@ public struct PDFViewerMainView: View {
             if let win = notif.object as? NSWindow, win == viewModel.currentWindow {
                 viewModel.saveReadingStateIfNeeded()
                 viewModel.compareSession?.end()
+                // Once the window has left its tab group.
+                let search = viewModel.windowSearch
+                DispatchQueue.main.async { search?.tabsChanged() }
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { notif in

@@ -361,8 +361,11 @@ public final class PDFLayoutEngine: Sendable {
         var vLines: [StrokeLine] = []
 
         for b in vectorBlocks {
-            let r = b.bbox
-            guard r.width > 0 && r.height > 0 else { continue }
+            // A line can run far off the page, or to nowhere: only what's on it matters.
+            let whole = b.bbox
+            guard whole.width > 0 && whole.height > 0, whole.minX.isFinite, whole.minY.isFinite, whole.width.isFinite, whole.height.isFinite else { continue }
+            let r = whole.intersection(page.bounds.applying(page.pageTransform.inverted()).insetBy(dx: -72, dy: -72))
+            guard !r.isNull, r.width > 0 && r.height > 0 else { continue }
 
             // Skip underlines and text highlights
             if let vi = b.vectorInfo {

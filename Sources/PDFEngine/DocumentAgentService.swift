@@ -97,6 +97,7 @@ public struct AgentStreamResult: Sendable {
 @MainActor
 public final class DocumentAgentConversation {
     private var turnHistory: [(question: String, answer: String)] = []
+    private var conversationNumber = 0
 
     /// Context window limits in tokens for supported models. The on-device size is a fallback; the model
     /// reports its own (8,192 tokens on macOS 27).
@@ -138,6 +139,14 @@ public final class DocumentAgentConversation {
     /// Clears conversation history.
     public func reset() {
         turnHistory = []
+        conversationNumber += 1
+    }
+
+    /// Keeps a turn for the next question, unless its conversation has been cleared, or another
+    /// document opened, since it was asked: what's in it could go to an online model.
+    private func remember(_ question: String, _ answer: String, from conversation: Int) {
+        guard conversation == conversationNumber else { return }
+        turnHistory.append((question: question, answer: answer))
     }
 
     /// Checks whether the current process possesses Apple's managed entitlement for Private Cloud Compute.
@@ -242,6 +251,7 @@ public final class DocumentAgentConversation {
         onSources: @escaping ([AgentPassage]) -> Void,
         onPartial: @escaping (String) -> Void
     ) async -> AgentStreamResult {
+        let conversation = conversationNumber
         guard isSynthesisAvailable(), !passages.isEmpty else {
             return AgentStreamResult(text: nil, providerUsed: nil, statusNote: nil, errorMessage: "No passages retrieved or synthesis unavailable.")
         }
@@ -272,7 +282,7 @@ public final class DocumentAgentConversation {
                         timeout: Self.onlineFirstOutputTimeout, onPartial: onPartial
                     )
                     if !last.isEmpty {
-                        turnHistory.append((question: question, answer: last))
+                        remember(question, last, from: conversation)
                         return AgentStreamResult(text: last, providerUsed: provider, statusNote: nil, errorMessage: nil)
                     }
                 } catch {
@@ -305,7 +315,7 @@ public final class DocumentAgentConversation {
                             timeout: Self.pccFirstOutputTimeout, onPartial: onPartial
                         )
                         if !last.isEmpty {
-                            turnHistory.append((question: question, answer: last))
+                            remember(question, last, from: conversation)
                             return AgentStreamResult(text: last, providerUsed: .privateCloudCompute, statusNote: Self.pccQuotaNote(pcc.quotaUsage), errorMessage: nil)
                         }
                         break
@@ -387,7 +397,7 @@ public final class DocumentAgentConversation {
         }
 
         if !last.isEmpty {
-            turnHistory.append((question: question, answer: last))
+            remember(question, last, from: conversation)
 #if VECTORPDF_MACOS27_SDK
             let note = remoteName.map { "\($0) unavailable: \(remoteFailureReason ?? "unknown error")." }
 #else

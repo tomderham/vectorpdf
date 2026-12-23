@@ -50,10 +50,16 @@ extension PDFViewerViewModel {
         flushPendingFormEdits()
         let moved: [Int: CGVector]
         do {
+            let before = Dictionary(uniqueKeysWithValues: Set(pages).compactMap { page in doc.cropMargins(pageIndex: page).map { (page, $0) } })
             moved = try doc.cropPages(pages, to: margins)
+            forgetRedactionMatches()
+            // Without a copy to draw and search, the pages have to stay as they were.
+            var isSaved = false
+            defer { if !isSaved { doc.restoreCrops(before) } }
             let workingPath = workingCopyPath ?? Self.newWorkingCopyPath()
             workingCopyPath = workingPath
             try doc.save(to: workingPath)
+            isSaved = true
         } catch {
             return error.localizedDescription
         }
@@ -79,6 +85,8 @@ extension PDFViewerViewModel {
         let staleOCR = discardOCR(onPages: Set(pages))
         Task { @MainActor in
             await self.reopenActors(at: workingPath)
+            // Recognition started before the cropped file was opened read the old one.
+            let recognizedMeanwhile = self.discardOCR(onPages: Set(pages))
             self.thumbnailVersion = UUID()
             self.forgetAnnotationEdits()
             for page in pages {
@@ -86,14 +94,15 @@ extension PDFViewerViewModel {
                 self.thumbnailImages.removeValue(forKey: page)
                 self.pageAnnotations.removeValue(forKey: page)
                 self.pageStructuredData.removeValue(forKey: page)
-                self.pageLinks.removeValue(forKey: page)
                 self.pageFormWidgets.removeValue(forKey: page)
             }
+            // Links on any page can point to places on these.
+            self.pageLinks.removeAll()
             self.objectWillChange.send()
             for page in self.thumbnailsNearCurrentPage(among: pages) { self.requestThumbnail(for: page) }
             await self.renderPage(self.currentPageIndex)
             self.loadPageMetadata(self.currentPageIndex)
-            await self.recognizeAgain(staleOCR)
+            await self.recognizeAgain(staleOCR.union(recognizedMeanwhile))
         }
         return nil
     }

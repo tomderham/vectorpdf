@@ -1,5 +1,5 @@
 <!-- keywords: recortar, recortar páginas, márgenes, márgenes en blanco, cortar, tamaño de página, escaneo, crop, crop pages, trim, margins, cut, white space, blank margins, CropBox, page size, fit to content, uncrop, scan -->
-<!-- source: ce3f4763f4aa -->
+<!-- source: 73101ee45571 -->
 
 # Recortar páginas
 
@@ -29,6 +29,7 @@ Elige Edit > Crop Pages, haz clic en **Whole Page**, elige las páginas y haz cl
 
 ## Qué más cambia
 
+- Edit > Undo no deshace el recorte ni los cambios que hiciste antes. Para deshacer un recorte, recupera la página entera como se indica arriba.
 - La búsqueda y la selección de texto omiten el texto recortado.
 - Tus [anclas](anchors.md) y guías permanecen sobre lo que marcan.
 - Recortar un documento firmado digitalmente cuenta como un cambio en él. Consulta [Comprobar firmas digitales](digital-signatures.md).

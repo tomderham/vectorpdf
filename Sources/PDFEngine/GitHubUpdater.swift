@@ -515,6 +515,12 @@ public final class GitHubUpdater: ObservableObject {
         do {
             try? FileManager.default.removeItem(at: targetFile)
             try FileManager.default.moveItem(at: location, to: targetFile)
+            // As a browser marks what it downloads, so macOS checks that the app is signed and
+            // notarized before it opens. Without the mark it might not, so it isn't used.
+            var download = targetFile
+            var mark = URLResourceValues()
+            mark.quarantineProperties = [kLSQuarantineAgentNameKey as String: appName, kLSQuarantineTypeKey as String: kLSQuarantineTypeOtherDownload as String]
+            try download.setResourceValues(mark)
 
             closeProgressWindow()
             isDownloading = false
@@ -573,6 +579,7 @@ public final class GitHubUpdater: ObservableObject {
     }
 
     private func showErrorAlert(title: String, message: String) {
+        guard !PDFViewerViewModel.isRunningTests else { return }
         let alert = NSAlert()
         alert.alertStyle = .warning
         alert.messageText = title

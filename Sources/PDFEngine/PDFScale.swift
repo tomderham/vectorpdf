@@ -105,6 +105,13 @@ public struct ScalePreset: Identifiable, Sendable, Hashable {
         self.areaUnit = areaUnit
     }
 
+    /// The preset `config` was made from. Its unit counts too: a millimeter at 1:1 is as long on
+    /// paper as a centimeter at 1:10.
+    static func matching(_ config: PDFScaleConfiguration) -> ScalePreset? {
+        let same = standardPresets.filter { abs($0.pointsPerUnit - config.pointsPerUnit) < 0.001 && $0.linearUnit == config.linearUnit }
+        return same.first { $0.name == config.name } ?? same.first
+    }
+
     /// All standard AEC industry scales.
     public static let standardPresets: [ScalePreset] = [
         // Metric (ISO). `pointsPerUnit` is per one *real-world* unit of `linearUnit`, so it depends

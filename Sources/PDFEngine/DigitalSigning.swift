@@ -390,7 +390,8 @@ enum BERToDER {
                 guard let child = parse(b, &i, depth: depth + 1) else { return nil }
                 parts.append(child)
             }
-            content = merged(parts, tag: first)
+            guard let joined = merged(parts, tag: first) else { return nil }
+            content = joined
         } else {
             var length = 0
             if lengthByte & 0x80 == 0 {
@@ -409,7 +410,8 @@ enum BERToDER {
                     parts.append(child)
                 }
                 guard i == end else { return nil }
-                content = merged(parts, tag: first)
+                guard let joined = merged(parts, tag: first) else { return nil }
+                content = joined
             } else {
                 content = Array(b[i..<(i + length)])
                 i += length
@@ -421,15 +423,17 @@ enum BERToDER {
         return outTag + encodedLength(content.count) + content
     }
 
-    /// The content of a constructed element: its parts, or for a string, their contents joined.
-    private static func merged(_ parts: [[UInt8]], tag: UInt8) -> [UInt8] {
+    /// The content of a constructed element: its parts, or for a string, their contents joined; nil if a part
+    /// can't be one of a string.
+    private static func merged(_ parts: [[UInt8]], tag: UInt8) -> [UInt8]? {
         guard tag & 0xC0 == 0, stringTags.contains(tag & 0x1F) else { return parts.flatMap { $0 } }
-        let contents = parts.map { part -> [UInt8] in
-            // Each part is itself a primitive string: skip its tag and length.
-            var j = 1
-            let lengthByte = part[j]
-            j += 1 + (lengthByte & 0x80 != 0 ? Int(lengthByte & 0x7F) : 0)
-            return Array(part[j...])
+        var contents: [[UInt8]] = []
+        for part in parts {
+            // Each part is itself a primitive string: skip its tag (of one byte) and length.
+            guard part.count >= 2, part[0] & 0x1F != 0x1F else { return nil }
+            let start = 2 + (part[1] & 0x80 != 0 ? Int(part[1] & 0x7F) : 0)
+            guard start <= part.count else { return nil }
+            contents.append(Array(part[start...]))
         }
         // A BIT STRING's parts each start with a count of unused bits, which only the last can
         // have: one count, the last's, then the bits.

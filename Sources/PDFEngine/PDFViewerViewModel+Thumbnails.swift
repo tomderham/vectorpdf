@@ -27,7 +27,7 @@ extension PDFViewerViewModel {
     public func requestThumbnail(for pageIndex: Int) {
         guard thumbnailImages[pageIndex] == nil, !thumbnailsLoading.contains(pageIndex), let doc = document, pageIndex >= 0, pageIndex < doc.pageCount else { return }
         thumbnailsLoading.insert(pageIndex)
-        let startLayers = layerGeneration
+        let startLayers = layerGeneration, startVersion = thumbnailVersion
         Task { [weak self] in
             guard let self = self else { return }
             do {
@@ -36,10 +36,10 @@ extension PDFViewerViewModel {
                 let nsImg = NSImage(cgImage: cgImg, size: NSSize(width: CGFloat(cgImg.width), height: CGFloat(cgImg.height)))
                 await MainActor.run {
                     self.thumbnailsLoading.remove(pageIndex)
-                    if self.layerGeneration == startLayers {
+                    if self.layerGeneration == startLayers, self.thumbnailVersion == startVersion, self.document === doc {
                         self.thumbnailImages[pageIndex] = nsImg
                     } else {
-                        // Drawn before layers were shown or hidden; its placeholder has
+                        // Drawn before layers were shown or hidden, or pages changed; its placeholder has
                         // already asked, so ask again.
                         self.requestThumbnail(for: pageIndex)
                     }

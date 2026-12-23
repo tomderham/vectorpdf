@@ -1,5 +1,5 @@
 <!-- keywords: logo, filigrana immagine, più file, cinese, hindi, arabo, intestazione, intestazioni, piè di pagina, numeri di pagina, numerazione delle pagine, Bates, numeri Bates, numerazione Bates, filigrana, filigrane, BOZZA, RISERVATO, legale, header, headers, footer, footers, page numbers, page numbering, Bates numbers, Bates numbering, watermark, watermarks, DRAFT, CONFIDENTIAL, stamp text, legal, discovery, PDF, Chinese, Japanese, Korean, Hindi, Arabic, any language, picture watermark, image watermark -->
-<!-- source: 05436b7b8113 -->
+<!-- source: 1007eeb1e1ae -->
 
 # Intestazioni, piè di pagina, numeri Bates e filigrane
 
@@ -47,7 +47,7 @@ Una filigrana è un testo o un’immagine. Per un testo, digitalo; premi A capo 
 
 ## Contrassegnare più file
 
-Per numerare una serie di documenti, ad esempio per un procedimento legale, con numeri Bates che proseguono da un file al successivo, imposta i contrassegni, quindi fai clic su **Apply to Other Files**. Scegli i PDF, poi una cartella per le copie contrassegnate; i file stessi non vengono modificati. Vengono contrassegnati in ordine di nome, quindi dai loro nomi nell’ordine in cui vanno numerati. Alla fine, VectorPDF indica quali numeri Bates sono stati usati ed elenca i file che non ha potuto contrassegnare, come uno che richiede una password.
+Per numerare una serie di documenti, ad esempio per un procedimento legale, con numeri Bates che proseguono da un file al successivo, imposta i contrassegni, quindi fai clic su **Apply to Other Files**. Scegli i PDF, poi una cartella per le copie contrassegnate; i file stessi non vengono modificati. Vengono contrassegnati in ordine di nome, quindi dai loro nomi nell’ordine in cui vanno numerati. Alla fine, VectorPDF indica quali numeri Bates sono stati usati ed elenca i file che non ha potuto contrassegnare, come uno che richiede una password. Se la cartella contiene già un file con lo stesso nome, la copia contrassegnata riceve un numero e nulla viene sostituito.
 
 ## Da sapere
 

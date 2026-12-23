@@ -256,6 +256,11 @@ public final class WindowSearch: ObservableObject {
             self.goesToFirstResult = goesToFirstResult && isSearching
             return
         }
+        dropClosedTabs()
+    }
+
+    /// Takes the results of tabs no longer in the window off the list.
+    private func dropClosedTabs() {
         guard isFinished, canRank else { return }
         let open = Set(members().map(ObjectIdentifier.init))
         let kept = documents.filter { $0.viewModel.map { open.contains(ObjectIdentifier($0)) } ?? false }
@@ -375,7 +380,12 @@ public final class WindowSearch: ObservableObject {
 
     /// Ranks the results found, building any section graph not built yet.
     private func rank() async {
-        guard !documents.isEmpty, documents.contains(where: { !$0.results.isEmpty }) else { finish(); return }
+        guard documents.contains(where: { !$0.results.isEmpty }) else {
+            // Nothing found replaces what the last search did.
+            publish([])
+            finish()
+            return
+        }
         status = "Ranking by relevance…"
         for document in documents where document.graph == nil && !document.results.isEmpty {
             document.graph = await document.viewModel?.sectionGraph()
@@ -427,6 +437,8 @@ public final class WindowSearch: ObservableObject {
                 go(to: 0, scrollingList: true)
             }
         }
+        // One may have closed since it was searched.
+        dropClosedTabs()
     }
 
     private func countUnreadScannedPages() {

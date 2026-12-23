@@ -37,7 +37,7 @@ extension PDFViewerViewModel {
             try doc.addTextMarkup(pageIndex: pIdx, type: type, quads: quads, red: color.rgb.red, green: color.rgb.green, blue: color.rgb.blue)
             created.append(recordAddedAnnotation(annot))
         } catch {
-            print("Failed to add \(type) on page \(pIdx): \(error)")
+            reportFailure("Couldn’t Add the Markup", error)
         }
 
         for extra in additionalSelectionPages {
@@ -50,7 +50,7 @@ extension PDFViewerViewModel {
                 try doc.addTextMarkup(pageIndex: epIdx, type: type, quads: eQuads, red: color.rgb.red, green: color.rgb.green, blue: color.rgb.blue)
                 created.append(recordAddedAnnotation(eAnnot))
             } catch {
-                print("Failed to add \(type) on page \(epIdx): \(error)")
+                reportFailure("Couldn’t Add the Markup", error)
             }
         }
 
@@ -88,7 +88,7 @@ extension PDFViewerViewModel {
             currentWindow?.isDocumentEdited = true
             return stored
         } catch {
-            print("Failed to add ink annotation on page \(pageIndex): \(error)")
+            reportFailure("Couldn’t Add the Drawing", error)
             return nil
         }
     }
@@ -104,7 +104,7 @@ extension PDFViewerViewModel {
             currentWindow?.isDocumentEdited = true
             return stored
         } catch {
-            print("Failed to add free text annotation on page \(pageIndex): \(error)")
+            reportFailure("Couldn’t Add the Text", error)
             return nil
         }
     }
@@ -112,17 +112,15 @@ extension PDFViewerViewModel {
     @discardableResult
     public func addStampAnnotation(pageIndex: Int, rect: CGRect, imageData: Data, color: AnnotationColor = .black) -> PDFAnnotation? {
         guard let doc = document, pageIndex >= 0, pageIndex < doc.pageCount else { return nil }
-        let pageTopY = doc.pageBounds[pageIndex].maxY
-        let nativeRect = CGRect(x: rect.minX, y: pageTopY - rect.maxY, width: rect.width, height: rect.height)
         let annot = PDFAnnotation(pageIndex: pageIndex, type: .stamp, rect: rect, color: color, stampImageData: imageData)
         do {
-            try doc.stampImage(pageIndex: pageIndex, rect: nativeRect, imageData: imageData)
+            try doc.stampImage(pageIndex: pageIndex, rect: rect, imageData: imageData)
             let stored = recordAddedAnnotation(annot)
             isDocumentEdited = true
             currentWindow?.isDocumentEdited = true
             return stored
         } catch {
-            print("Failed to add stamp annotation on page \(pageIndex): \(error)")
+            reportFailure("Couldn’t Add the Stamp", error)
             return nil
         }
     }
@@ -142,7 +140,7 @@ extension PDFViewerViewModel {
                     try document?.setAnnotationLayer(pageIndex: annot.pageIndex, objectNumber: objectNumber, layer: layer)
                     stored.layerObjectNumber = layer
                 } catch {
-                    print("Failed to put the annotation on its layer: \(error)")
+                    reportFailure("Couldn’t Put the Markup on Its Layer", error)
                 }
             }
         }
@@ -232,17 +230,10 @@ extension PDFViewerViewModel {
             testPoint = CGPoint(x: r.midX, y: r.midY)
         } else if annotation.type == .callout, let tp = annotation.targetPoint {
             testPoint = tp
-        } else if annotation.type == .stamp, let r = annotation.rect {
-            let pageTopY = (pIdx >= 0 && pIdx < doc.pageBounds.count) ? doc.pageBounds[pIdx].maxY : 0
-            testPoint = CGPoint(x: r.midX, y: pageTopY - r.midY)
         } else {
             testPoint = CGPoint(x: annotation.boundingRect.midX, y: annotation.boundingRect.midY)
         }
         _ = try? doc.deleteAnnotation(pageIndex: pIdx, at: testPoint)
-        if annotation.type == .stamp, let r = annotation.rect {
-            // Also try top-down center in case annot rect was recorded top-down
-            _ = try? doc.deleteAnnotation(pageIndex: pIdx, at: CGPoint(x: r.midX, y: r.midY))
-        }
         if annotation.type == .callout, let r = annotation.rect {
             _ = try? doc.deleteAnnotation(pageIndex: pIdx, at: CGPoint(x: r.midX, y: r.midY))
         }
@@ -364,7 +355,7 @@ extension PDFViewerViewModel {
             do {
                 try doc.addTextMarkup(pageIndex: page, type: annot.type, quads: annot.quads, red: annot.color.rgb.red, green: annot.color.rgb.green, blue: annot.color.rgb.blue)
             } catch {
-                print("Failed to restore \(annot.type) on page \(page): \(error)")
+                reportFailure("Couldn’t Restore the Markup", error)
                 return nil
             }
             isDocumentEdited = true
@@ -407,7 +398,7 @@ extension PDFViewerViewModel {
             currentWindow?.isDocumentEdited = true
             return stored
         } catch {
-            print("Failed to add note on page \(pageIndex): \(error)")
+            reportFailure("Couldn’t Add the Note", error)
             return nil
         }
     }
@@ -428,7 +419,7 @@ extension PDFViewerViewModel {
             currentWindow?.isDocumentEdited = true
             return stored
         } catch {
-            print("Failed to add revision cloud on page \(pageIndex): \(error)")
+            reportFailure("Couldn’t Add the Revision Cloud", error)
             return nil
         }
     }
@@ -446,7 +437,7 @@ extension PDFViewerViewModel {
             currentWindow?.isDocumentEdited = true
             return stored
         } catch {
-            print("Failed to add revision cloud on page \(pageIndex): \(error)")
+            reportFailure("Couldn’t Add the Revision Cloud", error)
             return nil
         }
     }
@@ -520,7 +511,7 @@ extension PDFViewerViewModel {
             currentWindow?.isDocumentEdited = true
             return stored
         } catch {
-            print("Failed to add \(annot.type) on page \(page): \(error)")
+            reportFailure("Couldn’t Add the Markup", error)
             return nil
         }
     }
@@ -568,7 +559,7 @@ extension PDFViewerViewModel {
             currentWindow?.isDocumentEdited = true
             return stored
         } catch {
-            print("Failed to add callout annotation on page \(pageIndex): \(error)")
+            reportFailure("Couldn’t Add the Callout", error)
             return nil
         }
     }
@@ -651,7 +642,7 @@ extension PDFViewerViewModel {
         do {
             try edit(doc, number)
         } catch {
-            print("Failed to change annotation on page \(annot.pageIndex): \(error)")
+            reportFailure("Couldn’t Change the Markup", error)
             return nil
         }
         let updated = refreshFileAnnotation(annot)

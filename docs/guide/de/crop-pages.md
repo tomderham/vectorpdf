@@ -1,5 +1,5 @@
 <!-- keywords: zuschneiden, Seiten zuschneiden, beschneiden, Ränder, weiße Ränder, Rand entfernen, Seitengröße, Scan, crop, crop pages, trim, margins, cut, white space, blank margins, CropBox, page size, fit to content, uncrop, scan -->
-<!-- source: ce3f4763f4aa -->
+<!-- source: 73101ee45571 -->
 
 # Seiten zuschneiden
 
@@ -29,6 +29,7 @@ Wähle Edit > Crop Pages, klicke auf **Whole Page**, wähle die Seiten aus und k
 
 ## Was sich außerdem ändert
 
+- Edit > Undo macht weder das Zuschneiden noch Änderungen davor rückgängig. Um einen Zuschnitt rückgängig zu machen, stelle wie oben beschrieben die ganze Seite wieder her.
 - Suche und Textauswahl lassen abgeschnittenen Text aus.
 - Deine [Anker](anchors.md) und Hilfslinien bleiben an der Stelle, die sie markieren.
 - Das Zuschneiden eines digital signierten Dokuments gilt als Änderung daran. Siehe [Digitale Signaturen prüfen](digital-signatures.md).

@@ -183,7 +183,10 @@ extension PDFViewerViewModel {
         let bounds = doc.pageBounds[pageIndex]
         // A large sheet's text would be too small to make out at 72 dpi, but it's no use
         // rendering it much bigger either: read it properly.
-        guard max(bounds.width, bounds.height) <= 1200 else { return true }
+        guard max(bounds.width, bounds.height) <= 1200 else {
+            detectedScannedPages.insert(pageIndex)
+            return true
+        }
         guard let image = try? await renderActor.renderPage(pageIndex: pageIndex, scale: 1).image,
               let found = try? await PDFOCREngine.shared.recognizeText(in: image, pageIndex: pageIndex, pageBounds: bounds),
               document === doc, ocrGeneration == generation else { return false }

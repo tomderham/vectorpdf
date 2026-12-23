@@ -159,7 +159,7 @@ extension PDFViewerViewModel {
                 break
             }
         } catch {
-            print("Failed to save measurement annotation to PDF core: \(error)")
+            reportFailure("Couldn’t Add the Measurement", error)
             return nil
         }
 

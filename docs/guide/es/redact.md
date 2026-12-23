@@ -1,17 +1,17 @@
 <!-- keywords: censurar, censura, censuras, eliminar, tachar, ocultar, confidencial, información sensible, número de la Seguridad Social, tarjeta de crédito, correo electrónico, teléfono, fecha, buscar y censurar, metadatos, marcadores, archivos adjuntos, redact, redaction, redactions, remove, black out, sensitive, SSN, credit card, email, phone, date, find and redact, metadata, bookmarks, attachments, PDF -->
-<!-- source: d8be777cd6d7 -->
+<!-- source: 50b42dbacd9a -->
 
 # Censurar contenido confidencial
 
-La censura elimina contenido de un PDF de forma permanente. VectorPDF borra del archivo el texto, los píxeles de imagen y los trazos que hay bajo el área censurada, junto con las anotaciones y los campos de formulario que la tocan. No se limita a taparlos con un recuadro, y las revisiones anteriores no se conservan al guardar.
+La censura elimina contenido de un PDF de forma permanente. VectorPDF borra del archivo el texto, los píxeles de imagen y los trazos que hay bajo el área censurada, junto con las anotaciones y los campos de formulario que la tocan. No se limita a taparlos con un recuadro, y las revisiones anteriores no se conservan al guardar. Si un campo de formulario aparece en varios lugares, al censurar uno de ellos se borra el valor del campo en todos.
 
 La primera vez que censuras algo en un documento, una alerta explica qué más cambia:
 
 - **Se elimina de todo el documento:** los metadatos, como el título y el autor, los archivos adjuntos, las miniaturas de página, el texto alternativo para accesibilidad y los datos de formularios XFA. Para conservarlos, censura una copia.
 - **Los marcadores se mantienen,** y cada palabra censurada de sus títulos se sustituye por [Redacted]. El texto de las imágenes y los escaneados no se puede comparar, así que revisa tú mismo los marcadores después de censurarlos.
-- **No se elimina:** los destinos con nombre, las etiquetas de página, los nombres de capa ni el código JavaScript. Podrían seguir conteniendo el texto.
+- **No se elimina:** lo que se haya [recortado](crop-pages.md) de una página, los destinos con nombre, las etiquetas de página, los nombres de capa ni el código JavaScript. Podrían seguir conteniendo el texto.
 
-> **Advertencia:** La censura surte efecto en cuanto la aplicas, y no hay Undo. El archivo original no cambia hasta que lo guardas, así que, para empezar de nuevo, cierra el documento sin guardar. Conserva una copia del original y usa Save As para guardar la versión censurada con otro nombre.
+> **Advertencia:** La censura surte efecto en cuanto la aplicas, y no hay Undo. El archivo original no cambia hasta que lo guardas, así que, para empezar de nuevo, cierra el documento sin guardar. Conserva una copia del original y usa Save As para guardar la versión censurada con otro nombre. Tampoco se pueden deshacer los cambios que hiciste antes de censurar.
 
 Pulsa ⌥⌘R o elige View > Show Redact Toolbar.
 
@@ -36,6 +36,10 @@ Pulsa ⌥⌘R o elige View > Show Redact Toolbar.
 6. Haz clic en **Redact Selected** o **Remove Selected**.
 
 > **Advertencia:** La detección automática puede pasar cosas por alto, sobre todo formatos poco habituales o texto en imágenes. Revisa el documento antes de compartirlo. El texto de las páginas escaneadas debe censurarse con Redact Region.
+
+> **Importante:** Si hay páginas recortadas, Find & Redact no puede ver lo que se ha recortado, y eso sigue en el archivo. Para incluirlo, muestra primero las páginas enteras: elige Edit > Crop Pages, haz clic en **Whole Page**, elige All pages y haz clic en Show Whole Pages.
+
+Si recortas, giras, mueves, añades o eliminas páginas, se borra la lista de coincidencias. Vuelve a hacer clic en Find.
 
 ## Guardar el resultado
 

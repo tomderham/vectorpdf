@@ -259,7 +259,7 @@ public struct PDFRedactionToolbarView: View {
             .background(Color(nsColor: .topWindowBarColor))
 
             // MARK: - Found Matches Drawer
-            if isFindAndRedact && (!viewModel.redactionMatches.isEmpty || viewModel.isRedactionSearching) {
+            if isFindAndRedact && (!viewModel.redactionMatches.isEmpty || viewModel.isRedactionSearching || viewModel.redactionMissesCroppedText) {
                 Divider()
 
                 VStack(spacing: 8) {
@@ -394,6 +394,13 @@ public struct PDFRedactionToolbarView: View {
                             Spacer()
                         }
                         .padding(.vertical, 4)
+                    }
+                    if viewModel.redactionMissesCroppedText {
+                        Label("Some pages are cropped. What’s cropped off isn’t searched or redacted, and stays in the file. To include it, show the whole pages with Edit > Crop Pages, then find again.",
+                              systemImage: "exclamationmark.triangle")
+                            .font(.caption)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
                 .padding(.horizontal, 12)

@@ -304,8 +304,11 @@ extension DocumentWindowing {
         let model = CombineFilesModel()
         var sheetWindow: NSWindow?
         let close = {
-            guard let sheetWindow else { return }
-            if let parent = sheetWindow.sheetParent { parent.endSheet(sheetWindow) } else { sheetWindow.close() }
+            guard let closing = sheetWindow else { return }
+            // The window holds this through its view, so letting go of it lets both be freed,
+            // with any passwords typed.
+            sheetWindow = nil
+            if let parent = closing.sheetParent { parent.endSheet(closing) } else { closing.close() }
         }
         let view = CombineFilesSheet(model: model, onCombined: { url in
             close()
@@ -319,6 +322,13 @@ extension DocumentWindowing {
         if let host {
             host.beginSheet(panel)
         } else {
+            // Closed with its own button, it stops what it's doing.
+            NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: panel, queue: .main) { [weak model] _ in
+                MainActor.assumeIsolated {
+                    model?.cancel()
+                    sheetWindow = nil
+                }
+            }
             panel.center()
             panel.makeKeyAndOrderFront(nil)
         }

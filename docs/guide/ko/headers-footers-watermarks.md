@@ -1,5 +1,5 @@
 <!-- keywords: 로고, 그림 워터마크, 여러 파일, 중국어, 힌디어, 아랍어, 머리말, 꼬리말, 머리글, 바닥글, 페이지 번호, 페이지 번호 매기기, 베이츠, 베이츠 번호, 워터마크, 초안, 기밀, 법률, header, headers, footer, footers, page numbers, page numbering, Bates, Bates numbers, Bates numbering, watermark, watermarks, DRAFT, CONFIDENTIAL, stamp text, legal, discovery, PDF, Chinese, Japanese, Korean, Hindi, Arabic, any language, logo, picture watermark, image watermark -->
-<!-- source: 05436b7b8113 -->
+<!-- source: 1007eeb1e1ae -->
 
 # 머리말, 꼬리말, 베이츠 번호 및 워터마크
 
@@ -47,7 +47,7 @@ VectorPDF는 선택한 내용을 문서에 보관하므로, 나중에 머리말,
 
 ## 여러 파일에 표시하기
 
-소송 자료처럼 여러 문서에 베이츠 번호를 파일에서 파일로 이어지게 매기려면, 표시를 설정한 다음 **Apply to Other Files**를 클릭합니다. PDF를 선택한 다음 표시한 사본을 저장할 폴더를 선택합니다. 원본 파일은 변경되지 않습니다. 파일은 이름 순서로 표시되므로 번호를 매길 순서대로 이름을 지정하십시오. 완료되면 VectorPDF가 사용된 베이츠 번호를 알려 주고, 암호가 필요한 파일처럼 표시하지 못한 파일을 나열합니다.
+소송 자료처럼 여러 문서에 베이츠 번호를 파일에서 파일로 이어지게 매기려면, 표시를 설정한 다음 **Apply to Other Files**를 클릭합니다. PDF를 선택한 다음 표시한 사본을 저장할 폴더를 선택합니다. 원본 파일은 변경되지 않습니다. 파일은 이름 순서로 표시되므로 번호를 매길 순서대로 이름을 지정하십시오. 완료되면 VectorPDF가 사용된 베이츠 번호를 알려 주고, 암호가 필요한 파일처럼 표시하지 못한 파일을 나열합니다. 폴더에 이름이 같은 파일이 이미 있으면 표시를 넣은 사본에 번호가 붙으며, 기존 파일은 대치되지 않습니다.
 
 ## 알아 두면 좋은 사항
 

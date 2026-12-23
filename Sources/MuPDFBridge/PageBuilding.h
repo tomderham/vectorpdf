@@ -23,6 +23,9 @@
 // Copies more than the pages from src to dst, with the map their contents were copied with.
 typedef void (vp_copy_extras_fn)(fz_context *ctx, pdf_document *dst, pdf_document *src, pdf_graft_map *map);
 
+// Lists src's layers in dst, hidden where src hides them.
+vp_copy_extras_fn vp_copy_layers;
+
 // Inserts copies of src_pages of src (which may be dst itself) into dst at insert_slot, with
 // their annotations and the page entries pdf_graft_page leaves out (MuPDFBridge.c). extras,
 // which may be NULL, runs once the pages' contents are copied.

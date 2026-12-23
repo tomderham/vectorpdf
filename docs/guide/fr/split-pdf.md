@@ -1,5 +1,5 @@
 <!-- keywords: scinder, diviser, séparer, extraire, split, divide, separate, extract, pages, PDF -->
-<!-- source: 6f58c514b86e -->
+<!-- source: f33aa3001ca0 -->
 
 # Scinder un PDF
 
@@ -12,4 +12,4 @@
 4. Sous File Naming, saisissez un préfixe et choisissez un style : Part Number ou Page Range. Output Preview montre les fichiers qui seront créés.
 5. Cliquez sur Split PDF.
 
-Votre document d’origine n’est pas modifié. Une fois la scission terminée, cliquez sur Reveal in Finder pour voir les fichiers.
+Votre document d’origine n’est pas modifié. Une fois la scission terminée, cliquez sur Reveal in Finder pour voir les fichiers. Les nouveaux PDF conservent les annotations, les champs de formulaire et les calques des pages.

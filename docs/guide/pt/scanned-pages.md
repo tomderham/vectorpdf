@@ -1,5 +1,5 @@
 <!-- keywords: digitalizar, digitalizado, digitalizada, digitalização, reconhecimento de texto, reconhecer texto, imagem, OCR, selecionar, copiar, realçar, scan, scanned, scans, text recognition, recognize text, image, Run OCR, select, copy, highlight, PDF pesquisável, salvar texto, camada de texto, idioma, searchable PDF, save text, text layer, language, parcialmente digitalizada, página mista, partly scanned, mixed page, picture of text -->
-<!-- source: 05ef2e14aca0 -->
+<!-- source: 07694c4d8571 -->
 
 # Buscar e selecionar texto em páginas digitalizadas
 
@@ -22,7 +22,7 @@ Depois que uma página é reconhecida, você pode [selecionar e copiar](select-t
 
 O reconhecimento pode cometer erros, portanto confira tudo o que você copiar e que precise ser exato. As seleções começam e terminam de forma precisa nas bordas das palavras. Dentro de uma palavra, as extremidades são aproximadas.
 
-> **Nota:** O texto reconhecido é usado enquanto o documento está aberto e não é salvo no PDF, a menos que você escolha salvá-lo (veja abaixo). As marcações que você adiciona são salvas. Se você tarjar ou girar uma página, o texto dela será reconhecido novamente.
+> **Nota:** O texto reconhecido é usado enquanto o documento está aberto e não é salvo no PDF, a menos que você escolha salvá-lo (veja abaixo). As marcações que você adiciona são salvas. Se você tarjar, recortar ou girar uma página, o texto dela será reconhecido novamente.
 
 ## Salvar o texto reconhecido no PDF {#save-the-recognized-text-in-the-pdf}
 

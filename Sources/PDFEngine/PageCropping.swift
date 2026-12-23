@@ -219,6 +219,12 @@ extension PDFDocumentCore {
         return PageMargins(leaving: croppedBounds(pageIndex: pageIndex) ?? whole, of: whole)
     }
 
+    /// Whether part of any page is cropped off, here or in another app: it isn't shown, searched
+    /// or redacted, but it's in the file.
+    public var hasCroppedPages: Bool {
+        isPDF && withLockedDocument { ctx, doc in mupdf_pdf_has_cropped_pages(ctx, doc) != 0 }
+    }
+
     private func withUncroppedPicture<T>(pageIndex: Int, scale: CGFloat, _ body: (_ pixels: UnsafePointer<UInt8>, _ width: Int, _ height: Int, _ stride: Int, _ components: Int) -> T) -> T? {
         withLockedDocument { ctx, doc in
             var pixmap: FZPixmap?

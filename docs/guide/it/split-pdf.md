@@ -1,5 +1,5 @@
 <!-- keywords: dividere, separare, estrarre, pagine, split, divide, separate, extract, pages, PDF -->
-<!-- source: 6f58c514b86e -->
+<!-- source: f33aa3001ca0 -->
 
 # Dividere un PDF
 
@@ -12,4 +12,4 @@
 4. In File Naming, inserisci un prefisso e scegli uno stile: Part Number o Page Range. Output Preview mostra i file che verranno creati.
 5. Fai clic su Split PDF.
 
-Il documento originale non cambia. Al termine della divisione, fai clic su Reveal in Finder per vedere i file.
+Il documento originale non cambia. Al termine della divisione, fai clic su Reveal in Finder per vedere i file. I nuovi PDF mantengono le annotazioni, i campi modulo e i livelli delle pagine.

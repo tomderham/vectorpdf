@@ -1,5 +1,5 @@
 <!-- keywords: logotipo, marca de agua con imagen, varios archivos, chino, hindi, árabe, encabezado, encabezados, pie de página, pies de página, números de página, numeración de páginas, Bates, números Bates, numeración Bates, marca de agua, marcas de agua, BORRADOR, CONFIDENCIAL, legal, header, headers, footer, footers, page numbers, page numbering, Bates numbers, Bates numbering, watermark, watermarks, DRAFT, CONFIDENTIAL, stamp text, discovery, PDF, Chinese, Japanese, Korean, Hindi, Arabic, any language, logo, picture watermark, image watermark -->
-<!-- source: 05436b7b8113 -->
+<!-- source: 1007eeb1e1ae -->
 
 # Encabezados, pies de página, números Bates y marcas de agua
 
@@ -47,7 +47,7 @@ Una marca de agua es un texto o una imagen. Para texto, escríbelo; pulsa Retorn
 
 ## Marcar varios archivos
 
-Para numerar un conjunto de documentos, por ejemplo para un procedimiento judicial, con números Bates que continúan de un archivo al siguiente, configura las marcas y haz clic en **Apply to Other Files**. Elige los PDF y después una carpeta para las copias marcadas; los archivos en sí no se modifican. Se marcan por orden de nombre, así que nómbralos en el orden en que deben numerarse. Al terminar, VectorPDF indica qué números Bates se usaron y enumera los archivos que no pudo marcar, como uno que necesite contraseña.
+Para numerar un conjunto de documentos, por ejemplo para un procedimiento judicial, con números Bates que continúan de un archivo al siguiente, configura las marcas y haz clic en **Apply to Other Files**. Elige los PDF y después una carpeta para las copias marcadas; los archivos en sí no se modifican. Se marcan por orden de nombre, así que nómbralos en el orden en que deben numerarse. Al terminar, VectorPDF indica qué números Bates se usaron y enumera los archivos que no pudo marcar, como uno que necesite contraseña. Si la carpeta ya tiene un archivo con el mismo nombre, la copia marcada recibe un número y no se reemplaza nada.
 
 ## Conviene saber
 

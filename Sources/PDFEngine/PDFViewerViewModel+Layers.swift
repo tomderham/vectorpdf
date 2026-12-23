@@ -28,7 +28,7 @@ extension PDFViewerViewModel {
         do {
             try doc.toggleLayer(id: layer.id)
         } catch {
-            print("Failed to change layer \(layer.name): \(error)")
+            reportFailure("Couldn’t Change the Layer", error)
             return
         }
         layers = doc.layers()
@@ -46,7 +46,7 @@ extension PDFViewerViewModel {
         do {
             try doc.chooseLayerConfiguration(configuration.id)
         } catch {
-            print("Failed to choose layer configuration \(configuration.displayName): \(error)")
+            reportFailure("Couldn’t Change the Layers", error)
             return
         }
         layers = doc.layers()
@@ -184,7 +184,7 @@ extension PDFViewerViewModel {
         do {
             try doc.setAnnotationLayer(pageIndex: pageIndex, objectNumber: objectNumber, layer: layer)
         } catch {
-            print("Failed to move annotation \(objectNumber) to layer \(layer ?? 0): \(error)")
+            reportFailure("Couldn’t Move the Markup to the Layer", error)
             return
         }
         let index = pageAnnotations[pageIndex]?.firstIndex { $0.documentObjectNumber == objectNumber }
@@ -218,7 +218,7 @@ extension PDFViewerViewModel {
         do {
             number = try doc.addLayer(named: trimmed)
         } catch {
-            print("Failed to add layer \(trimmed): \(error)")
+            reportFailure("Couldn’t Add the Layer", error)
             return nil
         }
         registerLayerListUndo("New Layer", restoring: before, annotations: [], layer: nil, otherwise: nil)
@@ -236,7 +236,7 @@ extension PDFViewerViewModel {
         do {
             try doc.renameLayer(objectNumber: objectNumber, to: trimmed)
         } catch {
-            print("Failed to rename layer \(old): \(error)")
+            reportFailure("Couldn’t Rename the Layer", error)
             return
         }
         undoManager.registerUndo(withTarget: self) { $0.renameLayer(objectNumber: objectNumber, to: old) }
@@ -265,7 +265,7 @@ extension PDFViewerViewModel {
             try putAnnotations(onIt, onLayer: nil)
             try doc.removeLayer(objectNumber: objectNumber)
         } catch {
-            print("Failed to delete layer \(objectNumber): \(error)")
+            reportFailure("Couldn’t Delete the Layer", error)
             try? putAnnotations(onIt, onLayer: objectNumber)
             return false
         }
@@ -286,7 +286,7 @@ extension PDFViewerViewModel {
                 try vm.putAnnotations(annotations, onLayer: layer)
                 if layer == nil { try doc.restoreLayerConfiguration(configuration) }
             } catch {
-                print("Failed to undo the change to layers: \(error)")
+                self.reportFailure("Couldn’t Undo the Change to the Layers", error)
                 return
             }
             vm.registerLayerListUndo(name, restoring: now, annotations: annotations, layer: otherwise, otherwise: layer)
@@ -399,7 +399,7 @@ extension PDFViewerViewModel {
         do {
             try doc.save(to: workingPath)
         } catch {
-            print("Failed to save working copy: \(error)")
+            reportFailure("Couldn’t Update the Layers", error)
             return
         }
         Task { @MainActor in

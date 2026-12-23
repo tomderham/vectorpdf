@@ -157,6 +157,7 @@ int mupdf_pdf_set_measurement_shape(fz_context *ctx, fz_document *doc, int pagen
 int mupdf_pdf_get_measurement_annots(fz_context *ctx, fz_document *doc, int pageno,
                                      mupdf_measurement_annot *out, int capacity, int *out_count,
                                      const char **out_error);
+// Rectangles here are on the page as it's shown, y down from the top left.
 int mupdf_pdf_stamp_image_annot(fz_context *ctx, fz_document *doc, int pageno, float x0, float y0, float x1, float y1, const unsigned char *image_data, size_t image_len, const char **out_error);
 int mupdf_pdf_page_has_stamp_near_rect(fz_context *ctx, fz_document *doc, int pageno, float x0, float y0, float x1, float y1, int *out_found, const char **out_error);
 int mupdf_pdf_add_callout_annot(fz_context *ctx, fz_document *doc, int pageno,
@@ -794,6 +795,8 @@ int mupdf_page_uncropped_bounds(fz_context *ctx, fz_document *doc, int pageno, f
 int mupdf_render_uncropped_page(fz_context *ctx, fz_document *doc, int pageno, float scale, fz_pixmap **out_pixmap, const char **out_error);
 // Shows only `crop` of a page (page space, as it is now), by its CropBox; NULL for all of it.
 // What's outside stays in the file.
+// Whether any page's CropBox leaves out part of its MediaBox: 1 or 0.
+int mupdf_pdf_has_cropped_pages(fz_context *ctx, fz_document *doc);
 int mupdf_pdf_crop_page(fz_context *ctx, fz_document *doc, int pageno, const fz_rect *crop, const char **out_error);
 
 // A new PDF without pages, for the functions below.

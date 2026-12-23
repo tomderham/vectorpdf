@@ -164,6 +164,8 @@ public struct ScaleCalibrationSheet: View {
                         .labelsHidden()
                         .pickerStyle(.segmented)
                         .onChange(of: selectedCategory) { _, newCategory in
+                            // Set along with a preset of it when the sheet opens: that one stays.
+                            guard ScalePreset.standardPresets.first(where: { $0.id == selectedPresetId })?.category != newCategory else { return }
                             switch newCategory {
                             case .metric:
                                 selectedPresetId = "met_1_100"
@@ -172,11 +174,11 @@ public struct ScaleCalibrationSheet: View {
                             case .architectural:
                                 selectedPresetId = "arch_1_4"
                                 selectedLinearUnit = .footInch
-                                selectedAreaUnit = .squareMeters
+                                selectedAreaUnit = .squareFeet
                             case .engineering:
                                 selectedPresetId = "eng_10"
                                 selectedLinearUnit = .decimalFeet
-                                selectedAreaUnit = .squareMeters
+                                selectedAreaUnit = .squareFeet
                             case .custom:
                                 break
                             }
@@ -259,7 +261,7 @@ public struct ScaleCalibrationSheet: View {
                 selectedAreaUnit = .squareMeters
             } else {
                 // Find matching preset for activeConfig
-                if let match = ScalePreset.standardPresets.first(where: { abs($0.pointsPerUnit - activeConfig.pointsPerUnit) < 0.001 }) {
+                if let match = ScalePreset.matching(activeConfig) {
                     selectedCategory = match.category
                     selectedPresetId = match.id
                     selectedAreaUnit = activeConfig.areaUnit

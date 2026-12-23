@@ -1,17 +1,17 @@
 <!-- keywords: schwärzen, Schwärzung, Schwärzungen, entfernen, vertraulich, Sozialversicherungsnummer, Kreditkarte, E-Mail, Telefon, Datum, suchen und schwärzen, Metadaten, Lesezeichen, Anhänge, redact, redaction, redactions, remove, black out, sensitive, SSN, credit card, email, phone, date, find and redact, metadata, bookmarks, attachments, PDF -->
-<!-- source: d8be777cd6d7 -->
+<!-- source: 50b42dbacd9a -->
 
 # Vertrauliche Inhalte schwärzen
 
-Beim Schwärzen werden Inhalte dauerhaft aus einem PDF entfernt. VectorPDF löscht Text, Bildpixel und Vektorgrafiken unter dem geschwärzten Bereich aus der Datei, außerdem alle Anmerkungen und Formularfelder, die ihn berühren. Die Inhalte werden nicht nur mit einem Kasten abgedeckt, und frühere Versionen werden beim Sichern nicht behalten.
+Beim Schwärzen werden Inhalte dauerhaft aus einem PDF entfernt. VectorPDF löscht Text, Bildpixel und Vektorgrafiken unter dem geschwärzten Bereich aus der Datei, außerdem alle Anmerkungen und Formularfelder, die ihn berühren. Die Inhalte werden nicht nur mit einem Kasten abgedeckt, und frühere Versionen werden beim Sichern nicht behalten. Wenn ein Formularfeld an mehreren Stellen vorkommt, löscht das Schwärzen einer davon den Wert des Feldes an allen.
 
 Wenn du in einem Dokument zum ersten Mal schwärzt, erklärt ein Hinweis, was sich sonst noch ändert:
 
 - **Aus dem gesamten Dokument entfernt:** Metadaten wie Titel und Autor, Anhänge, Seitenminiaturen, Alternativtext für die Bedienungshilfen und XFA-Formulardaten. Wenn du diese behalten möchtest, schwärze eine Kopie.
 - **Lesezeichen bleiben erhalten,** und jedes geschwärzte Wort in ihren Titeln wird durch [Redacted] ersetzt. Text in Bildern und Scans kann nicht abgeglichen werden. Prüfe die Lesezeichen daher selbst, nachdem du solche Stellen geschwärzt hast.
-- **Nicht entfernt:** benannte Ziele, Seitenbeschriftungen, Ebenennamen und JavaScript. Diese könnten den Text weiterhin enthalten.
+- **Nicht entfernt:** alles, was von einer Seite [abgeschnitten](crop-pages.md) wurde, benannte Ziele, Seitenbeschriftungen, Ebenennamen und JavaScript. Diese könnten den Text weiterhin enthalten.
 
-> **Warnung:** Eine Schwärzung wird sofort wirksam, sobald du sie anwendest, und es gibt kein Undo. Deine Originaldatei ändert sich erst, wenn du sicherst. Um neu zu beginnen, schließe das Dokument also ohne zu sichern. Bewahre eine Kopie des Originals auf und verwende „Save As“, um die geschwärzte Version unter einem neuen Namen zu sichern.
+> **Warnung:** Eine Schwärzung wird sofort wirksam, sobald du sie anwendest, und es gibt kein Undo. Deine Originaldatei ändert sich erst, wenn du sicherst. Um neu zu beginnen, schließe das Dokument also ohne zu sichern. Bewahre eine Kopie des Originals auf und verwende „Save As“, um die geschwärzte Version unter einem neuen Namen zu sichern. Auch Änderungen, die du vor dem Schwärzen vorgenommen hast, lassen sich danach nicht mehr rückgängig machen.
 
 Drücke ⌥⌘R oder wähle View > Show Redact Toolbar.
 
@@ -36,6 +36,10 @@ Drücke ⌥⌘R oder wähle View > Show Redact Toolbar.
 6. Klicke auf **Redact Selected** oder **Remove Selected**.
 
 > **Warnung:** Die automatische Erkennung kann etwas übersehen, besonders ungewöhnliche Formate oder Text in Bildern. Prüfe das Dokument, bevor du es weitergibst. Text auf gescannten Seiten muss mit „Redact Region“ geschwärzt werden.
+
+> **Wichtig:** Wenn Seiten zugeschnitten sind, sieht Find & Redact nicht, was abgeschnitten ist, und es bleibt in der Datei. Um es einzubeziehen, zeige zuerst die ganzen Seiten: Wähle Edit > Crop Pages, klicke auf **Whole Page**, wähle All pages und klicke dann auf Show Whole Pages.
+
+Wenn du Seiten zuschneidest, drehst, verschiebst, hinzufügst oder löschst, wird die Trefferliste geleert. Klicke dann erneut auf Find.
 
 ## Das Ergebnis sichern
 

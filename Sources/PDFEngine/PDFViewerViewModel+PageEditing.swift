@@ -54,6 +54,7 @@ extension PDFViewerViewModel {
             performSearch()
         }
         searchContentVersion = UUID()
+        repeatRedactionSearchOfOldPages()
         return true
     }
 
@@ -222,6 +223,9 @@ extension PDFViewerViewModel {
         guard let doc = document else { return }
         do {
             try doc.rotatePage(pageIndex, by: degrees)
+            forgetRedactionMatches()
+            isDocumentEdited = true
+            currentWindow?.isDocumentEdited = true
             if workingCopyPath == nil {
                 workingCopyPath = Self.newWorkingCopyPath()
             }
@@ -229,8 +233,6 @@ extension PDFViewerViewModel {
                 return
             }
             try doc.save(to: workingPath)
-            self.isDocumentEdited = true
-            self.currentWindow?.isDocumentEdited = true
             self.recomputeEffectiveLayout()
             let staleOCR = discardOCR(onPages: [pageIndex])
             Task { @MainActor in
@@ -249,7 +251,7 @@ extension PDFViewerViewModel {
                 await self.recognizeAgain(staleOCR)
             }
         } catch {
-            print("Failed to rotate page \(pageIndex): \(error)")
+            reportFailure("Couldn’t Rotate the Page", error)
         }
     }
 
@@ -264,6 +266,9 @@ extension PDFViewerViewModel {
         guard let doc = document, doc.pageCount > 1 else { return }
         do {
             try doc.deletePage(pageIndex)
+            forgetRedactionMatches()
+            isDocumentEdited = true
+            currentWindow?.isDocumentEdited = true
             if workingCopyPath == nil {
                 workingCopyPath = Self.newWorkingCopyPath()
             }
@@ -271,8 +276,6 @@ extension PDFViewerViewModel {
                 return
             }
             try doc.save(to: workingPath)
-            self.isDocumentEdited = true
-            self.currentWindow?.isDocumentEdited = true
             self.recomputeEffectiveLayout()
             Task { @MainActor in
                 await self.reopenActors(at: workingPath)
@@ -297,7 +300,7 @@ extension PDFViewerViewModel {
                 }
             }
         } catch {
-            print("Failed to delete page \(pageIndex): \(error)")
+            reportFailure("Couldn’t Delete the Page", error)
         }
     }
 
@@ -315,6 +318,9 @@ extension PDFViewerViewModel {
         guard fromIndex != toIndex, fromIndex >= 0, fromIndex < doc.pageCount, toIndex >= 0, toIndex < doc.pageCount else { return }
         do {
             try doc.reorderPage(from: fromIndex, to: toIndex)
+            forgetRedactionMatches()
+            isDocumentEdited = true
+            currentWindow?.isDocumentEdited = true
             if workingCopyPath == nil {
                 workingCopyPath = Self.newWorkingCopyPath()
             }
@@ -322,8 +328,6 @@ extension PDFViewerViewModel {
                 return
             }
             try doc.save(to: workingPath)
-            self.isDocumentEdited = true
-            self.currentWindow?.isDocumentEdited = true
             self.recomputeEffectiveLayout()
             Task { @MainActor in
                 await self.reopenActors(at: workingPath)
@@ -347,7 +351,7 @@ extension PDFViewerViewModel {
                 }
             }
         } catch {
-            print("Failed to reorder page from \(fromIndex) to \(toIndex): \(error)")
+            reportFailure("Couldn’t Move the Page", error)
         }
     }
 
@@ -378,13 +382,14 @@ extension PDFViewerViewModel {
 
         do {
             try doc.reorderPages(from: sortedFrom, toSlot: destSlot)
+            forgetRedactionMatches()
+            isDocumentEdited = true
+            currentWindow?.isDocumentEdited = true
             if workingCopyPath == nil {
                 workingCopyPath = Self.newWorkingCopyPath()
             }
             guard let workingPath = workingCopyPath else { return }
             try doc.save(to: workingPath)
-            self.isDocumentEdited = true
-            self.currentWindow?.isDocumentEdited = true
             self.recomputeEffectiveLayout()
             Task { @MainActor in
                 await self.reopenActors(at: workingPath)
@@ -413,7 +418,7 @@ extension PDFViewerViewModel {
                 }
             }
         } catch {
-            print("Failed to reorder pages from \(sortedFrom) to slot \(destSlot): \(error)")
+            reportFailure("Couldn’t Move the Pages", error)
         }
     }
 
@@ -431,13 +436,14 @@ extension PDFViewerViewModel {
         guard !toDelete.isEmpty, toDelete.count < doc.pageCount else { return }
         do {
             try doc.deletePages(toDelete)
+            forgetRedactionMatches()
+            isDocumentEdited = true
+            currentWindow?.isDocumentEdited = true
             if workingCopyPath == nil {
                 workingCopyPath = Self.newWorkingCopyPath()
             }
             guard let workingPath = workingCopyPath else { return }
             try doc.save(to: workingPath)
-            self.isDocumentEdited = true
-            self.currentWindow?.isDocumentEdited = true
             self.recomputeEffectiveLayout()
             Task { @MainActor in
                 await self.reopenActors(at: workingPath)
@@ -465,7 +471,7 @@ extension PDFViewerViewModel {
                 }
             }
         } catch {
-            print("Failed to delete pages \(toDelete): \(error)")
+            reportFailure("Couldn’t Delete the Pages", error)
         }
     }
 
@@ -475,13 +481,14 @@ extension PDFViewerViewModel {
         guard !toRotate.isEmpty else { return }
         do {
             try doc.rotatePages(toRotate, by: degrees)
+            forgetRedactionMatches()
+            isDocumentEdited = true
+            currentWindow?.isDocumentEdited = true
             if workingCopyPath == nil {
                 workingCopyPath = Self.newWorkingCopyPath()
             }
             guard let workingPath = workingCopyPath else { return }
             try doc.save(to: workingPath)
-            self.isDocumentEdited = true
-            self.currentWindow?.isDocumentEdited = true
             self.recomputeEffectiveLayout()
             let staleOCR = discardOCR(onPages: Set(toRotate))
             Task { @MainActor in
@@ -504,7 +511,7 @@ extension PDFViewerViewModel {
                 await self.recognizeAgain(staleOCR)
             }
         } catch {
-            print("Failed to rotate pages \(toRotate): \(error)")
+            reportFailure("Couldn’t Rotate the Pages", error)
         }
     }
 
@@ -564,13 +571,14 @@ extension PDFViewerViewModel {
 
         do {
             let (insertedSlot, count) = try doc.duplicatePages(toDuplicate)
+            forgetRedactionMatches()
+            isDocumentEdited = true
+            currentWindow?.isDocumentEdited = true
             if workingCopyPath == nil {
                 workingCopyPath = Self.newWorkingCopyPath()
             }
             guard let workingPath = workingCopyPath else { return }
             try doc.save(to: workingPath)
-            self.isDocumentEdited = true
-            self.currentWindow?.isDocumentEdited = true
             self.recomputeEffectiveLayout()
             Task { @MainActor in
                 await self.reopenActors(at: workingPath)
@@ -598,7 +606,7 @@ extension PDFViewerViewModel {
                 }
             }
         } catch {
-            print("Failed to duplicate pages \(toDuplicate): \(error)")
+            reportFailure("Couldn’t Duplicate the Pages", error)
         }
     }
 
@@ -646,13 +654,14 @@ extension PDFViewerViewModel {
 
         do {
             let insertedSlot = try doc.insertBlankPage(atSlot: clampedSlot, width: width, height: height)
+            forgetRedactionMatches()
+            isDocumentEdited = true
+            currentWindow?.isDocumentEdited = true
             if workingCopyPath == nil {
                 workingCopyPath = Self.newWorkingCopyPath()
             }
             guard let workingPath = workingCopyPath else { return }
             try doc.save(to: workingPath)
-            self.isDocumentEdited = true
-            self.currentWindow?.isDocumentEdited = true
             self.recomputeEffectiveLayout()
             Task { @MainActor in
                 await self.reopenActors(at: workingPath)
@@ -680,7 +689,7 @@ extension PDFViewerViewModel {
                 }
             }
         } catch {
-            print("Failed to insert blank page at slot \(clampedSlot): \(error)")
+            reportFailure("Couldn’t Insert the Page", error)
         }
     }
 
@@ -699,13 +708,14 @@ extension PDFViewerViewModel {
 
         do {
             let (insertedSlot, count) = try doc.importPages(from: fileURL, atSlot: clampedSlot)
+            forgetRedactionMatches()
+            isDocumentEdited = true
+            currentWindow?.isDocumentEdited = true
             if workingCopyPath == nil {
                 workingCopyPath = Self.newWorkingCopyPath()
             }
             guard let workingPath = workingCopyPath else { return }
             try doc.save(to: workingPath)
-            self.isDocumentEdited = true
-            self.currentWindow?.isDocumentEdited = true
             self.recomputeEffectiveLayout()
             Task { @MainActor in
                 await self.reopenActors(at: workingPath)
@@ -733,7 +743,7 @@ extension PDFViewerViewModel {
                 }
             }
         } catch {
-            print("Failed to import pages from \(fileURL.path): \(error)")
+            reportFailure("Couldn’t Insert “\(fileURL.lastPathComponent)”", error)
         }
     }
 

@@ -1,5 +1,5 @@
 <!-- keywords: OCR, escanear, escaneado, escaneados, escaneos, reconocimiento de texto, reconocer texto, imagen, seleccionar, copiar, resaltar, scan, scanned, scans, text recognition, recognize text, image, Run OCR, select, copy, highlight, PDF con búsqueda, guardar texto, capa de texto, idioma, searchable PDF, save text, text layer, language, parcialmente escaneada, página mixta, partly scanned, mixed page, picture of text -->
-<!-- source: 05ef2e14aca0 -->
+<!-- source: 07694c4d8571 -->
 
 # Buscar y seleccionar texto en páginas escaneadas
 
@@ -22,7 +22,7 @@ Una vez reconocida una página, puedes [seleccionar y copiar](select-text.md) su
 
 El reconocimiento puede cometer errores, así que comprueba todo lo que copies si tiene que ser exacto. Las selecciones empiezan y terminan limpiamente en los bordes de las palabras. Dentro de una palabra, sus extremos son aproximados.
 
-> **Nota:** El texto reconocido se usa mientras el documento está abierto y no se guarda en el PDF, a menos que decidas guardarlo (consulta más abajo). Las marcas que añades sí se guardan. Si censuras o giras una página, su texto se vuelve a reconocer.
+> **Nota:** El texto reconocido se usa mientras el documento está abierto y no se guarda en el PDF, a menos que decidas guardarlo (consulta más abajo). Las marcas que añades sí se guardan. Si censuras, recortas o giras una página, su texto se vuelve a reconocer.
 
 ## Guardar el texto reconocido en el PDF {#save-the-recognized-text-in-the-pdf}
 

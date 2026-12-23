@@ -43,6 +43,8 @@ extension PDFViewerViewModel {
         guard oldPath != newPath else { return }
 
         doc.updateFilePath(newPath)
+        // The one that told of the move is for the old name, whose changes would be ignored.
+        if fileChangeWatcher != nil { armFileChangeWatcher(path: newPath) }
         let fileName = newURL.lastPathComponent
         self.documentTitle = fileName
         if let window = currentWindow ?? NSApplication.shared.keyWindow {
@@ -396,10 +398,20 @@ extension PDFViewerViewModel {
                     return
                 }
                 
+                let replacesOpenFile = targetURL.standardizedFileURL.path == URL(fileURLWithPath: doc.filePath).standardizedFileURL.path
+                if replacesOpenFile { self.fileChangeWatcher = nil }
                 do {
                     try doc.saveEncrypted(to: targetURL.path, password: password)
                     PDFViewerAppCoordinator.shared.noteRecentDocument(targetURL)
+                    if replacesOpenFile {
+                        // What's open is the unprotected document, and saving it would take the
+                        // password off again: open the protected one in its place.
+                        self.isDocumentEdited = false
+                        self.currentWindow?.isDocumentEdited = false
+                        await self.loadDocument(from: doc.filePath, password: password)
+                    }
                 } catch {
+                    if replacesOpenFile { self.armFileChangeWatcher(path: doc.filePath) }
                     print("Failed to save encrypted document: \(error)")
                     self.showErrorAlert(title: "Failed to Encrypt Document", message: error.localizedDescription)
                 }
@@ -439,6 +451,15 @@ extension PDFViewerViewModel {
     static var isRunningTests: Bool {
         ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
             || ProcessInfo.processInfo.arguments.contains { $0.contains("swiftpm-testing-helper") || $0.contains("xctest") }
+    }
+
+    /// Says that something the user asked for didn't happen, unless a sheet is up already: one
+    /// failure is enough to hear about at a time.
+    func reportFailure(_ title: String, _ error: Error) {
+        print("\(title): \(error)")
+        lastReportedFailure = title
+        guard currentWindow?.attachedSheet == nil else { return }
+        showErrorAlert(title: title, message: error.localizedDescription)
     }
 
     func showErrorAlert(title: String, message: String) {

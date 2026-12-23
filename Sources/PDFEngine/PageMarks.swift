@@ -412,7 +412,7 @@ public enum PageMarksBatch {
     }
 
     /// Marks each of `files`, in name order, with `settings`, writing a copy of each into
-    /// `folder` (never over the file itself); each file's Bates numbers start where the last
+    /// `folder` (never over another file, which would be lost: the copy is then numbered); each file's Bates numbers start where the last
     /// one's ended. `progress` is told after each file; `isCancelled` stops before the next.
     public static func mark(_ files: [URL], with settings: PageMarkSettings, into folder: URL, date: Date = Date(),
                             progress: (Int) -> Void = { _ in }, isCancelled: () -> Bool = { false }) -> Result {
@@ -422,10 +422,15 @@ public enum PageMarksBatch {
         for (index, file) in ordered.enumerated() {
             if isCancelled() { break }
             defer { progress(index + 1) }
-            let destination = folder.appendingPathComponent(file.lastPathComponent)
-            guard destination.standardizedFileURL.path != file.standardizedFileURL.path else {
+            var destination = folder.appendingPathComponent(file.lastPathComponent)
+            guard destination.resolvingSymlinksInPath().path != file.resolvingSymlinksInPath().path else {
                 result.failed.append((file.lastPathComponent, "It would be saved over itself. Choose another folder."))
                 continue
+            }
+            var copy = 2
+            while FileManager.default.fileExists(atPath: destination.path) {
+                destination = folder.appendingPathComponent("\(file.deletingPathExtension().lastPathComponent) \(copy).\(file.pathExtension)")
+                copy += 1
             }
             do {
                 let doc = try PDFDocumentCore(filePath: file.path)

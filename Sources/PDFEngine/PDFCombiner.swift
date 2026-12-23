@@ -226,7 +226,7 @@ public enum PDFCombiner {
     public static func inspect(_ item: Item) -> Contents {
         guard isPDF(item.url) else { return PictureFile(url: item.url).map { .picture(pages: $0.pageCount) } ?? .unreadable }
         guard let ctx = mupdf_context_create_independent(8 << 20) else { return .unreadable }
-        defer { mupdf_context_drop(ctx) }
+        defer { mupdf_context_drop_independent(ctx) }
         do {
             let document = try open(item, ctx)
             defer { mupdf_document_drop(ctx, document) }
@@ -297,6 +297,7 @@ public enum PDFCombiner {
             try add(part.outline, level: options.addsOutlineEntries ? 1 : 0, firstPage: part.firstPage)
         }
         if !entries.isEmpty { _ = try combined.applyOutlineEdit(.insert([0], entries)) }
+        if isCancelled() { throw CancellationError() }
         try combined.save(to: destination.path)
         return combined.pageCount
     }
@@ -304,7 +305,7 @@ public enum PDFCombiner {
     private static func writePages(of items: [Item], options: Options, to url: URL, progress: (@Sendable (Int) -> Void)?,
                                    isCancelled: @Sendable () -> Bool) throws -> [(firstPage: Int, outline: [PDFOutlineNode])] {
         guard let ctx = mupdf_context_create_independent(64 << 20) else { throw PDFError.operationFailed("Out of memory") }
-        defer { mupdf_context_drop(ctx) }
+        defer { mupdf_context_drop_independent(ctx) }
         var made: FZDocument?
         guard mupdf_pdf_create(ctx, &made, nil) == 0, let target = made else { throw PDFError.operationFailed("Out of memory") }
         defer { mupdf_document_drop(ctx, target) }

@@ -1,5 +1,5 @@
 <!-- keywords: numérisation, numérisé, numérisée, numérisées, reconnaissance de texte, reconnaître le texte, OCR, sélectionner, copier, surligner, scan, scanned, scans, text recognition, recognize text, image, Run OCR, select, copy, highlight, PDF interrogeable, enregistrer le texte, calque de texte, langue, searchable PDF, save text, text layer, language, partiellement numérisée, page mixte, partly scanned, mixed page, picture of text -->
-<!-- source: 05ef2e14aca0 -->
+<!-- source: 07694c4d8571 -->
 
 # Rechercher et sélectionner du texte dans des pages numérisées
 
@@ -22,7 +22,7 @@ Une fois une page reconnue, vous pouvez [sélectionner et copier](select-text.md
 
 La reconnaissance peut commettre des erreurs : vérifiez donc tout ce que vous copiez et qui doit être exact. Les sélections commencent et se terminent nettement aux bords des mots. À l’intérieur d’un mot, leurs extrémités sont approximatives.
 
-> **Remarque :** Le texte reconnu est utilisé tant que le document est ouvert et n’est pas enregistré dans le PDF, sauf si vous choisissez de l’enregistrer (voir plus bas). Les annotations que vous ajoutez sont enregistrées. Si vous caviardez ou faites pivoter une page, son texte est reconnu à nouveau.
+> **Remarque :** Le texte reconnu est utilisé tant que le document est ouvert et n’est pas enregistré dans le PDF, sauf si vous choisissez de l’enregistrer (voir plus bas). Les annotations que vous ajoutez sont enregistrées. Si vous caviardez, rognez ou faites pivoter une page, son texte est reconnu à nouveau.
 
 ## Enregistrer le texte reconnu dans le PDF {#save-the-recognized-text-in-the-pdf}
 

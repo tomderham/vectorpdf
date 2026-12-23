@@ -1,5 +1,5 @@
 <!-- keywords: 스캔, 스캔한 문서, 텍스트 인식, 광학 문자 인식, 이미지, OCR, 선택, 복사, 하이라이트, scan, scanned, scans, text recognition, recognize text, image, Run OCR, select, copy, highlight, 검색 가능한 PDF, 텍스트 저장, 텍스트 레이어, 언어, searchable PDF, save text, text layer, language, 일부만 스캔된 페이지, 혼합 페이지, partly scanned, mixed page, picture of text -->
-<!-- source: 05ef2e14aca0 -->
+<!-- source: 07694c4d8571 -->
 
 # 스캔한 페이지에서 텍스트 검색 및 선택하기
 
@@ -22,7 +22,7 @@
 
 인식에는 오류가 있을 수 있으므로 정확해야 하는 내용은 복사한 후 확인하십시오. 선택 영역은 단어 경계에서 깔끔하게 시작하고 끝납니다. 단어 안에서는 선택 영역의 끝이 대략적인 위치입니다.
 
-> **참고:** 인식된 텍스트는 문서가 열려 있는 동안 사용되며, 저장하도록 선택하지 않는 한 PDF에 저장되지 않습니다(아래 참고). 추가한 마크업은 저장됩니다. 페이지를 가림 처리하거나 회전하면 해당 페이지의 텍스트가 다시 인식됩니다.
+> **참고:** 인식된 텍스트는 문서가 열려 있는 동안 사용되며, 저장하도록 선택하지 않는 한 PDF에 저장되지 않습니다(아래 참고). 추가한 마크업은 저장됩니다. 페이지를 가림 처리하거나 자르거나 회전하면 해당 페이지의 텍스트가 다시 인식됩니다.
 
 ## 인식된 텍스트를 PDF에 저장하기 {#save-the-recognized-text-in-the-pdf}
 

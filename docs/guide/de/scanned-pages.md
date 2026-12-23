@@ -1,5 +1,5 @@
 <!-- keywords: OCR, Scan, gescannt, Scans, Texterkennung, Text erkennen, Bild, auswählen, kopieren, hervorheben, scan, scanned, scans, text recognition, recognize text, image, Run OCR, select, copy, highlight, durchsuchbares PDF, Text sichern, Textebene, Sprache, searchable PDF, save text, text layer, language, teilweise gescannt, gemischte Seite, partly scanned, mixed page, picture of text -->
-<!-- source: 05ef2e14aca0 -->
+<!-- source: 07694c4d8571 -->
 
 # Text auf gescannten Seiten suchen und auswählen
 
@@ -22,7 +22,7 @@ Sobald eine Seite erkannt wurde, kannst du ihren Text wie auf jeder anderen Seit
 
 Bei der Erkennung können Fehler passieren. Prüfe also alles, was du kopierst und was exakt sein muss. Auswahlen beginnen und enden sauber an Wortgrenzen. Innerhalb eines Wortes sind ihre Enden ungefähr.
 
-> **Hinweis:** Erkannter Text wird verwendet, solange das Dokument geöffnet ist, und nicht im PDF gesichert, es sei denn, du sicherst ihn (siehe unten). Markierungen, die du hinzufügst, werden gesichert. Wenn du eine Seite schwärzt oder drehst, wird ihr Text neu erkannt.
+> **Hinweis:** Erkannter Text wird verwendet, solange das Dokument geöffnet ist, und nicht im PDF gesichert, es sei denn, du sicherst ihn (siehe unten). Markierungen, die du hinzufügst, werden gesichert. Wenn du eine Seite schwärzt, zuschneidest oder drehst, wird ihr Text neu erkannt.
 
 ## Erkannten Text im PDF sichern {#save-the-recognized-text-in-the-pdf}
 

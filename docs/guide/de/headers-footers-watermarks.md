@@ -1,5 +1,5 @@
 <!-- keywords: Logo, Bildwasserzeichen, mehrere Dateien, Chinesisch, Hindi, Arabisch, Kopfzeile, Kopfzeilen, Fußzeile, Fußzeilen, Seitenzahlen, Seitennummerierung, Bates, Bates-Nummern, Bates-Nummerierung, Wasserzeichen, ENTWURF, VERTRAULICH, juristisch, header, headers, footer, footers, page numbers, page numbering, Bates numbers, Bates numbering, watermark, watermarks, DRAFT, CONFIDENTIAL, stamp text, legal, discovery, PDF, Chinese, Japanese, Korean, Arabic, any language, logo, picture watermark, image watermark -->
-<!-- source: 05436b7b8113 -->
+<!-- source: 1007eeb1e1ae -->
 
 # Kopfzeilen, Fußzeilen, Bates-Nummern und Wasserzeichen
 
@@ -47,7 +47,7 @@ Ein Wasserzeichen ist Text oder ein Bild. Für Text gib ihn ein; drücke den Zei
 
 ## Mehrere Dateien markieren
 
-Um eine Reihe von Dokumenten für ein Verfahren zu nummerieren, mit Bates-Nummern, die von einer Datei zur nächsten weiterlaufen, richte die Markierungen ein und klicke dann auf **Apply to Other Files**. Wähle die PDFs und dann einen Ordner für die markierten Kopien; die Dateien selbst werden nicht geändert. Sie werden in der Reihenfolge ihrer Namen markiert, benenne sie also in der Reihenfolge, in der sie nummeriert werden sollen. Danach sagt VectorPDF, welche Bates-Nummern verwendet wurden, und listet jede Datei auf, die es nicht markieren konnte, etwa eine, die ein Passwort braucht.
+Um eine Reihe von Dokumenten für ein Verfahren zu nummerieren, mit Bates-Nummern, die von einer Datei zur nächsten weiterlaufen, richte die Markierungen ein und klicke dann auf **Apply to Other Files**. Wähle die PDFs und dann einen Ordner für die markierten Kopien; die Dateien selbst werden nicht geändert. Sie werden in der Reihenfolge ihrer Namen markiert, benenne sie also in der Reihenfolge, in der sie nummeriert werden sollen. Danach sagt VectorPDF, welche Bates-Nummern verwendet wurden, und listet jede Datei auf, die es nicht markieren konnte, etwa eine, die ein Passwort braucht. Enthält der Ordner bereits eine Datei mit demselben Namen, erhält die markierte Kopie eine Nummer, und nichts wird ersetzt.
 
 ## Gut zu wissen
 

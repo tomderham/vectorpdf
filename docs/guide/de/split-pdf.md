@@ -1,5 +1,5 @@
 <!-- keywords: teilen, aufteilen, trennen, extrahieren, Seiten, split, divide, separate, extract, pages, PDF -->
-<!-- source: 6f58c514b86e -->
+<!-- source: f33aa3001ca0 -->
 
 # Ein PDF teilen
 
@@ -12,4 +12,4 @@
 4. Gib unter „File Naming“ ein Präfix ein und wähle einen Stil aus: „Part Number“ oder „Page Range“. „Output Preview“ zeigt die Dateien, die erstellt werden.
 5. Klicke auf „Split PDF“.
 
-Dein Originaldokument ändert sich nicht. Wenn das Teilen abgeschlossen ist, klicke auf „Reveal in Finder“, um die Dateien zu sehen.
+Dein Originaldokument ändert sich nicht. Wenn das Teilen abgeschlossen ist, klicke auf „Reveal in Finder“, um die Dateien zu sehen. Die neuen PDFs behalten die Anmerkungen, Formularfelder und Ebenen der Seiten.

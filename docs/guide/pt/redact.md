@@ -1,17 +1,17 @@
 <!-- keywords: tarjar, tarja, tarjamento, ocultar, censurar, remover, confidencial, CPF, cartão de crédito, e-mail, telefone, data, localizar e tarjar, metadados, marcadores, anexos, redact, redaction, redactions, remove, black out, sensitive, SSN, credit card, email, phone, date, find and redact, metadata, bookmarks, attachments, PDF -->
-<!-- source: d8be777cd6d7 -->
+<!-- source: 50b42dbacd9a -->
 
 # Tarjar conteúdo confidencial
 
-O tarjamento remove conteúdo de um PDF permanentemente. O VectorPDF apaga do arquivo o texto, os pixels de imagem e os traços que estão sob a área tarjada, junto com as anotações e os campos de formulário que a tocam. Ele não apenas os cobre com uma caixa, e as revisões anteriores não são mantidas quando você salva.
+O tarjamento remove conteúdo de um PDF permanentemente. O VectorPDF apaga do arquivo o texto, os pixels de imagem e os traços que estão sob a área tarjada, junto com as anotações e os campos de formulário que a tocam. Ele não apenas os cobre com uma caixa, e as revisões anteriores não são mantidas quando você salva. Se um campo de formulário aparece em vários lugares, tarjar um deles apaga o valor do campo em todos.
 
 Na primeira vez que você tarja algo em um documento, um alerta explica o que mais muda:
 
 - **Removido do documento inteiro:** metadados como título e autor, anexos, miniaturas de página, texto alternativo para acessibilidade e dados de formulário XFA. Para mantê-los, tarje uma cópia.
 - **Os marcadores são mantidos,** e cada palavra tarjada nos títulos deles é substituída por [Redacted]. O texto em imagens e digitalizações não pode ser comparado, portanto verifique os marcadores você mesmo depois de tarjá-los.
-- **Não removido:** destinos nomeados, rótulos de página, nomes de camadas e JavaScript. Eles ainda podem conter o texto.
+- **Não removido:** tudo o que foi [recortado](crop-pages.md) de uma página, destinos nomeados, rótulos de página, nomes de camadas e JavaScript. Eles ainda podem conter o texto.
 
-> **Aviso:** O tarjamento entra em vigor assim que você o aplica, e não há como desfazê-lo com Undo. O arquivo original só é alterado quando você salva, portanto, para recomeçar, feche o documento sem salvar. Guarde uma cópia do original e use Save As para salvar a versão tarjada com um novo nome.
+> **Aviso:** O tarjamento entra em vigor assim que você o aplica, e não há como desfazê-lo com Undo. O arquivo original só é alterado quando você salva, portanto, para recomeçar, feche o documento sem salvar. Guarde uma cópia do original e use Save As para salvar a versão tarjada com um novo nome. As alterações feitas antes do tarjamento também não podem mais ser desfeitas.
 
 Pressione ⌥⌘R ou escolha View > Show Redact Toolbar.
 
@@ -36,6 +36,10 @@ Pressione ⌥⌘R ou escolha View > Show Redact Toolbar.
 6. Clique em **Redact Selected** ou **Remove Selected**.
 
 > **Aviso:** A detecção automática pode deixar passar alguns itens, principalmente formatos incomuns ou texto em imagens. Verifique o documento antes de compartilhá-lo. O texto em páginas digitalizadas precisa ser tarjado com Redact Region.
+
+> **Importante:** Se houver páginas recortadas, Find & Redact não vê o que foi recortado, e isso permanece no arquivo. Para incluí-lo, mostre primeiro as páginas inteiras: escolha Edit > Crop Pages, clique em **Whole Page**, escolha All pages e clique em Show Whole Pages.
+
+Se você recortar, girar, mover, adicionar ou apagar páginas, a lista de resultados é limpa. Clique em Find novamente.
 
 ## Salvar o resultado
 

@@ -721,6 +721,12 @@ public final class PDFViewerViewModel: ObservableObject {
     @Published public var activeRedactionMatchId: UUID? = nil
 
     var redactionSearchTask: Task<Void, Never>?
+    /// See `forgetRedactionMatches`: the pages changed and the search workers don't have them yet.
+    var redactionPagesChanged = false
+    /// What `reportFailure` last said, for tests: no alerts are shown under them.
+    var lastReportedFailure: String?
+    /// Find & Redact has looked in a document with cropped pages, whose hidden parts it can't see.
+    @Published public internal(set) var redactionMissesCroppedText = false
     /// Whether a markup, measurement or redaction toolbar is showing under the title bar.
     var isDocumentToolbarVisible: Bool { isMarkupBarVisible || isMeasurementBarVisible || isRedactionBarVisible }
     /// The document whose redaction alert has been accepted; it's shown once per open document.
@@ -1022,6 +1028,7 @@ public final class PDFViewerViewModel: ObservableObject {
             self.renderedPages = [:]
             self.searchResults = []
             self.searchResultsByPage = [:]
+            self.forgetRedactionMatches()
             self.activeSearchMatchIndex = 0
             self.activeSearchMatchId = nil
             self.searchScrollRevision = 0
@@ -1112,6 +1119,7 @@ public final class PDFViewerViewModel: ObservableObject {
             isRenderActorReady = true
             try await searchActor.openDocument(filePath: actualPath, password: password)
             searchContentVersion = UUID()
+            repeatRedactionSearchOfOldPages()
 
             let parked = pagesAwaitingRenderActor
             pagesAwaitingRenderActor.removeAll()

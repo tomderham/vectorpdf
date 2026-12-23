@@ -39,7 +39,7 @@ extension PDFViewerViewModel {
 
             Bookmarks stay, with each redacted word replaced by \(PDFDocumentCore.redactedTitlePlaceholder). Text in images and scans can't be matched, so check the bookmarks yourself after redacting those.
 
-            Not removed, and could still contain the text: named destinations, page labels, layer names and JavaScript.
+            Not removed, and could still contain the text: parts of pages that are cropped off, named destinations, page labels, layer names and JavaScript.
             """
         alert.alertStyle = .warning
         alert.addButton(withTitle: "Redact")   // .alertFirstButtonReturn
@@ -72,9 +72,10 @@ extension PDFViewerViewModel {
         let mode: Int32 = (redactionColor == .black) ? 1 : 2
         do {
             try doc.applyRedactions(pageIndex: pageIndex, rects: [rect], mode: mode)
+            forgetMarkups(onRedactedPages: [pageIndex])
             finalizeRedactionChanges(affectedPages: [pageIndex])
         } catch {
-            print("Failed to apply redaction region on page \(pageIndex): \(error)")
+            reportFailure("The Area Wasn’t Redacted", error)
         }
     }
 
@@ -89,6 +90,7 @@ extension PDFViewerViewModel {
     private func redactSelectedMatches(in doc: PDFDocumentCore) {
         let selected = redactionMatches.filter { $0.isSelected }
         var affectedPages = Set<Int>()
+        var failure: Error?
         let isBlack = (redactionColor == .black)
         let byPage = Dictionary(grouping: selected, by: { $0.result.pageIndex })
 
@@ -107,7 +109,7 @@ extension PDFViewerViewModel {
                     try doc.applyRedactions(pageIndex: pIdx, rects: rects, mode: mode, redactedText: matchedText)
                     affectedPages.insert(pIdx)
                 } catch {
-                    print("Failed to apply redactions on page \(pIdx): \(error)")
+                    failure = error
                 }
 
             case .remove:
@@ -115,15 +117,32 @@ extension PDFViewerViewModel {
                     try doc.applyRedactions(pageIndex: pIdx, rects: rects, mode: 0, redactedText: matchedText)
                     affectedPages.insert(pIdx)
                 } catch {
-                    print("Failed to remove text on page \(pIdx): \(error)")
+                    failure = error
                 }
             }
         }
 
-        let appliedIDs = Set(selected.map { $0.id })
+        // Any that couldn't be redacted stay listed: they're still in the document.
+        let appliedIDs = Set(selected.filter { affectedPages.contains($0.result.pageIndex) }.map(\.id))
         redactionMatches.removeAll(where: { appliedIDs.contains($0.id) })
 
+        forgetMarkups(onRedactedPages: affectedPages)
         finalizeRedactionChanges(affectedPages: affectedPages)
+        if let failure {
+            reportFailure("Some Matches Weren’t Redacted", failure)
+        }
+    }
+
+    /// Markups touching a redaction were deleted with what it removed, but they're still held for
+    /// the canvas and Undo, which could write them back with the text in them. The rest are drawn
+    /// from the file from now on.
+    private func forgetMarkups(onRedactedPages pages: Set<Int>) {
+        guard !pages.isEmpty else { return }
+        for page in pages {
+            pageAnnotations.removeValue(forKey: page)
+            pageFormWidgets.removeValue(forKey: page)
+        }
+        forgetAnnotationEdits()
     }
 
     /// Saves document modifications to the working copy, updates background actors, and re-renders affected pages.
@@ -138,7 +157,7 @@ extension PDFViewerViewModel {
         do {
             try doc.save(to: workingPath)
         } catch {
-            print("Failed to save modified working copy: \(error)")
+            reportFailure("The Change Can’t Be Shown", error)
         }
 
         self.isDocumentEdited = true
@@ -155,6 +174,8 @@ extension PDFViewerViewModel {
 
         Task { @MainActor in
             await self.reopenActors(at: workingPath)
+            // Recognition started before the redacted file was opened read the old one.
+            let recognizedMeanwhile = self.discardOCR(onPages: affectedPages)
             self.thumbnailVersion = UUID()
             for pIdx in affectedPages {
                 self.renderedPages.removeValue(forKey: pIdx)
@@ -164,7 +185,7 @@ extension PDFViewerViewModel {
                 await self.renderPage(pIdx)
             }
             self.objectWillChange.send()
-            await self.recognizeAgain(staleOCR)
+            await self.recognizeAgain(staleOCR.union(recognizedMeanwhile))
         }
     }
 
@@ -214,6 +235,14 @@ extension PDFViewerViewModel {
 
         isRedactionSearching = true
         redactionMatches = []
+        redactionMissesCroppedText = false
+        if let doc = document {
+            Task { [weak self] in
+                let hasCroppedPages = await Task.detached(priority: .userInitiated) { doc.hasCroppedPages }.value
+                guard let self, self.document === doc else { return }
+                self.redactionMissesCroppedText = hasCroppedPages
+            }
+        }
 
         let nearPage = currentPageIndex
         let ocr = self.ocrResults
@@ -246,6 +275,28 @@ extension PDFViewerViewModel {
                 self.isRedactionSearching = false
             }
         }
+    }
+
+    /// Forgets what Find & Redact found, when pages were moved or their geometry changed or
+    /// another document is opened: the matches are places on the pages as they were, and
+    /// redacting there would remove something else and leave what was found. They aren't found
+    /// again by themselves, since that would select any the user had deselected.
+    func forgetRedactionMatches() {
+        redactionSearchTask?.cancel()
+        redactionSearchTask = nil
+        redactionPagesChanged = true
+        redactionMatches = []
+        activeRedactionMatchId = nil
+        isRedactionSearching = false
+        redactionMissesCroppedText = false
+    }
+
+    /// The search workers have the changed pages: a search made since `forgetRedactionMatches`
+    /// was of the pages as they were, so it's made again.
+    func repeatRedactionSearchOfOldPages() {
+        guard redactionPagesChanged else { return }
+        redactionPagesChanged = false
+        if isRedactionSearching || !redactionMatches.isEmpty { performRedactionSearch() }
     }
 
     public func cancelRedactionSearch() {

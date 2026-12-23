@@ -1,5 +1,5 @@
 <!-- keywords: logo, filigrane image, plusieurs fichiers, chinois, hindi, arabe, en-tête, en-têtes, pied de page, pieds de page, numéros de page, numérotation des pages, Bates, numéros Bates, numérotation Bates, filigrane, filigranes, BROUILLON, CONFIDENTIEL, juridique, header, headers, footer, footers, page numbers, page numbering, Bates numbers, Bates numbering, watermark, watermarks, DRAFT, CONFIDENTIAL, stamp text, legal, discovery, PDF, Chinese, Japanese, Korean, Hindi, Arabic, any language, picture watermark, image watermark -->
-<!-- source: 05436b7b8113 -->
+<!-- source: 1007eeb1e1ae -->
 
 # En-têtes, pieds de page, numéros Bates et filigranes
 
@@ -47,7 +47,7 @@ Un filigrane est un texte ou une image. Pour du texte, saisissez-le ; appuyez su
 
 ## Marquer plusieurs fichiers
 
-Pour numéroter un ensemble de documents, par exemple pour une procédure judiciaire, avec des numéros Bates qui se suivent d’un fichier à l’autre, réglez les marques, puis cliquez sur **Apply to Other Files**. Choisissez les PDF, puis un dossier pour les copies marquées ; les fichiers eux-mêmes ne sont pas modifiés. Ils sont marqués dans l’ordre de leurs noms : nommez-les donc dans l’ordre où ils doivent être numérotés. À la fin, VectorPDF indique les numéros Bates utilisés et liste les fichiers qu’il n’a pas pu marquer, par exemple un fichier protégé par mot de passe.
+Pour numéroter un ensemble de documents, par exemple pour une procédure judiciaire, avec des numéros Bates qui se suivent d’un fichier à l’autre, réglez les marques, puis cliquez sur **Apply to Other Files**. Choisissez les PDF, puis un dossier pour les copies marquées ; les fichiers eux-mêmes ne sont pas modifiés. Ils sont marqués dans l’ordre de leurs noms : nommez-les donc dans l’ordre où ils doivent être numérotés. À la fin, VectorPDF indique les numéros Bates utilisés et liste les fichiers qu’il n’a pas pu marquer, par exemple un fichier protégé par mot de passe. Si le dossier contient déjà un fichier du même nom, la copie marquée reçoit un numéro et rien n’est remplacé.
 
 ## Bon à savoir
 

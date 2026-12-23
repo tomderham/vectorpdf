@@ -11,4 +11,4 @@
 4. Under File Naming, enter a prefix and choose a style: Part Number or Page Range. Output Preview shows the files that will be created.
 5. Click Split PDF.
 
-Your original document doesn't change. When the split finishes, click Reveal in Finder to see the files.
+Your original document doesn't change. When the split finishes, click Reveal in Finder to see the files. The new PDFs keep the pages' annotations, form fields and layers.

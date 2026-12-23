@@ -291,7 +291,9 @@ static int same_widgets_or_signatures_added(fz_context *ctx, pdf_document *doc, 
         pdf_obj *item = pdf_array_get(ctx, new, i);
         if (widgets_only && !is_widget_in(ctx, doc, item, version)) continue;
         while (widgets_only && o < n_old && !is_widget_in(ctx, doc, pdf_array_get(ctx, old, o), version + 1)) o++;
-        if (o < n_old && pdf_to_num(ctx, pdf_array_get(ctx, old, o)) == pdf_to_num(ctx, item)) { o++; continue; }
+        // The same object, or for one written in the array itself, the same contents.
+        if (o < n_old && pdf_is_indirect(ctx, pdf_array_get(ctx, old, o)) == pdf_is_indirect(ctx, item)
+            && !pdf_objcmp(ctx, pdf_array_get(ctx, old, o), item)) { o++; continue; }
         if (!is_added_signature(ctx, doc, item, version)) return 0;
         kinds->signatures = 1;
     }
@@ -422,12 +424,71 @@ static int is_page_annots(fz_context *ctx, pdf_document *doc, int num, int versi
     return found;
 }
 
+/* Whether `info`, a document information dictionary, has nothing in it but what one has: text, and
+   the name /Trapped. One that's also a font or a page, say, would change what's shown. */
+static int is_plain_info(fz_context *ctx, pdf_obj *info) {
+    if (!pdf_is_dict(ctx, info) || pdf_is_stream(ctx, info)) return 0;
+    for (int i = 0, n = pdf_dict_len(ctx, info); i < n; i++) {
+        if (strcmp(pdf_to_name(ctx, pdf_dict_get_key(ctx, info, i)), "Trapped") == 0) continue;
+        if (!pdf_is_string(ctx, pdf_dict_get_val(ctx, info, i))) return 0;
+    }
+    return 1;
+}
+
+static int is_metadata(fz_context *ctx, pdf_obj *obj) {
+    return pdf_is_stream(ctx, obj) && pdf_name_eq(ctx, pdf_dict_get(ctx, obj, PDF_NAME(Type)), PDF_NAME(Metadata));
+}
+
+/* Whether `obj` refers to an object marked in `watched`, other than as its /Metadata. */
+static int refers_to_watched(fz_context *ctx, pdf_obj *obj, const unsigned char *watched, int count, int depth) {
+    if (depth > 64) return 1;
+    if (pdf_is_indirect(ctx, obj)) {
+        int num = pdf_to_num(ctx, obj);
+        return num > 0 && num < count && watched[num];
+    }
+    if (pdf_is_dict(ctx, obj)) {
+        for (int i = 0, n = pdf_dict_len(ctx, obj); i < n; i++)
+            if (!pdf_name_eq(ctx, pdf_dict_get_key(ctx, obj, i), PDF_NAME(Metadata))
+                && refers_to_watched(ctx, pdf_dict_get_val(ctx, obj, i), watched, count, depth + 1)) return 1;
+    } else if (pdf_is_array(ctx, obj)) {
+        for (int i = 0, n = pdf_array_len(ctx, obj); i < n; i++)
+            if (refers_to_watched(ctx, pdf_array_get(ctx, obj, i), watched, count, depth + 1)) return 1;
+    }
+    return 0;
+}
+
+/* Whether the document, as it was before save `version`, already referred to one of the objects
+   marked in `watched`: ones that save made, or changed as being only information about the
+   document. Something shown would then have changed without what refers to it changing. */
+static int was_referred_to(fz_context *ctx, pdf_document *doc, const unsigned char *watched, int count, int version) {
+    pdf_obj *obj = NULL;
+    int found = 0;
+    fz_var(obj);
+    fz_var(found);
+    fz_try(ctx) {
+        for (int num = 1; num < count && !found; num++) {
+            obj = object_in_version(ctx, doc, num, version + 1);
+            // Comments can be left referring to deleted ones, and only show in themselves.
+            if (obj && !is_comment(ctx, obj)) found = refers_to_watched(ctx, obj, watched, count, 0);
+            pdf_drop_obj(ctx, obj);
+            obj = NULL;
+        }
+    } fz_always(ctx) {
+        pdf_drop_obj(ctx, obj);
+    } fz_catch(ctx) {
+        fz_rethrow(ctx);
+    }
+    return found;
+}
+
 static int version_changed_only_comments(fz_context *ctx, pdf_document *doc, int version, later_change_kinds *kinds) {
     if (version < 0 || version + 1 >= doc->num_xref_sections) return 0;
     pdf_xref *xref = &doc->xref_sections[version];
-    pdf_obj *info = pdf_dict_get(ctx, xref->trailer, PDF_NAME(Info));
-    pdf_obj *metadata = NULL;
+    pdf_obj *before = doc->xref_sections[version + 1].trailer;
+    unsigned char *watched = NULL;
+    int count = pdf_xref_len(ctx, doc), has_watched = 0;
     int ok = 1;
+    fz_var(watched);
     pdf_obj *old = NULL, *new = NULL, *root = NULL;
     fz_var(old);
     fz_var(new);
@@ -435,9 +496,12 @@ static int version_changed_only_comments(fz_context *ctx, pdf_document *doc, int
     fz_var(ok);
     fz_try(ctx) {
         int root_num = pdf_to_num(ctx, pdf_dict_get(ctx, xref->trailer, PDF_NAME(Root)));
+        // Another catalog is another document.
+        if (root_num == 0 || root_num != pdf_to_num(ctx, pdf_dict_get(ctx, before, PDF_NAME(Root)))) ok = 0;
+        int info_num = pdf_to_num(ctx, pdf_dict_get(ctx, xref->trailer, PDF_NAME(Info)));
+        watched = fz_calloc(ctx, count > 0 ? count : 1, 1);
         root = object_in_version(ctx, doc, root_num, version);
-        metadata = pdf_dict_get(ctx, root, PDF_NAME(Metadata));
-        int metadata_num = pdf_to_num(ctx, metadata);
+        int metadata_num = pdf_to_num(ctx, pdf_dict_get(ctx, root, PDF_NAME(Metadata)));
         pdf_obj *form_ref = pdf_dict_get(ctx, root, PDF_NAME(AcroForm));
         int form_num = pdf_is_indirect(ctx, form_ref) ? pdf_to_num(ctx, form_ref) : 0;
         pdf_drop_obj(ctx, root);
@@ -447,12 +511,15 @@ static int version_changed_only_comments(fz_context *ctx, pdf_document *doc, int
                 pdf_xref_entry *entry = &sub->table[i];
                 int num = sub->start + i;
                 if (num == 0 || entry->type == 0) continue;
-                if (num == pdf_to_num(ctx, info) || num == metadata_num) continue;
                 old = object_in_version(ctx, doc, num, version + 1);
                 new = entry->type == 'f' ? NULL : object_in_version(ctx, doc, num, version);
                 if (!old) {
-                    // Made in this save: it matters only through what refers to it, checked here.
-                    ok = 1;
+                    // Made in this save: it matters only through what refers to it, which is checked
+                    // here if it changed, and below if it didn't.
+                    if (new && num < count) watched[num] = has_watched = 1;
+                } else if ((num == info_num && is_plain_info(ctx, old) && is_plain_info(ctx, new))
+                           || (num == metadata_num && is_metadata(ctx, old) && is_metadata(ctx, new))) {
+                    if (num < count) watched[num] = has_watched = 1;
                 } else if (pdf_is_stream(ctx, new) && (pdf_name_eq(ctx, pdf_dict_get(ctx, new, PDF_NAME(Type)), PDF_NAME(ObjStm))
                                                    || pdf_name_eq(ctx, pdf_dict_get(ctx, new, PDF_NAME(Type)), PDF_NAME(XRef)))) {
                     ok = 1;
@@ -481,7 +548,9 @@ static int version_changed_only_comments(fz_context *ctx, pdf_document *doc, int
                 pdf_drop_obj(ctx, new); new = NULL;
             }
         }
+        if (ok && has_watched && was_referred_to(ctx, doc, watched, count, version)) ok = 0;
     } fz_always(ctx) {
+        fz_free(ctx, watched);
         pdf_drop_obj(ctx, root);
         pdf_drop_obj(ctx, old);
         pdf_drop_obj(ctx, new);
@@ -490,6 +559,157 @@ static int version_changed_only_comments(fz_context *ctx, pdf_document *doc, int
         ok = 0;
     }
     return ok;
+}
+
+/* What the pages of a save draw. MuPDF accepts changes to whatever the document's information, its
+   metadata or its form refer to, without asking what else does; a page's contents could be one. */
+enum { SHOWN = 1, SHOWN_PAGE = 2 };
+
+typedef struct {
+    unsigned char *marks;  /* SHOWN, or SHOWN_PAGE for a page or a node of the page tree, by object number */
+    int *pending;
+    int count, pending_count;
+} shown_objects;
+
+/* Marks the objects `obj` refers to, leaving out what isn't drawn, or (/Annots) is checked apart. */
+static void mark_shown(fz_context *ctx, shown_objects *shown, pdf_obj *obj, int mark, int depth) {
+    static const char *const not_drawn[] = { "Annots", "Parent", "Metadata", "PieceInfo", "Thumb", "B", "AA", NULL };
+    if (depth > 64) fz_throw(ctx, FZ_ERROR_LIMIT, "objects nested too deep");
+    if (pdf_is_indirect(ctx, obj)) {
+        int num = pdf_to_num(ctx, obj);
+        if (num <= 0 || num >= shown->count || shown->marks[num] >= mark) return;
+        shown->marks[num] = (unsigned char)mark;
+        shown->pending[shown->pending_count++] = num;
+    } else if (pdf_is_dict(ctx, obj)) {
+        for (int i = 0, n = pdf_dict_len(ctx, obj); i < n; i++) {
+            pdf_obj *key = pdf_dict_get_key(ctx, obj, i);
+            // Only a page's own: a picture, say, can be named any of these.
+            int skip = 0;
+            for (int k = 0; mark == SHOWN_PAGE && not_drawn[k] && !skip; k++) skip = strcmp(pdf_to_name(ctx, key), not_drawn[k]) == 0;
+            if (skip) continue;
+            mark_shown(ctx, shown, pdf_dict_get_val(ctx, obj, i), mark == SHOWN_PAGE && pdf_name_eq(ctx, key, PDF_NAME(Kids)) ? SHOWN_PAGE : SHOWN, depth + 1);
+        }
+    } else if (pdf_is_array(ctx, obj)) {
+        for (int i = 0, n = pdf_array_len(ctx, obj); i < n; i++) mark_shown(ctx, shown, pdf_array_get(ctx, obj, i), mark, depth + 1);
+    }
+}
+
+/* The same value: an object referred to must be the same one, not just alike. */
+static int same_value(fz_context *ctx, pdf_obj *a, pdf_obj *b) {
+    if (!a || !b) return a == b;
+    return pdf_is_indirect(ctx, a) == pdf_is_indirect(ctx, b) && !pdf_objcmp(ctx, a, b);
+}
+
+/* Page or page tree node `new` draws as `old` did. */
+static int same_page(fz_context *ctx, pdf_obj *old, pdf_obj *new) {
+    static const char *const others[] = { "Annots", "Metadata", "PieceInfo", "LastModified", "Thumb", "Tabs", "B", NULL };
+    for (int pass = 0; pass < 2; pass++) {
+        pdf_obj *a = pass ? new : old, *b = pass ? old : new;
+        for (int i = 0, n = pdf_dict_len(ctx, a); i < n; i++) {
+            pdf_obj *key = pdf_dict_get_key(ctx, a, i);
+            int skip = 0;
+            for (int k = 0; others[k] && !skip; k++) skip = strcmp(pdf_to_name(ctx, key), others[k]) == 0;
+            if (!skip && !same_value(ctx, pdf_dict_get_val(ctx, a, i), pdf_dict_get(ctx, b, key))) return 0;
+        }
+    }
+    return 1;
+}
+
+/* `new` is `old`, or a dictionary (resources the pages share with the form) with only fonts added,
+   which filling in a field can do. */
+static int same_but_for_added_fonts(fz_context *ctx, pdf_document *doc, pdf_obj *old, pdf_obj *new, int version) {
+    if (!old || !new || pdf_is_stream(ctx, old) || pdf_is_stream(ctx, new)) return 0;
+    if (!pdf_is_dict(ctx, old) || !pdf_is_dict(ctx, new)) return same_value(ctx, old, new);
+    for (int i = 0, n = pdf_dict_len(ctx, old); i < n; i++) {
+        pdf_obj *key = pdf_dict_get_key(ctx, old, i), *a = pdf_dict_get_val(ctx, old, i), *b = pdf_dict_get(ctx, new, key);
+        if (same_value(ctx, a, b)) continue;
+        if (!pdf_name_eq(ctx, key, PDF_NAME(Font)) || pdf_is_indirect(ctx, a) || pdf_is_indirect(ctx, b) || !same_but_for_added_fonts(ctx, doc, a, b, version)) return 0;
+    }
+    for (int i = 0, n = pdf_dict_len(ctx, new); i < n; i++) {
+        pdf_obj *key = pdf_dict_get_key(ctx, new, i), *value = pdf_dict_get_val(ctx, new, i);
+        if (pdf_dict_get(ctx, old, key) || pdf_name_eq(ctx, key, PDF_NAME(Font))) continue;
+        pdf_obj *font = pdf_is_indirect(ctx, value) ? object_in_version(ctx, doc, pdf_to_num(ctx, value), version) : pdf_keep_obj(ctx, value);
+        int is_font = pdf_name_eq(ctx, pdf_dict_get(ctx, font, PDF_NAME(Type)), PDF_NAME(Font));
+        pdf_drop_obj(ctx, font);
+        if (!is_font) return 0;
+    }
+    return 1;
+}
+
+/* Whether the pages still draw, after save `version`, what they did before it: the same pages, and
+   nothing they draw changed, or made where it was missing. Fields and comments on them aside. */
+static int version_kept_pages(fz_context *ctx, pdf_document *doc, int version) {
+    if (version < 0 || version + 1 >= doc->num_xref_sections) return 0;
+    pdf_xref *xref = &doc->xref_sections[version];
+    shown_objects shown = { NULL, NULL, pdf_xref_len(ctx, doc), 0 };
+    pdf_obj *old = NULL, *new = NULL;
+    int ok = 1;
+    fz_var(shown);
+    fz_var(old);
+    fz_var(new);
+    fz_var(ok);
+    fz_try(ctx) {
+        int root = pdf_to_num(ctx, pdf_dict_get(ctx, xref->trailer, PDF_NAME(Root)));
+        ok = root > 0 && root == pdf_to_num(ctx, pdf_dict_get(ctx, doc->xref_sections[version + 1].trailer, PDF_NAME(Root)));
+        if (ok) {
+            old = object_in_version(ctx, doc, root, version + 1);
+            new = object_in_version(ctx, doc, root, version);
+            ok = pdf_is_dict(ctx, old) && pdf_is_dict(ctx, new)
+                && same_value(ctx, pdf_dict_get(ctx, old, PDF_NAME(Pages)), pdf_dict_get(ctx, new, PDF_NAME(Pages)))
+                && same_value(ctx, pdf_dict_get(ctx, old, PDF_NAME(OCProperties)), pdf_dict_get(ctx, new, PDF_NAME(OCProperties)));
+        }
+        if (ok) {
+            shown.marks = fz_calloc(ctx, shown.count, 1);
+            // Each object is marked at most twice: as shown, then as a page.
+            shown.pending = fz_calloc(ctx, 2 * (size_t)shown.count, sizeof *shown.pending);
+            mark_shown(ctx, &shown, pdf_dict_get(ctx, old, PDF_NAME(Pages)), SHOWN_PAGE, 0);
+            mark_shown(ctx, &shown, pdf_dict_get(ctx, old, PDF_NAME(OCProperties)), SHOWN, 0);
+            while (shown.pending_count > 0) {
+                int num = shown.pending[--shown.pending_count];
+                pdf_drop_obj(ctx, old);
+                old = NULL;
+                old = object_in_version(ctx, doc, num, version + 1);
+                // A page's other values are drawn; only its /Kids are pages.
+                if (old) mark_shown(ctx, &shown, old, shown.marks[num], 0);
+            }
+        }
+        for (pdf_xref_subsec *sub = xref->subsec; sub && ok; sub = sub->next) {
+            for (int i = 0; i < sub->len && ok; i++) {
+                int num = sub->start + i, type = sub->table[i].type;
+                if (num <= 0 || num >= shown.count || type == 0 || !shown.marks[num]) continue;
+                pdf_drop_obj(ctx, old); old = NULL;
+                pdf_drop_obj(ctx, new); new = NULL;
+                old = object_in_version(ctx, doc, num, version + 1);
+                new = type == 'f' ? NULL : object_in_version(ctx, doc, num, version);
+                if (!old && !new) continue;
+                if (!old || !new) ok = 0;
+                else if (shown.marks[num] == SHOWN_PAGE && pdf_is_dict(ctx, old) && pdf_is_dict(ctx, new)) ok = same_page(ctx, old, new);
+                else ok = same_but_for_added_fonts(ctx, doc, old, new, version);
+            }
+        }
+    } fz_always(ctx) {
+        pdf_drop_obj(ctx, old);
+        pdf_drop_obj(ctx, new);
+        fz_free(ctx, shown.marks);
+        fz_free(ctx, shown.pending);
+    } fz_catch(ctx) {
+        fz_report_error(ctx);
+        ok = 0;
+    }
+    return ok;
+}
+
+/* The save that made a signature of the file's first `signed_end` bytes: the latest whose
+   cross-reference table is in them. Not the one its field is from, as `pdf_find_version_for_obj`
+   says: a later save can write that again. */
+static int version_signed(fz_context *ctx, pdf_document *doc, int64_t signed_end) {
+    int v = pdf_count_unsaved_versions(ctx, doc);
+    int64_t offset = doc->startxref;
+    while (offset >= signed_end && v + 1 < doc->num_xref_sections) {
+        offset = pdf_dict_get_int64(ctx, doc->xref_sections[v].trailer, PDF_NAME(Prev));
+        v++;
+    }
+    return v;
 }
 
 /* Whether every save after the signature was one MuPDF accepted (before the one `broken` saves
@@ -601,6 +821,8 @@ int mupdf_pdf_signature_data(fz_context *ctx, fz_document *doc, int objnum, mupd
         }
         out->later_changes = -2;
         fz_try(ctx) {
+            // A repaired file has lost which save made what.
+            if (pdoc->repair_attempted) fz_throw(ctx, FZ_ERROR_FORMAT, "can't tell the saves of a repaired file apart");
             out->later_changes = pdf_validate_signature(ctx, pdoc, field);
             int level = certification_level(ctx, sig);
             // Signatures can be added unless a certification allows no changes; comments only if
@@ -613,6 +835,18 @@ int mupdf_pdf_signature_data(fz_context *ctx, fz_document *doc, int objnum, mupd
                     out->later_changes_added_signatures = kinds.signatures;
                     out->later_changes_allowed = 1;
                 }
+            }
+            int64_t signed_end = 0;
+            for (int i = 0; i < n; i++)
+                if (ranges[i].offset + (int64_t)ranges[i].length > signed_end) signed_end = ranges[i].offset + (int64_t)ranges[i].length;
+            int unsaved = pdf_count_unsaved_versions(ctx, pdoc), field_from = pdf_find_version_for_obj(ctx, pdoc, field);
+            for (int v = version_signed(ctx, pdoc, signed_end) - 1; v >= unsaved; v--) {
+                later_change_kinds kinds = { 0, 0 };
+                // MuPDF looked only at saves after the one the field is from.
+                if (version_kept_pages(ctx, pdoc, v) && (v < field_from || version_changed_only_comments(ctx, pdoc, v, &kinds))) continue;
+                out->later_changes = v - unsaved + 1;
+                out->later_changes_allowed = out->later_changes_only_comments = out->later_changes_added_signatures = 0;
+                break;
             }
         } fz_catch(ctx) {
             fz_report_error(ctx);

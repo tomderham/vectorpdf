@@ -21,7 +21,7 @@ Once a page has been recognized, you can [select and copy](select-text.md) its t
 
 Recognition can make mistakes, so check anything you copy that has to be exact. Selections start and end cleanly at the edges of words. Within a word, their ends are approximate.
 
-> **Note:** Recognized text is used while the document is open, and isn't saved in the PDF unless you choose to save it (see below). Markups you add are saved. If you redact or rotate a page, its text is recognized again.
+> **Note:** Recognized text is used while the document is open, and isn't saved in the PDF unless you choose to save it (see below). Markups you add are saved. If you redact, crop or rotate a page, its text is recognized again.
 
 ## Save the recognized text in the PDF
 

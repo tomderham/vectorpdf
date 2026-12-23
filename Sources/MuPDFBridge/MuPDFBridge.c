@@ -688,6 +688,12 @@ static fz_point to_pdf_pt(fz_matrix inv, float x, float y) {
     return fz_transform_point(fz_make_point(x, y), inv);
 }
 
+// Starts text at (x, y) in page space, upright as the page is shown: on a turned page, turned.
+static void ap_text_position(fz_context *ctx, fz_buffer *buf, fz_matrix inv, float x, float y) {
+    fz_point t = to_pdf_pt(inv, x, y);
+    fz_append_printf(ctx, buf, "%g %g %g %g %g %g Tm\n", inv.a, inv.b, -inv.c, -inv.d, t.x, t.y);
+}
+
 // Pins /Rect (and the normal appearance's /BBox) to `union_rect` (page space) and returns the
 // annotation's /AP /N stream dictionary, or NULL if the annotation has no appearance.
 static pdf_obj *begin_custom_ap(fz_context *ctx, pdf_annot *annot, fz_rect union_rect, fz_matrix inv, fz_rect *out_pdf_rect) {
@@ -944,8 +950,8 @@ static void ap_label_pill(fz_context *ctx, fz_buffer *buf, fz_matrix inv, const 
     fz_append_printf(ctx, buf, "%g %g %g RG\n1 1 1 rg\n0.8 w\n", r, g, b);
     ap_rect(ctx, buf, inv, px0, py0, px0 + text_w, py0 + text_h);
     fz_append_string(ctx, buf, "B\n");
-    fz_point t = to_pdf_pt(inv, px0 + 5.0f, py0 + text_h - 3.5f);
-    fz_append_printf(ctx, buf, "BT\n%g %g %g rg\n/Helv 9 Tf\n1 0 0 1 %g %g Tm\n", r, g, b, t.x, t.y);
+    fz_append_printf(ctx, buf, "BT\n%g %g %g rg\n/Helv 9 Tf\n", r, g, b);
+    ap_text_position(ctx, buf, inv, px0 + 5.0f, py0 + text_h - 3.5f);
     append_pdf_text_string(ctx, buf, text, strlen(text));
     fz_append_string(ctx, buf, " Tj\nET\n");
 }
@@ -1195,21 +1201,14 @@ int mupdf_pdf_add_free_text_annot(fz_context *ctx, fz_document *doc, int pageno,
         rect.y1 = rect.y0 + h;
         pdf_set_annot_rect(ctx, annot, rect);
 
-        fz_rect pr = rect;
-        pdf_obj *n = begin_custom_ap(ctx, annot, rect, inv, &pr);
+        pdf_obj *n = begin_custom_ap(ctx, annot, rect, inv, NULL);
         if (n) {
             ensure_helv_font(ctx, pdoc, n);
             float leading = fs * 1.25f;
-            float baseline_y;
-            if (lines == 1) {
-                baseline_y = pr.y0 + (h - fs) * 0.5f;
-                if (baseline_y < pr.y0 + 2.0f) baseline_y = pr.y0 + 2.0f;
-            } else {
-                baseline_y = pr.y1 - fs * 0.95f - 2.0f;
-            }
+            float baseline_y = lines == 1 ? rect.y1 - fmaxf((h - fs) * 0.5f, 2.0f) : rect.y0 + fs * 0.95f + 2.0f;
             buf = fz_new_buffer(ctx, 256);
-            fz_append_printf(ctx, buf, "BT\n%g %g %g rg\n/Helv %g Tf\n%g TL\n1 0 0 1 %g %g Tm\n",
-                             r, g, b, fs, leading, pr.x0 + 1.0f, baseline_y);
+            fz_append_printf(ctx, buf, "BT\n%g %g %g rg\n/Helv %g Tf\n%g TL\n", r, g, b, fs, leading);
+            ap_text_position(ctx, buf, inv, rect.x0 + 1.0f, baseline_y);
             append_text_lines(ctx, buf, text);
             fz_append_string(ctx, buf, "ET\n");
             pdf_update_stream(ctx, pdoc, n, buf, 0);
@@ -1311,9 +1310,8 @@ int mupdf_pdf_add_callout_annot(fz_context *ctx, fz_document *doc, int pageno,
 
             // Text inside box, top-aligned (page space is top-down, so the first baseline sits
             // fs*0.9 below the box's top edge)
-            fz_point t = to_pdf_pt(inv, min_bx + 3.0f, min_by + fs * 0.9f + 2.0f);
-            fz_append_printf(ctx, buf, "BT\n%g %g %g rg\n/Helv %g Tf\n%g TL\n1 0 0 1 %g %g Tm\n",
-                             r, g, b, fs, fs * 1.25f, t.x, t.y);
+            fz_append_printf(ctx, buf, "BT\n%g %g %g rg\n/Helv %g Tf\n%g TL\n", r, g, b, fs, fs * 1.25f);
+            ap_text_position(ctx, buf, inv, min_bx + 3.0f, min_by + fs * 0.9f + 2.0f);
             append_text_lines(ctx, buf, text);
             fz_append_string(ctx, buf, "ET\n");
 
@@ -1863,6 +1861,20 @@ static void delete_annot_and_replies(fz_context *ctx, pdf_page *page, pdf_annot 
     } while (found);
 }
 
+// A form field can keep its value apart from the widget that shows it, in a parent the widget's
+// deletion leaves behind, so the value goes first, from the field and all it's inherited from. The
+// field's other widgets lose it too: it's the same text. A button's value only names its state.
+static void clear_field_value(fz_context *ctx, pdf_obj *field) {
+    pdf_obj *type = pdf_dict_get_inheritable(ctx, field, PDF_NAME(FT));
+    if (pdf_name_eq(ctx, type, PDF_NAME(Btn)) || pdf_name_eq(ctx, type, PDF_NAME(Sig))) return;
+    for (int depth = 0; pdf_is_dict(ctx, field) && depth < 32; depth++) {
+        pdf_dict_del(ctx, field, PDF_NAME(V));
+        pdf_dict_del(ctx, field, PDF_NAME(DV));
+        pdf_dict_del(ctx, field, PDF_NAME(RV));
+        field = pdf_dict_get(ctx, field, PDF_NAME(Parent));
+    }
+}
+
 // pdf_redact_page only removes FreeText annotations and links under a redaction. Highlights and
 // notes often repeat the covered text in /Contents, and a form field keeps its value in /V, so
 // any annotation or widget touching a redacted area goes too (popups are removed with their parent).
@@ -1882,6 +1894,7 @@ static void delete_annots_touching_rects(fz_context *ctx, pdf_page *page, const 
         if (deleted) continue;
         for (pdf_annot *widget = pdf_first_widget(ctx, page); widget; widget = pdf_next_widget(ctx, widget)) {
             if (rect_touches_any(pdf_bound_annot(ctx, widget), rects, n_rects)) {
+                clear_field_value(ctx, pdf_annot_obj(ctx, widget));
                 pdf_delete_annot(ctx, page, widget);
                 deleted = 1;
                 break;
@@ -3390,6 +3403,14 @@ int mupdf_pdf_get_measurement_annots(fz_context *ctx, fz_document *doc, int page
     return 0;
 }
 
+// A rectangle on the page as it's shown (y down from the top left of its crop, turned as the page
+// is) in the page's own coordinates, as /Rect has them.
+static fz_rect rect_in_page_coordinates(fz_context *ctx, pdf_page *page, fz_rect shown) {
+    fz_matrix ctm;
+    pdf_page_transform(ctx, page, NULL, &ctm);
+    return fz_transform_rect(shown, fz_invert_matrix(ctm));
+}
+
 int mupdf_pdf_stamp_image_annot(fz_context *ctx, fz_document *doc, int pageno,
                                  float x0, float y0, float x1, float y1,
                                  const unsigned char *image_data, size_t image_len,
@@ -3411,14 +3432,18 @@ int mupdf_pdf_stamp_image_annot(fz_context *ctx, fz_document *doc, int pageno,
         buf = fz_new_buffer_from_copied_data(ctx, image_data, image_len);
         img = fz_new_image_from_buffer(ctx, buf);
         annot = pdf_create_annot(ctx, ppage, PDF_ANNOT_STAMP);
-        fz_rect rect = fz_make_rect(x0, y0, x1, y1);
-        pdf_set_annot_rect(ctx, annot, rect);
+        fz_rect shown = fz_make_rect(x0, y0, x1, y1);
+        pdf_set_annot_rect(ctx, annot, shown);
         pdf_set_annot_stamp_image(ctx, annot, img);
         pdf_update_annot(ctx, annot);
         ensure_annot_appearance_resources(ctx, pdoc, annot);
-        // pdf_set_annot_stamp_image + pdf_update_annot saves /Rect mirrored vertically around the
-        // page height, even though pdf_annot_rect's getter reports it correctly. Write it directly.
-        pdf_dict_put_rect(ctx, pdf_annot_obj(ctx, annot), PDF_NAME(Rect), rect);
+        // On a turned page the picture is turned back, so it's upright as the page is shown.
+        int turned = pdf_dict_get_inheritable_int(ctx, ppage->obj, PDF_NAME(Rotate));
+        pdf_obj *appearance = pdf_dict_getl(ctx, pdf_annot_obj(ctx, annot), PDF_NAME(AP), PDF_NAME(N), NULL);
+        if (turned % 360 && pdf_is_stream(ctx, appearance))
+            pdf_dict_put_matrix(ctx, appearance, PDF_NAME(Matrix), fz_concat(pdf_dict_get_matrix(ctx, appearance, PDF_NAME(Matrix)), fz_rotate((float)turned)));
+        // Making the appearance can change /Rect to the picture's shape: it goes just where asked.
+        pdf_dict_put_rect(ctx, pdf_annot_obj(ctx, annot), PDF_NAME(Rect), rect_in_page_coordinates(ctx, ppage, shown));
     } fz_always(ctx) {
         if (img) fz_drop_image(ctx, img);
         if (buf) fz_drop_buffer(ctx, buf);
@@ -3446,13 +3471,11 @@ int mupdf_pdf_page_has_stamp_near_rect(fz_context *ctx, fz_document *doc, int pa
         if (!pdoc) fz_throw(ctx, FZ_ERROR_GENERIC, "Document is not a PDF");
         ppage = pdf_load_page(ctx, pdoc, pageno);
         if (!ppage) fz_throw(ctx, FZ_ERROR_GENERIC, "Failed to load PDF page for annotation");
-        float target_cx = (x0 + x1) / 2.0f;
-        float target_cy = (y0 + y1) / 2.0f;
+        fz_rect target = rect_in_page_coordinates(ctx, ppage, fz_make_rect(x0, y0, x1, y1));
+        float target_cx = (target.x0 + target.x1) / 2.0f;
+        float target_cy = (target.y0 + target.y1) / 2.0f;
         for (pdf_annot *annot = pdf_first_annot(ctx, ppage); annot; annot = pdf_next_annot(ctx, annot)) {
             if (pdf_annot_type(ctx, annot) != PDF_ANNOT_STAMP) continue;
-            // pdf_annot_rect's getter reports this mirrored vertically for a Stamp annotation
-            // loaded from an existing file (same mismatch as in mupdf_pdf_stamp_image_annot);
-            // read the dictionary entry directly instead.
             fz_rect r = pdf_dict_get_rect(ctx, pdf_annot_obj(ctx, annot), PDF_NAME(Rect));
             float cx = (r.x0 + r.x1) / 2.0f;
             float cy = (r.y0 + r.y1) / 2.0f;
@@ -4161,6 +4184,8 @@ int mupdf_pdf_reorder_page(fz_context *ctx, fz_document *doc, int from_page, int
             page_obj = pdf_lookup_page_obj(ctx, pdoc, from_page);
             if (!page_obj) fz_throw(ctx, FZ_ERROR_GENERIC, "Failed to lookup page object");
             pdf_keep_obj(ctx, page_obj);
+            // Its size and rotation can be its parent's, and it may go to another.
+            pdf_flatten_inheritable_page_items(ctx, page_obj);
             pdf_delete_page(ctx, pdoc, from_page);
             pdf_insert_page(ctx, pdoc, to_page, page_obj);
         }
@@ -4204,6 +4229,7 @@ int mupdf_pdf_reorder_pages(fz_context *ctx, fz_document *doc, const int *page_i
             page_objs[i] = pdf_lookup_page_obj(ctx, pdoc, page_indices[i]);
             if (!page_objs[i]) fz_throw(ctx, FZ_ERROR_GENERIC, "Failed to lookup page object");
             pdf_keep_obj(ctx, page_objs[i]);
+            pdf_flatten_inheritable_page_items(ctx, page_objs[i]);
         }
 
         // Sort indices descending to delete from back to front without index shift
@@ -4308,13 +4334,11 @@ int mupdf_pdf_extract_pages(fz_context *ctx, fz_document *doc, const int *page_i
         int src_count = pdf_count_pages(ctx, src);
         dst = pdf_create_document(ctx);
         if (!dst) fz_throw(ctx, FZ_ERROR_GENERIC, "Failed to create target PDF document");
-        for (int i = 0; i < count; i++) {
-            int p = page_indices[i];
-            if (p < 0 || p >= src_count) {
+        for (int i = 0; i < count; i++)
+            if (page_indices[i] < 0 || page_indices[i] >= src_count)
                 fz_throw(ctx, FZ_ERROR_GENERIC, "Page index out of bounds for extraction");
-            }
-            pdf_graft_page(ctx, dst, -1, src, p);
-        }
+        // With their annotations, form fields and layers.
+        vp_copy_pages(ctx, dst, src, page_indices, count, 0, vp_copy_layers);
         pdf_write_options save_opts = default_save_options();
         pdf_save_document(ctx, dst, out_path, &save_opts);
     } fz_always(ctx) {
@@ -4681,6 +4705,8 @@ int mupdf_pdf_import_pages(fz_context *ctx, fz_document *doc, const char *src_pa
         if (!src_doc) fz_throw(ctx, FZ_ERROR_GENERIC, "Failed to open source document");
         pdf_document *src_pdoc = pdf_document_from_fz_document(ctx, src_doc);
         if (!src_pdoc) fz_throw(ctx, FZ_ERROR_GENERIC, "Source file is not a valid PDF");
+        // Its pages would come out blank.
+        if (fz_needs_password(ctx, src_doc)) fz_throw(ctx, FZ_ERROR_ARGUMENT, "It needs a password. Use File > Combine Files into PDF, which can ask for it.");
         int src_count = pdf_count_pages(ctx, src_pdoc);
         src_pages = fz_malloc(ctx, src_count * sizeof(int));
         for (int i = 0; i < src_count; i++) src_pages[i] = i;

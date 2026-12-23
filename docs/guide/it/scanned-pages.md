@@ -1,5 +1,5 @@
 <!-- keywords: OCR, scansione, scansionato, scansioni, riconoscimento del testo, riconoscere il testo, immagine, selezionare, copiare, evidenziare, scan, scanned, scans, text recognition, recognize text, image, Run OCR, select, copy, highlight, PDF ricercabile, salvare il testo, livello di testo, lingua, searchable PDF, save text, text layer, language, parzialmente scansionata, pagina mista, partly scanned, mixed page, picture of text -->
-<!-- source: 05ef2e14aca0 -->
+<!-- source: 07694c4d8571 -->
 
 # Cercare e selezionare il testo nelle pagine scansionate
 
@@ -22,7 +22,7 @@ Dopo che una pagina è stata riconosciuta, puoi [selezionarne e copiarne](select
 
 Il riconoscimento può commettere errori, quindi controlla tutto ciò che copi e che deve essere esatto. Le selezioni iniziano e finiscono in modo netto ai bordi delle parole. All'interno di una parola, le loro estremità sono approssimative.
 
-> **Nota:** il testo riconosciuto viene usato finché il documento è aperto e non viene salvato nel PDF, a meno che tu non scelga di salvarlo (vedi sotto). Le annotazioni che aggiungi vengono salvate. Se oscuri o ruoti una pagina, il suo testo viene riconosciuto di nuovo.
+> **Nota:** il testo riconosciuto viene usato finché il documento è aperto e non viene salvato nel PDF, a meno che tu non scelga di salvarlo (vedi sotto). Le annotazioni che aggiungi vengono salvate. Se oscuri, ritagli o ruoti una pagina, il suo testo viene riconosciuto di nuovo.
 
 ## Salvare il testo riconosciuto nel PDF {#save-the-recognized-text-in-the-pdf}
 

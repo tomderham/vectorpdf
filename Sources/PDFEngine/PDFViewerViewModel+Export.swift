@@ -184,7 +184,11 @@ extension PDFViewerViewModel {
         if savePanel.runModal() == .OK, let url = savePanel.url {
             let isCSV = url.pathExtension.lowercased() == "csv"
             let content = isCSV ? generateReviewSummaryCSV() : generateReviewSummaryMarkdown()
-            try? content.write(to: url, atomically: true, encoding: .utf8)
+            do {
+                try content.write(to: url, atomically: true, encoding: .utf8)
+            } catch {
+                reportFailure("Couldn’t Export the Summary", error)
+            }
         }
     }
 

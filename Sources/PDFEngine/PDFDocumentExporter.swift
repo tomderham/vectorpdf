@@ -488,14 +488,14 @@ public final class PDFDocumentExporter: Sendable {
         try documentXML.write(to: wordDir.appendingPathComponent("document.xml"), atomically: true, encoding: .utf8)
 
         // 5. Package into .docx using /usr/bin/zip
-        if FileManager.default.fileExists(atPath: destinationURL.path) {
-            try? FileManager.default.removeItem(at: destinationURL)
-        }
+        // Made apart, so a file already there isn't lost if this fails.
+        let package = FileManager.default.temporaryDirectory.appendingPathComponent("VectorPDF-docx-\(UUID().uuidString).docx")
+        defer { try? FileManager.default.removeItem(at: package) }
 
         let zipProc = Process()
         zipProc.executableURL = URL(fileURLWithPath: "/usr/bin/zip")
         zipProc.currentDirectoryURL = tempDir
-        zipProc.arguments = ["-q", "-r", destinationURL.path, "[Content_Types].xml", "_rels", "word"]
+        zipProc.arguments = ["-q", "-r", package.path, "[Content_Types].xml", "_rels", "word"]
         try zipProc.run()
         zipProc.waitUntilExit()
 
@@ -503,14 +503,16 @@ public final class PDFDocumentExporter: Sendable {
             // Fallback to ditto if zip returned an error
             let dittoProc = Process()
             dittoProc.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
-            dittoProc.arguments = ["-c", "-k", "--sequesterRsrc", tempDir.path, destinationURL.path]
+            dittoProc.arguments = ["-c", "-k", "--sequesterRsrc", tempDir.path, package.path]
             try dittoProc.run()
             dittoProc.waitUntilExit()
             if dittoProc.terminationStatus != 0 {
                 throw PDFError.operationFailed("Packaging .docx failed")
             }
+            try Data(contentsOf: package).write(to: destinationURL, options: .atomic)
             return
         }
+        try Data(contentsOf: package).write(to: destinationURL, options: .atomic)
     }
 
     // MARK: - Drawing & Table Helpers

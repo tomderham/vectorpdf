@@ -1,5 +1,5 @@
 <!-- keywords: 徽标, 图片水印, 多个文件, 中文, 印地语, 阿拉伯语, 页眉, 页脚, 页码, 页面编号, Bates, Bates 编号, 水印, 草稿, 机密, 法律, header, headers, footer, footers, page numbers, page numbering, Bates numbers, Bates numbering, watermark, watermarks, DRAFT, CONFIDENTIAL, stamp text, legal, discovery, PDF, Chinese, Japanese, Korean, Hindi, Arabic, any language, logo, picture watermark, image watermark -->
-<!-- source: 05436b7b8113 -->
+<!-- source: 1007eeb1e1ae -->
 
 # 页眉、页脚、Bates 编号和水印
 
@@ -47,7 +47,7 @@ VectorPDF 会在文稿中保留你的选择，因此你之后可以更改或移�
 
 ## 为多个文件添加标记
 
-若要为一组文稿（例如诉讼证据）编号，并让 Bates 编号从一个文件延续到下一个文件，请设置好标记，然后点按 **Apply to Other Files**。选取 PDF，再选取用于存放已标记副本的文件夹；文件本身不会被更改。文件按名称顺序标记，因此请按编号顺序为它们命名。完成后，VectorPDF 会告诉你使用了哪些 Bates 编号，并列出无法标记的文件，例如需要密码的文件。
+若要为一组文稿（例如诉讼证据）编号，并让 Bates 编号从一个文件延续到下一个文件，请设置好标记，然后点按 **Apply to Other Files**。选取 PDF，再选取用于存放已标记副本的文件夹；文件本身不会被更改。文件按名称顺序标记，因此请按编号顺序为它们命名。完成后，VectorPDF 会告诉你使用了哪些 Bates 编号，并列出无法标记的文件，例如需要密码的文件。如果文件夹中已有同名文件，带标记的副本会加上编号，不会替换任何文件。
 
 ## 须知
 

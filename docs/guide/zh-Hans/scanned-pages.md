@@ -1,5 +1,5 @@
 <!-- keywords: 扫描, 扫描件, 文字识别, 识别文本, 图像, OCR, 选择, 拷贝, 高亮, scan, scanned, scans, text recognition, recognize text, image, Run OCR, select, copy, highlight, 可搜索的 PDF, 存储文本, 文本图层, 语言, searchable PDF, save text, text layer, language, 部分扫描, 混合页面, partly scanned, mixed page, picture of text -->
-<!-- source: 05ef2e14aca0 -->
+<!-- source: 07694c4d8571 -->
 
 # 搜索和选择扫描页面上的文本
 
@@ -22,7 +22,7 @@
 
 识别可能会出错，因此对于必须准确的内容，请在拷贝后加以检查。所选内容会在单词边缘干净地开始和结束。在单词内部，其端点位置是近似的。
 
-> **注：** 识别出的文本仅在文稿打开期间使用，除非你选择存储（见下文），否则不会存储到 PDF 中。你添加的标记会被存储。如果你对页面进行涂黑处理或旋转页面，其文本会被重新识别。
+> **注：** 识别出的文本仅在文稿打开期间使用，除非你选择存储（见下文），否则不会存储到 PDF 中。你添加的标记会被存储。如果你对页面进行涂黑处理、裁剪或旋转页面，其文本会被重新识别。
 
 ## 将识别出的文本存储到 PDF 中 {#save-the-recognized-text-in-the-pdf}
 

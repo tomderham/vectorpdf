@@ -82,7 +82,7 @@ extension PDFViewerViewModel {
             NotificationCenter.default.post(name: .formWidgetDidChange, object: nil)
             refreshFormFieldValues()
         } catch {
-            print("Failed to set form widget value: \(error)")
+            reportFailure("Couldn’t Fill In the Form Field", error)
         }
     }
     
@@ -103,7 +103,7 @@ extension PDFViewerViewModel {
             NotificationCenter.default.post(name: .formWidgetDidChange, object: nil)
             refreshFormFieldValues()
         } catch {
-            print("Failed to reset form: \(error)")
+            reportFailure("Couldn’t Reset the Form", error)
         }
     }
     
@@ -112,16 +112,12 @@ extension PDFViewerViewModel {
     /// refresh is needed here beyond updating the in-memory document for the next save.
     public func insertSignatureStamp(pageIndex: Int, rect: CGRect, imageData: Data) {
         guard let doc = document else { return }
-        // `rect` (PDFFormWidget.rect) is top-down; stampImage needs bottom-up. Flip using
-        // pageBounds' actual top edge (maxY), not height, since MediaBox may not start at y=0.
-        let pageTopY = doc.pageBounds[pageIndex].maxY
-        let nativeRect = CGRect(x: rect.minX, y: pageTopY - rect.maxY, width: rect.width, height: rect.height)
         do {
-            try doc.stampImage(pageIndex: pageIndex, rect: nativeRect, imageData: imageData)
+            try doc.stampImage(pageIndex: pageIndex, rect: rect, imageData: imageData)
             isDocumentEdited = true
             currentWindow?.isDocumentEdited = true
         } catch {
-            print("Failed to insert signature stamp: \(error)")
+            reportFailure("Couldn’t Add the Signature", error)
         }
     }
 }

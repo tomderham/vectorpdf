@@ -145,6 +145,30 @@ int mupdf_render_uncropped_page(fz_context *ctx, fz_document *doc, int pageno, f
     return 0;
 }
 
+int mupdf_pdf_has_cropped_pages(fz_context *ctx, fz_document *doc) {
+    if (!ctx || !doc) return 0;
+    int found = 0;
+    fz_var(found);
+    fz_try(ctx) {
+        pdf_document *pdoc = require_pdf(ctx, doc);
+        int count = pdf_count_pages(ctx, pdoc);
+        for (int i = 0; i < count && !found; i++) {
+            pdf_obj *page = pdf_lookup_page_obj(ctx, pdoc, i);
+            pdf_obj *crop = pdf_dict_get_inheritable(ctx, page, PDF_NAME(CropBox));
+            if (!crop) continue;
+            fz_rect media = pdf_to_rect(ctx, pdf_dict_get_inheritable(ctx, page, PDF_NAME(MediaBox)));
+            fz_rect box = fz_intersect_rect(pdf_to_rect(ctx, crop), media);
+            // An empty box is ignored, as when the page is drawn.
+            found = !fz_is_empty_rect(box) && (box.x0 - media.x0 > 1 || box.y0 - media.y0 > 1 || media.x1 - box.x1 > 1 || media.y1 - box.y1 > 1);
+        }
+    } fz_catch(ctx) {
+        fz_report_error(ctx);
+        // It can't tell: better to warn than not.
+        found = 1;
+    }
+    return found;
+}
+
 int mupdf_pdf_crop_page(fz_context *ctx, fz_document *doc, int pageno, const fz_rect *crop, const char **out_error) {
     if (!ctx || !doc) return -1;
     pdf_page *page = NULL;
@@ -158,7 +182,9 @@ int mupdf_pdf_crop_page(fz_context *ctx, fz_document *doc, int pageno, const fz_
         fz_rect box = media;
         if (crop) {
             box = fz_intersect_rect(fz_transform_rect(*crop, fz_invert_matrix(ctm)), media);
-            if (fz_is_empty_rect(box) || box.x1 - box.x0 < 3 || box.y1 - box.y0 < 3)
+            // In points as shown: a page with a large UserUnit can be a few of its units across.
+            fz_rect left = fz_transform_rect(box, ctm);
+            if (fz_is_empty_rect(box) || left.x1 - left.x0 < 3 || left.y1 - left.y0 < 3)
                 fz_throw(ctx, FZ_ERROR_ARGUMENT, "The crop leaves nothing of page %d", pageno + 1);
         }
         pdf_dict_del(ctx, page->obj, PDF_NAME(CropBox));
@@ -222,7 +248,7 @@ int mupdf_pdf_append_image_page(fz_context *ctx, fz_document *doc, const unsigne
 
 /* Lists the source's layers in the target, hidden where the source hides them: a layer that
    isn't listed is always shown, so what the source hides would appear. */
-static void copy_layers(fz_context *ctx, pdf_document *dst, pdf_document *src, pdf_graft_map *map) {
+void vp_copy_layers(fz_context *ctx, pdf_document *dst, pdf_document *src, pdf_graft_map *map) {
     pdf_obj *from = pdf_dict_getp(ctx, pdf_trailer(ctx, src), "Root/OCProperties");
     pdf_obj *from_layers = pdf_dict_get(ctx, from, PDF_NAME(OCGs));
     int count = pdf_array_len(ctx, from_layers);
@@ -268,7 +294,7 @@ int mupdf_pdf_append_document(fz_context *ctx, fz_document *doc, fz_document *so
         int count = pdf_count_pages(ctx, src);
         pages = fz_malloc_array(ctx, count > 0 ? count : 1, int);
         for (int i = 0; i < count; i++) pages[i] = i;
-        vp_copy_pages(ctx, dst, src, pages, count, pdf_count_pages(ctx, dst), copy_layers);
+        vp_copy_pages(ctx, dst, src, pages, count, pdf_count_pages(ctx, dst), vp_copy_layers);
         if (out_count) *out_count = count;
     } fz_always(ctx) {
         fz_free(ctx, pages);

@@ -46,7 +46,7 @@ A watermark is text or a picture. For text, type it; press Return for a second l
 
 ## Mark several files
 
-To number a set of documents for discovery, with Bates numbers running on from one file to the next, set up the marks, then click **Apply to Other Files**. Choose the PDFs, then a folder for the marked copies; the files themselves aren't changed. They're marked in order of their names, so name them in the order they should be numbered. When it's done, VectorPDF says which Bates numbers were used, and lists any file it couldn't mark, such as one that needs a password.
+To number a set of documents for discovery, with Bates numbers running on from one file to the next, set up the marks, then click **Apply to Other Files**. Choose the PDFs, then a folder for the marked copies; the files themselves aren't changed. They're marked in order of their names, so name them in the order they should be numbered. When it's done, VectorPDF says which Bates numbers were used, and lists any file it couldn't mark, such as one that needs a password. If the folder already has a file with the same name, the marked copy gets a number, and nothing is replaced.
 
 ## Good to know
 

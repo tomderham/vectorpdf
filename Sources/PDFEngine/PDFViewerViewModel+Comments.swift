@@ -148,7 +148,7 @@ extension PDFViewerViewModel {
             try doc.addAnnotationReply(pageIndex: thread.root.pageIndex, parentObjectNumber: thread.root.objectNumber, text: text, author: Self.annotationAuthor)
             markAnnotationsEdited(onPage: thread.root.pageIndex)
         } catch {
-            print("Failed to add reply on page \(thread.root.pageIndex): \(error)")
+            reportFailure("Couldn’t Add the Reply", error)
         }
     }
 
@@ -165,7 +165,7 @@ extension PDFViewerViewModel {
             )
             markAnnotationsEdited(onPage: thread.root.pageIndex)
         } catch {
-            print("Failed to set status on page \(thread.root.pageIndex): \(error)")
+            reportFailure("Couldn’t Set the Status", error)
         }
     }
 
@@ -179,7 +179,7 @@ extension PDFViewerViewModel {
             }
             markAnnotationsEdited(onPage: page)
         } catch {
-            print("Failed to change comment on page \(page): \(error)")
+            reportFailure("Couldn’t Change the Comment", error)
         }
     }
 

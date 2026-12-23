@@ -37,8 +37,9 @@ extension PDFViewerViewModel {
                 printURL = tempFile
                 temporaryFileURL = tempFile
             } catch {
-                print("Failed to save temporary copy for printing: \(error)")
-                printURL = URL(fileURLWithPath: doc.filePath)
+                // Not the file as last saved, without a word that it lacks the changes.
+                reportFailure("Couldn’t Print the Document", error)
+                return
             }
         } else {
             printURL = URL(fileURLWithPath: doc.filePath)

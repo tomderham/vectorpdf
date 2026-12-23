@@ -81,7 +81,7 @@ public final class PDFDocumentCore: @unchecked Sendable {
 
     /// Whether pageBounds[i] reflects exact inspected dimensions rather than a placeholder.
     private var hasExactBounds: [Bool]
-    private static let pageSpacing: CGFloat = 16.0
+    static let pageSpacing: CGFloat = 16.0
 
     private let lock = NSLock()
     /// See `unsavedCropShifts`; under `lock`.
@@ -231,6 +231,36 @@ public final class PDFDocumentCore: @unchecked Sendable {
         }
         self.outlineSections = OutlineSections(outline: outline)
         self.pageLabels = readPageLabels(pageCount: totalPages)
+    }
+
+    /// As `rebuildPageLayoutAndOutline`, when only the shape of `pages` changed: the others keep
+    /// the sizes known for them. A long document's are only learned as its pages are drawn, and
+    /// pages already drawn aren't measured again. Call with `lock` held.
+    private func updateLayout(ofPages pages: some Sequence<Int>) {
+        let bounds = pageBounds, exact = hasExactBounds
+        rebuildPageLayoutAndOutline()
+        guard bounds.count == pageCount, exact.count == pageCount, pageCount > 60 else { return }
+        pageBounds = bounds
+        hasExactBounds = exact
+        for index in Set(pages) where pageBounds.indices.contains(index) {
+            autoreleasepool {
+                var loaded: FZPage?
+                guard mupdf_page_load(ctx, doc, Int32(index), &loaded, nil) == 0, let page = loaded else { return }
+                defer { mupdf_page_drop(ctx, page) }
+                var rect = fz_rect()
+                mupdf_page_bounds(ctx, page, &rect, nil)
+                pageBounds[index] = CGRect(x: CGFloat(rect.x0), y: CGFloat(rect.y0),
+                                           width: max(CGFloat(rect.x1 - rect.x0), Self.smallestPageSide),
+                                           height: max(CGFloat(rect.y1 - rect.y0), Self.smallestPageSide))
+                hasExactBounds[index] = true
+            }
+        }
+        var y: CGFloat = 0
+        for index in pageBounds.indices {
+            pageYOffsets[index] = y
+            y += pageBounds[index].height + Self.pageSpacing
+        }
+        totalHeight = y
     }
 
     private func readPageLabels(pageCount: Int) -> [String]? {
@@ -1731,7 +1761,7 @@ public final class PDFDocumentCore: @unchecked Sendable {
         return try deleteAnnotation(pageIndex: pageIndex, at: pagePoint)
     }
     
-    /// Stamps `imageData` (PNG or JPEG bytes) into `rect` (native bottom-up PDF coordinates) on a
+    /// Stamps `imageData` (PNG or JPEG bytes) into `rect` (page space, y down) on a
     /// page as a visual signature stamp — not a filled-in AcroForm field value, not a cryptographic
     /// signature.
     public func stampImage(pageIndex: Int, rect: CGRect, imageData: Data) throws {
@@ -1756,9 +1786,6 @@ public final class PDFDocumentCore: @unchecked Sendable {
     /// Whether a signature stamp annotation exists at widgetRect on pageIndex.
     public func hasSignatureStamp(pageIndex: Int, widgetRect: CGRect) -> Bool {
         guard isPDF, pageIndex >= 0, pageIndex < pageBounds.count else { return false }
-        let pageTopY = pageBounds[pageIndex].maxY
-        let nativeRect = CGRect(x: widgetRect.minX, y: pageTopY - widgetRect.maxY, width: widgetRect.width, height: widgetRect.height)
-
         lock.lock()
         defer { lock.unlock() }
 
@@ -1766,7 +1793,7 @@ public final class PDFDocumentCore: @unchecked Sendable {
         var errorMsg: UnsafePointer<CChar>?
         let ret = mupdf_pdf_page_has_stamp_near_rect(
             ctx, doc, Int32(pageIndex),
-            Float(nativeRect.minX), Float(nativeRect.minY), Float(nativeRect.maxX), Float(nativeRect.maxY),
+            Float(widgetRect.minX), Float(widgetRect.minY), Float(widgetRect.maxX), Float(widgetRect.maxY),
             &found, &errorMsg
         )
         return ret == 0 && found != 0
@@ -1779,10 +1806,32 @@ public final class PDFDocumentCore: @unchecked Sendable {
         self.filePath = newPath
     }
 
+    private static func volume(of url: URL) -> NSObject? {
+        (try? url.resourceValues(forKeys: [.volumeIdentifierKey]))?.volumeIdentifier as? NSObject
+    }
+
+    /// Puts the finished file at `source` in `destination`'s place in one step, which needs both
+    /// on one volume: for a file on a USB stick or a server, it's copied there first.
+    private static func replaceFile(at destination: URL, with source: URL) throws {
+        let files = FileManager.default
+        if let there = volume(of: destination.deletingLastPathComponent()), there == volume(of: source) {
+            _ = try files.replaceItemAt(destination, withItemAt: source)
+            return
+        }
+        let folder = try files.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: destination, create: true)
+        defer { try? files.removeItem(at: folder) }
+        let copy = folder.appendingPathComponent(destination.lastPathComponent)
+        try files.copyItem(at: source, to: copy)
+        _ = try files.replaceItemAt(destination, withItemAt: copy)
+    }
+
     /// Safely writes document data to a target URL, using a temporary file in `temporaryDirectory`
     /// and coordinating with `NSFileCoordinator` to prevent sync daemon race conditions in iCloud Drive
     /// or other cloud providers.
-    private func performCoordinatedSave(to destinationURL: URL, isSameFile: Bool, writeAction: (String) throws -> Void) throws {
+    private func performCoordinatedSave(to requestedURL: URL, isSameFile: Bool, writeAction: (String) throws -> Void) throws {
+        // Through an alias the file it leads to is written, and the alias stays.
+        let isLink = (try? FileManager.default.destinationOfSymbolicLink(atPath: requestedURL.path)) != nil
+        let destinationURL = isLink ? requestedURL.resolvingSymlinksInPath() : requestedURL
         let tempURL = FileManager.default.temporaryDirectory.appendingPathComponent("VectorPDF-save-\(UUID().uuidString)-\(destinationURL.lastPathComponent)")
         defer { try? FileManager.default.removeItem(at: tempURL) }
 
@@ -1798,7 +1847,7 @@ public final class PDFDocumentCore: @unchecked Sendable {
         coordinator.coordinate(writingItemAt: destinationURL, options: writingOptions, error: &coordError) { writingURL in
             do {
                 if targetExists || isSameFile {
-                    _ = try FileManager.default.replaceItemAt(writingURL, withItemAt: tempURL)
+                    try Self.replaceFile(at: writingURL, with: tempURL)
                 } else {
                     try FileManager.default.moveItem(at: tempURL, to: writingURL)
                 }
@@ -1841,17 +1890,26 @@ public final class PDFDocumentCore: @unchecked Sendable {
         }
     }
 
-    /// Saves the modified PDF encrypted with a password using AES-256 encryption.
+    /// Saves the modified PDF encrypted with a password using AES-256 encryption. This document stays
+    /// as it was: encrypting it itself would put the password on the original at its next save.
     public func saveEncrypted(to path: String, password: String) throws {
         lock.lock()
         defer { lock.unlock() }
         
         let destinationURL = URL(fileURLWithPath: path)
         let isSameFile = (path == self.filePath)
-        
+
+        let copyURL = FileManager.default.temporaryDirectory.appendingPathComponent("VectorPDF-encrypt-\(UUID().uuidString).pdf")
+        defer { try? FileManager.default.removeItem(at: copyURL) }
+        var copyError: UnsafePointer<CChar>?
+        guard mupdf_pdf_save(ctx, doc, copyURL.path, &copyError) == 0 else {
+            throw PDFError.saveFailed(copyError.map { String(cString: $0) } ?? "Failed to save encrypted PDF")
+        }
+        let copy = try PDFDocumentCore(filePath: copyURL.path, password: openedPassword)
+
         try performCoordinatedSave(to: destinationURL, isSameFile: isSameFile) { targetTempPath in
             var errorMsg: UnsafePointer<CChar>?
-            let ret = mupdf_pdf_save_encrypted(ctx, doc, targetTempPath, password, &errorMsg)
+            let ret = mupdf_pdf_save_encrypted(copy.ctx, copy.doc, targetTempPath, password, &errorMsg)
             if ret != 0 {
                 let msg = errorMsg != nil ? String(cString: errorMsg!) : "Failed to save encrypted PDF"
                 throw PDFError.saveFailed(msg)
@@ -2081,7 +2139,7 @@ public final class PDFDocumentCore: @unchecked Sendable {
             let msg = errorMsg != nil ? String(cString: errorMsg!) : "Failed to rotate page"
             throw PDFError.operationFailed(msg)
         }
-        rebuildPageLayoutAndOutline()
+        updateLayout(ofPages: [pageIndex])
     }
 
     /// Runs a page edit with the document's labels taken out, then puts them back according to
@@ -2194,28 +2252,46 @@ public final class PDFDocumentCore: @unchecked Sendable {
                 throw PDFError.operationFailed(msg)
             }
         }
-        rebuildPageLayoutAndOutline()
+        updateLayout(ofPages: pageIndices)
     }
 
     /// Crops pages to `margins` of the whole of each, or shows all of them again when it's empty.
     /// What's cut off is hidden, not removed. Returns how far what's on each page moved, in page
-    /// space, whose origin is the crop's top left. Changes nothing if a page is too small for
-    /// the margins.
+    /// space, whose origin is the crop's top left. Changes nothing if any page can't be cropped.
     @discardableResult
     public func cropPages(_ pageIndices: [Int], to margins: PageMargins) throws -> [Int: CGVector] {
         var wholes: [Int: CGRect] = [:]
+        var before: [Int: PageMargins] = [:]
         for pageIndex in pageIndices {
             guard let whole = uncroppedBounds(pageIndex: pageIndex) else { throw PDFError.operationFailed("There's no page \(pageIndex + 1)") }
             guard margins.isEmpty || margins.fits(whole) else {
                 throw PDFError.operationFailed("The margins leave nothing of page \(displayLabel(forPage: pageIndex)).")
             }
             wholes[pageIndex] = whole
+            before[pageIndex] = cropMargins(pageIndex: pageIndex)
         }
+        do {
+            return try setCrops(wholes.mapValues { ($0, margins) })
+        } catch {
+            restoreCrops(before)
+            throw error
+        }
+    }
+
+    /// Puts pages' crops back to what `cropMargins` gave for them, after a change that failed.
+    func restoreCrops(_ crops: [Int: PageMargins]) {
+        _ = try? setCrops(Dictionary(uniqueKeysWithValues: crops.compactMap { page, margins in
+            uncroppedBounds(pageIndex: page).map { (page, ($0, margins)) }
+        }))
+    }
+
+    /// Crops each page to margins of its `uncroppedBounds`, stopping at one that can't be.
+    private func setCrops(_ crops: [Int: (whole: CGRect, margins: PageMargins)]) throws -> [Int: CGVector] {
         lock.lock()
         defer { lock.unlock() }
-        defer { rebuildPageLayoutAndOutline() }
+        defer { updateLayout(ofPages: crops.keys) }
         var moved: [Int: CGVector] = [:]
-        for (pageIndex, whole) in wholes.sorted(by: { $0.key < $1.key }) {
+        for (pageIndex, (whole, margins)) in crops.sorted(by: { $0.key < $1.key }) {
             let crop = margins.isEmpty ? whole : margins.rect(in: whole)
             var rect = fz_rect(x0: Float(crop.minX), y0: Float(crop.minY), x1: Float(crop.maxX), y1: Float(crop.maxY))
             var errorMsg: UnsafePointer<CChar>?
@@ -2238,12 +2314,14 @@ public final class PDFDocumentCore: @unchecked Sendable {
         defer { lock.unlock() }
         var errorMsg: UnsafePointer<CChar>?
         let int32Indices = pageIndices.map { Int32($0) }
-        let ret = int32Indices.withUnsafeBufferPointer { buf in
-            mupdf_pdf_extract_pages(ctx, doc, buf.baseAddress, Int32(buf.count), destinationURL.path, &errorMsg)
-        }
-        if ret != 0 {
-            let msg = errorMsg != nil ? String(cString: errorMsg!) : "Failed to extract pages"
-            throw PDFError.operationFailed(msg)
+        try performCoordinatedSave(to: destinationURL, isSameFile: false) { path in
+            let ret = int32Indices.withUnsafeBufferPointer { buf in
+                mupdf_pdf_extract_pages(ctx, doc, buf.baseAddress, Int32(buf.count), path, &errorMsg)
+            }
+            if ret != 0 {
+                let msg = errorMsg != nil ? String(cString: errorMsg!) : "Failed to extract pages"
+                throw PDFError.operationFailed(msg)
+            }
         }
     }
 
