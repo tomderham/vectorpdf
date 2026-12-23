@@ -1,5 +1,5 @@
 <!-- keywords: 涂黑, 修订, 遮盖, 移除, 敏感, 脱敏, 社会安全号码, 信用卡, 电子邮件, 电话, 日期, 查找并涂黑, 元数据, 书签, 附件, redact, redaction, redactions, remove, black out, sensitive, SSN, credit card, email, phone, date, find and redact, metadata, bookmarks, attachments, PDF -->
-<!-- source: 50b42dbacd9a -->
+<!-- source: 8691ebfa50dc -->
 
 # 涂黑敏感内容
 
@@ -9,7 +9,7 @@
 
 - **从整个文稿中移除：** 标题和作者等元数据、附件、页面缩略图、用于辅助功能的替代文本，以及 XFA 表单数据。若要保留这些内容，请涂黑副本。
 - **书签会保留，** 其标题中每个被涂黑的单词都会替换为 [Redacted]。图像和扫描件中的文本无法匹配，因此涂黑这些内容后请自行检查书签。
-- **不会移除：** 从页面上[裁掉](crop-pages.md)的任何内容、命名目标、页面标签、图层名称和 JavaScript。这些内容中可能仍含有该文本。
+- **不会移除：** 从页面上[裁掉](crop-pages.md)的任何内容（已涂黑的匹配项除外）、命名目标、页面标签、图层名称和 JavaScript。这些内容中可能仍含有该文本。
 
 > **警告：** 涂黑操作一经应用就会立即生效，并且没有 Undo。在你存储之前，原始文件不会更改，因此若要重新开始，请关闭文稿且不存储。请保留原始文件的副本，并使用 Save As 以新名称存储涂黑后的版本。涂黑之前所做的更改也无法再撤销。
 
@@ -37,7 +37,7 @@
 
 > **警告：** 自动检测可能会遗漏内容，特别是不常见的格式或图像中的文本。共享文稿前请检查。扫描页面上的文本需要使用 Redact Region 来涂黑。
 
-> **重要：** 如果页面经过裁剪，Find & Redact 看不到被裁掉的部分，这些内容仍会保留在文件中。若要包含这些内容，请先显示完整页面：选取 Edit > Crop Pages，点按 **Whole Page**，选择 All pages，然后点按 Show Whole Pages。
+> **重要：** Find & Redact 也会查找从页面上裁掉的文本，并在列表中标为“Off page”。它无法找到图像隐藏部分中的文本，而 **Redact Region** 只能处理显示出来的部分。若要检查被裁掉的内容，请显示完整页面：选取 Edit > Crop Pages，点按 **Whole Page**，选择 All pages，然后点按 Show Whole Pages。
 
 如果你裁剪、旋转、移动、添加或删除页面，匹配项列表会被清空。请再次点按 Find。
 

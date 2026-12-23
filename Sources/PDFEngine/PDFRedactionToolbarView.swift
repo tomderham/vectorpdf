@@ -259,7 +259,7 @@ public struct PDFRedactionToolbarView: View {
             .background(Color(nsColor: .topWindowBarColor))
 
             // MARK: - Found Matches Drawer
-            if isFindAndRedact && (!viewModel.redactionMatches.isEmpty || viewModel.isRedactionSearching || viewModel.redactionMissesCroppedText) {
+            if isFindAndRedact && (!viewModel.redactionMatches.isEmpty || viewModel.isRedactionSearching || viewModel.redactionMissesCroppedPictures) {
                 Divider()
 
                 VStack(spacing: 8) {
@@ -311,6 +311,13 @@ public struct PDFRedactionToolbarView: View {
                                             .padding(.vertical, 2)
                                             .background(isItemActive ? Color.accentColor.opacity(0.25) : Color.secondary.opacity(0.15))
                                             .cornerRadius(4)
+
+                                        if item.result.isOffPage {
+                                            Text("Off page")
+                                                .font(.caption2)
+                                                .foregroundColor(.secondary)
+                                                .help("Not shown on the page, because it’s cropped off or outside it, but still in the file")
+                                        }
 
                                         Text(item.result.snippet)
                                             .font(.caption)
@@ -395,8 +402,8 @@ public struct PDFRedactionToolbarView: View {
                         }
                         .padding(.vertical, 4)
                     }
-                    if viewModel.redactionMissesCroppedText {
-                        Label("Some pages are cropped. What’s cropped off isn’t searched or redacted, and stays in the file. To include it, show the whole pages with Edit > Crop Pages, then find again.",
+                    if viewModel.redactionMissesCroppedPictures {
+                        Label("Some pages have pictures that are cropped, or cropped off. Text in the hidden parts can’t be found, and stays in the file. To check them, show the whole pages with Edit > Crop Pages.",
                               systemImage: "exclamationmark.triangle")
                             .font(.caption)
                             .fixedSize(horizontal: false, vertical: true)

@@ -1,5 +1,5 @@
 <!-- keywords: rogner, recadrer, rogner les pages, marges, marges blanches, couper, taille de page, numérisation, crop, crop pages, trim, margins, cut, white space, blank margins, CropBox, page size, fit to content, uncrop, scan -->
-<!-- source: 73101ee45571 -->
+<!-- source: 8dbfa8cf3ea9 -->
 
 # Rogner des pages
 
@@ -30,6 +30,6 @@ Choisissez Edit > Crop Pages, cliquez sur **Whole Page**, choisissez les pages, 
 ## Autres conséquences
 
 - Edit > Undo n’annule pas le rognage, ni les modifications effectuées avant. Pour annuler un rognage, rétablissez la page entière comme indiqué ci-dessus.
-- La recherche et la sélection de texte ignorent le texte rogné.
+- La recherche et la sélection de texte ignorent le texte rogné. Find & Redact le trouve en revanche, pour que vous puissiez [le supprimer](redact.md).
 - Vos [ancres](anchors.md) et vos repères restent sur ce qu’ils marquent.
 - Rogner un document signé numériquement compte comme une modification. Consultez [Vérifier des signatures numériques](digital-signatures.md).

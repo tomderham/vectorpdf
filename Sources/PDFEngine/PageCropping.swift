@@ -219,10 +219,16 @@ extension PDFDocumentCore {
         return PageMargins(leaving: croppedBounds(pageIndex: pageIndex) ?? whole, of: whole)
     }
 
-    /// Whether part of any page is cropped off, here or in another app: it isn't shown, searched
-    /// or redacted, but it's in the file.
-    public var hasCroppedPages: Bool {
-        isPDF && withLockedDocument { ctx, doc in mupdf_pdf_has_cropped_pages(ctx, doc) != 0 }
+    /// The text of the whole of a page, with what's cropped off it, in the page space of the page
+    /// as it's cropped now.
+    func loadUncroppedStructuredPage(for pageIndex: Int) -> StructuredPage? {
+        guard isPDF, let whole = uncroppedBounds(pageIndex: pageIndex) else { return nil }
+        return withLockedDocument { ctx, doc in
+            var stext: FZStextPage?
+            guard mupdf_stext_page_load_uncropped(ctx, doc, Int32(pageIndex), &stext, nil) == 0, let stext else { return nil }
+            defer { mupdf_stext_page_drop(ctx, stext) }
+            return StructuredPage.load(fromStext: stext, pageIndex: pageIndex, pageBounds: whole)
+        }
     }
 
     private func withUncroppedPicture<T>(pageIndex: Int, scale: CGFloat, _ body: (_ pixels: UnsafePointer<UInt8>, _ width: Int, _ height: Int, _ stride: Int, _ components: Int) -> T) -> T? {

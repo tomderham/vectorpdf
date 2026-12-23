@@ -1,5 +1,5 @@
 <!-- keywords: 자르기, 페이지 자르기, 여백, 여백 제거, 빈 여백, 페이지 크기, 스캔, crop, crop pages, trim, margins, cut, white space, blank margins, CropBox, page size, fit to content, uncrop, scan -->
-<!-- source: 73101ee45571 -->
+<!-- source: 8dbfa8cf3ea9 -->
 
 # 페이지 자르기
 
@@ -30,6 +30,6 @@ Edit > Crop Pages를 선택하고 **Whole Page**를 클릭한 다음, 페이지�
 ## 그 밖에 달라지는 점
 
 - Edit > Undo로는 자르기나 그 전에 변경한 내용을 되돌릴 수 없습니다. 자르기를 되돌리려면 위의 설명대로 전체 페이지를 다시 표시하십시오.
-- 검색과 텍스트 선택에서 잘려 나간 텍스트는 제외됩니다.
+- 검색과 텍스트 선택에서 잘려 나간 텍스트는 제외됩니다. 반면 Find & Redact는 이 텍스트를 찾으므로 [제거](redact.md)할 수 있습니다.
 - [앵커](anchors.md)와 안내선은 표시하던 위치에 그대로 있습니다.
 - 디지털 서명된 문서를 자르면 문서를 변경한 것으로 간주됩니다. [디지털 서명 확인하기](digital-signatures.md)를 참조하십시오.

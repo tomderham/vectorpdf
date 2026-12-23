@@ -1,5 +1,5 @@
 <!-- keywords: ritagliare, ritaglio, ritagliare pagine, margini, margini vuoti, tagliare, dimensioni pagina, scansione, crop, crop pages, trim, margins, cut, white space, blank margins, CropBox, page size, fit to content, uncrop, scan -->
-<!-- source: 73101ee45571 -->
+<!-- source: 8dbfa8cf3ea9 -->
 
 # Ritagliare le pagine
 
@@ -30,6 +30,6 @@ Scegli Edit > Crop Pages, fai clic su **Whole Page**, scegli le pagine, quindi f
 ## Che cos'altro cambia
 
 - Edit > Undo non annulla il ritaglio, né le modifiche fatte prima. Per annullare un ritaglio, ripristina la pagina intera come indicato sopra.
-- La ricerca e la selezione del testo tralasciano il testo ritagliato.
+- La ricerca e la selezione del testo tralasciano il testo ritagliato. Find & Redact invece lo trova, così puoi [rimuoverlo](redact.md).
 - I tuoi [ancoraggi](anchors.md) e le guide restano su ciò che contrassegnano.
 - Ritagliare un documento firmato digitalmente conta come una modifica. Consulta [Verificare le firme digitali](digital-signatures.md).

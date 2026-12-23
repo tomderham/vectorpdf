@@ -88,6 +88,9 @@ int mupdf_pixmap_n(fz_pixmap *pixmap);
 // Structured Text
 int mupdf_stext_page_load(fz_context *ctx, fz_page *page, fz_stext_page **out_stext, const char **out_error);
 int mupdf_stext_page_load_from_display_list(fz_context *ctx, fz_display_list *list, fz_stext_page **out_stext, const char **out_error);
+// The text of the whole of a PDF's page, with what's cropped off it, in the page space of the page as
+// it's cropped now (see mupdf_page_uncropped_bounds).
+int mupdf_stext_page_load_uncropped(fz_context *ctx, fz_document *doc, int pageno, fz_stext_page **out_stext, const char **out_error);
 void mupdf_stext_page_drop(fz_context *ctx, fz_stext_page *stext);
 
 fz_stext_block *mupdf_stext_first_block(fz_stext_page *page);
@@ -793,10 +796,10 @@ void mupdf_stext_scan_summary(fz_stext_page *stext, fz_rect bounds, mupdf_scan_s
 int mupdf_page_uncropped_bounds(fz_context *ctx, fz_document *doc, int pageno, fz_rect *out, const char **out_error);
 // Draws the whole of a page, whatever it's cropped to.
 int mupdf_render_uncropped_page(fz_context *ctx, fz_document *doc, int pageno, float scale, fz_pixmap **out_pixmap, const char **out_error);
+// Whether a page's CropBox leaves out part of its MediaBox: 1 or 0, and 1 if it can't tell.
+int mupdf_pdf_page_is_cropped(fz_context *ctx, fz_document *doc, int pageno);
 // Shows only `crop` of a page (page space, as it is now), by its CropBox; NULL for all of it.
 // What's outside stays in the file.
-// Whether any page's CropBox leaves out part of its MediaBox: 1 or 0.
-int mupdf_pdf_has_cropped_pages(fz_context *ctx, fz_document *doc);
 int mupdf_pdf_crop_page(fz_context *ctx, fz_document *doc, int pageno, const fz_rect *crop, const char **out_error);
 
 // A new PDF without pages, for the functions below.

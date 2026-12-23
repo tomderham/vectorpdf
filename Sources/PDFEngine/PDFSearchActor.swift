@@ -108,6 +108,20 @@ final class SearchWorkerPool: Sendable {
     /// The layer states workers are given as they're checked out (empty for the document's own),
     /// and the text read with them.
     private let layers: Mutex<(states: PDFLayerStates, cache: PageTextCache)>
+    /// The pages with something cropped off, once a search has needed to know; and those of them
+    /// where what's cropped off couldn't all be searched, as it's (partly) a picture.
+    private let cropping = Mutex<(cropped: Set<Int>?, unsearched: Set<Int>)>((nil, []))
+
+    func croppedPages(using worker: SearchResource) -> Set<Int> {
+        if let known = cropping.withLock({ $0.cropped }) { return known }
+        let cropped = Set((0..<pageCount).filter { mupdf_pdf_page_is_cropped(worker.ctx, worker.doc, Int32($0)) != 0 })
+        cropping.withLock { $0.cropped = cropped }
+        return cropped
+    }
+
+    func noteUnsearchedCroppedParts(onPage page: Int) { cropping.withLock { _ = $0.unsearched.insert(page) } }
+
+    var pagesWithUnsearchedCroppedParts: Set<Int> { cropping.withLock { $0.unsearched } }
 
     init(first: SearchResource, filePath: String, password: String?, capacity: Int, idleTrimDelay: TimeInterval = 60) {
         self.filePath = filePath
@@ -339,7 +353,9 @@ public actor PDFSearchActor {
     /// local ±50 page window around `nearPage` first for instant (<30ms) nearby hits. Several
     /// workers search at once, so pages arrive out of order (each page's results together, in
     /// reading order); sort them rather than assume the stream is sorted.
-    public func searchStream(query: String, nearPage: Int = 0, options: SearchOptions = SearchOptions(), ocrPages: [Int: PDFOCRPageResult] = [:]) -> AsyncStream<SearchResult> {
+    /// With `includingCropped`, text cropped off pages is found too, for redacting it: it's still
+    /// in the file. See `SearchResult.isOffPage` and `pagesWithUnsearchedCroppedParts`.
+    public func searchStream(query: String, nearPage: Int = 0, options: SearchOptions = SearchOptions(), ocrPages: [Int: PDFOCRPageResult] = [:], includingCropped: Bool = false) -> AsyncStream<SearchResult> {
         let pool = self.pool
         let workerCount = self.workerCount
         let beforePage = self.beforePage
@@ -358,6 +374,9 @@ public actor PDFSearchActor {
                     return
                 }
                 
+                // Without a worker to tell, no page's text can be read either.
+                let cropped: Set<Int> = includingCropped ? WorkerOnDemand(pool).get().map(pool.croppedPages) ?? [] : []
+
                 // Build 3-slice prioritized search sequence:
                 // 1. Local ±50 page window around nearPage (immediate ~30ms hits)
                 // 2. Forward from localEnd+1 to totalPages
@@ -378,8 +397,10 @@ public actor PDFSearchActor {
                     // Stop too when another document is opened.
                     while !Task.isCancelled, !pool.isClosed, let pageIdx = queue.take() {
                         await beforePage?(pageIdx)
-                        let results = autoreleasepool {
-                            Self.matches(onPage: pageIdx, of: worker, cache: cache, regex: regex, ignored: ignored, ocr: ocrPages[pageIdx])
+                        let results = autoreleasepool { () -> [SearchResult]? in
+                            let shown = Self.matches(onPage: pageIdx, of: worker, cache: cache, regex: regex, ignored: ignored, ocr: ocrPages[pageIdx])
+                            guard cropped.contains(pageIdx), let shown else { return shown }
+                            return Self.addingCroppedMatches(to: shown, onPage: pageIdx, of: worker, pool: pool, regex: regex, ignored: ignored)
                         }
                         guard let results else {
                             queue.putBack(pageIdx)
@@ -488,6 +509,65 @@ public actor PDFSearchActor {
             results.insert(result, at: results.firstIndex { $0.rect.minY > top } ?? results.count)
         }
         return results
+    }
+
+    /// `shown`, a cropped page's matches, with those in what's cropped off it, in reading order.
+    /// Nil if there's no worker to read it.
+    private static func addingCroppedMatches(to shown: [SearchResult], onPage pageIdx: Int, of worker: WorkerOnDemand, pool: SearchWorkerPool, regex: NSRegularExpression, ignored: NSRegularExpression?) -> [SearchResult]? {
+        guard let resource = worker.get() else { return nil }
+        let ctx = resource.ctx
+        var stextPtr: FZStextPage?
+        var whole = fz_rect(), crop = fz_rect()
+        var page: FZPage?
+        guard mupdf_page_uncropped_bounds(ctx, resource.doc, Int32(pageIdx), &whole, nil) == 0,
+              mupdf_page_load(ctx, resource.doc, Int32(pageIdx), &page, nil) == 0, let page else {
+            pool.noteUnsearchedCroppedParts(onPage: pageIdx)
+            return shown
+        }
+        mupdf_page_bounds(ctx, page, &crop, nil)
+        mupdf_page_drop(ctx, page)
+        guard mupdf_stext_page_load_uncropped(ctx, resource.doc, Int32(pageIdx), &stextPtr, nil) == 0, let stext = stextPtr else {
+            pool.noteUnsearchedCroppedParts(onPage: pageIdx)
+            return shown
+        }
+        defer { mupdf_stext_page_drop(ctx, stext) }
+        func cgRect(_ r: fz_rect) -> CGRect { CGRect(x: CGFloat(r.x0), y: CGFloat(r.y0), width: CGFloat(r.x1 - r.x0), height: CGFloat(r.y1 - r.y0)) }
+        let visible = cgRect(crop), wholeRect = cgRect(whole)
+
+        // A picture reaching more than a sliver past the crop can have text in it nothing has read.
+        var block = mupdf_stext_first_block(stext)
+        while let b = block {
+            if mupdf_stext_block_type(b) == 1 {
+                let picture = cgRect(mupdf_stext_block_bbox(b)).intersection(wholeRect)
+                if !picture.isEmpty, !visible.insetBy(dx: -1, dy: -1).contains(picture) {
+                    pool.noteUnsearchedCroppedParts(onPage: pageIdx)
+                    break
+                }
+            }
+            block = mupdf_stext_next_block(b)
+        }
+
+        var results = shown
+        let shownRects = shown.flatMap { $0.highlightQuads.map { $0.boundingRect.insetBy(dx: -1, dy: -1) } }
+        let index = PageSearchIndex(StructuredPage.load(fromStext: stext, pageIndex: pageIdx, pageBounds: wholeRect))
+        for var result in matches(in: index, onPage: pageIdx, regex: regex, ignored: ignored) {
+            let rects = result.highlightQuads.map(\.boundingRect)
+            // Found already in what's shown.
+            if !rects.isEmpty, rects.allSatisfy({ rect in shownRects.contains { $0.contains(rect) } }) { continue }
+            result.isOffPage = !rects.contains { rect in
+                let part = rect.intersection(visible)
+                return part.width > 0.5 && part.height > 0.5
+            }
+            let top = result.rect.minY
+            results.insert(result, at: results.firstIndex { $0.rect.minY > top } ?? results.count)
+        }
+        return results
+    }
+
+    /// Cropped pages where a search `includingCropped` couldn't look at everything cropped off:
+    /// it's a picture, or part of one. Known once that search has finished.
+    func pagesWithUnsearchedCroppedParts() -> Set<Int> {
+        pool?.pagesWithUnsearchedCroppedParts ?? []
     }
 
     /// The matches in text recognized on a page, to add to a search already done.

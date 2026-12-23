@@ -29,6 +29,6 @@ Choose Edit > Crop Pages, click **Whole Page**, choose the pages, then click Sho
 ## What else changes
 
 - Edit > Undo doesn't undo cropping, or changes you made before it. To undo a crop, bring back the whole page as above.
-- Search and text selection leave out text that's cropped off.
+- Search and text selection leave out text that's cropped off. Find & Redact does find it, so that you can [remove it](redact.md).
 - Your [anchors](anchors.md) and guides stay on what they mark.
 - Cropping a digitally signed document counts as a change to it. See [Check digital signatures](digital-signatures.md).

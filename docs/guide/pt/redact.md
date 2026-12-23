@@ -1,5 +1,5 @@
 <!-- keywords: tarjar, tarja, tarjamento, ocultar, censurar, remover, confidencial, CPF, cartão de crédito, e-mail, telefone, data, localizar e tarjar, metadados, marcadores, anexos, redact, redaction, redactions, remove, black out, sensitive, SSN, credit card, email, phone, date, find and redact, metadata, bookmarks, attachments, PDF -->
-<!-- source: 50b42dbacd9a -->
+<!-- source: 8691ebfa50dc -->
 
 # Tarjar conteúdo confidencial
 
@@ -9,7 +9,7 @@ Na primeira vez que você tarja algo em um documento, um alerta explica o que ma
 
 - **Removido do documento inteiro:** metadados como título e autor, anexos, miniaturas de página, texto alternativo para acessibilidade e dados de formulário XFA. Para mantê-los, tarje uma cópia.
 - **Os marcadores são mantidos,** e cada palavra tarjada nos títulos deles é substituída por [Redacted]. O texto em imagens e digitalizações não pode ser comparado, portanto verifique os marcadores você mesmo depois de tarjá-los.
-- **Não removido:** tudo o que foi [recortado](crop-pages.md) de uma página, destinos nomeados, rótulos de página, nomes de camadas e JavaScript. Eles ainda podem conter o texto.
+- **Não removido:** tudo o que foi [recortado](crop-pages.md) de uma página, exceto os resultados que você tarjar, destinos nomeados, rótulos de página, nomes de camadas e JavaScript. Eles ainda podem conter o texto.
 
 > **Aviso:** O tarjamento entra em vigor assim que você o aplica, e não há como desfazê-lo com Undo. O arquivo original só é alterado quando você salva, portanto, para recomeçar, feche o documento sem salvar. Guarde uma cópia do original e use Save As para salvar a versão tarjada com um novo nome. As alterações feitas antes do tarjamento também não podem mais ser desfeitas.
 
@@ -37,7 +37,7 @@ Pressione ⌥⌘R ou escolha View > Show Redact Toolbar.
 
 > **Aviso:** A detecção automática pode deixar passar alguns itens, principalmente formatos incomuns ou texto em imagens. Verifique o documento antes de compartilhá-lo. O texto em páginas digitalizadas precisa ser tarjado com Redact Region.
 
-> **Importante:** Se houver páginas recortadas, Find & Redact não vê o que foi recortado, e isso permanece no arquivo. Para incluí-lo, mostre primeiro as páginas inteiras: escolha Edit > Crop Pages, clique em **Whole Page**, escolha All pages e clique em Show Whole Pages.
+> **Importante:** Find & Redact também encontra o texto recortado das páginas, marcado como “Off page” na lista. Ele não encontra texto nas partes ocultas das imagens, e **Redact Region** só alcança o que está visível. Para verificar o que foi recortado, mostre as páginas inteiras: escolha Edit > Crop Pages, clique em **Whole Page**, escolha All pages e clique em Show Whole Pages.
 
 Se você recortar, girar, mover, adicionar ou apagar páginas, a lista de resultados é limpa. Clique em Find novamente.
 

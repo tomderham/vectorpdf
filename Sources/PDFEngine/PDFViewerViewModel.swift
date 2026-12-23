@@ -725,8 +725,8 @@ public final class PDFViewerViewModel: ObservableObject {
     var redactionPagesChanged = false
     /// What `reportFailure` last said, for tests: no alerts are shown under them.
     var lastReportedFailure: String?
-    /// Find & Redact has looked in a document with cropped pages, whose hidden parts it can't see.
-    @Published public internal(set) var redactionMissesCroppedText = false
+    /// Find & Redact has looked in a document with pictures cropped off pages, whose text it can't see.
+    @Published public internal(set) var redactionMissesCroppedPictures = false
     /// Whether a markup, measurement or redaction toolbar is showing under the title bar.
     var isDocumentToolbarVisible: Bool { isMarkupBarVisible || isMeasurementBarVisible || isRedactionBarVisible }
     /// The document whose redaction alert has been accepted; it's shown once per open document.

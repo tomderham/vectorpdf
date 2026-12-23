@@ -994,7 +994,8 @@ extension PDFCanvasView {
 
             // 3.1 Redaction Found Matches Highlights
             if viewModel.isRedactionBarVisible && viewModel.editRedactTab == .findAndRedact {
-                let pageRedactMatches = viewModel.redactionMatches.filter { $0.result.pageIndex == pageIdx }
+                // Not those cropped off, which would be drawn beside the page or on the next one.
+                let pageRedactMatches = viewModel.redactionMatches.filter { $0.result.pageIndex == pageIdx && !$0.result.isOffPage }
                 for item in pageRedactMatches {
                     let isActive = (viewModel.activeRedactionMatchId == item.id)
                     let quads = item.result.highlightQuads.isEmpty ? [PDFQuad(rect: item.result.rect)] : item.result.highlightQuads
@@ -1004,7 +1005,8 @@ extension PDFCanvasView {
                         let qy = pFrame.minY + (r.minY - pBounds.minY) * viewModel.effectiveZoom
                         let qw = max(r.width * viewModel.effectiveZoom, 4)
                         let qh = max(r.height * viewModel.effectiveZoom, 8)
-                        let quadRect = NSRect(x: qx, y: qy, width: qw, height: qh)
+                        let quadRect = NSRect(x: qx, y: qy, width: qw, height: qh).intersection(pFrame)
+                        guard !quadRect.isEmpty else { continue }
                         let path = NSBezierPath(roundedRect: quadRect, xRadius: 2, yRadius: 2)
 
                         if isActive {

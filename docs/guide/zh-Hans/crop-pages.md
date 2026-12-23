@@ -1,5 +1,5 @@
 <!-- keywords: 裁剪, 裁剪页面, 裁切, 页边距, 空白边距, 去除白边, 页面大小, 扫描, crop, crop pages, trim, margins, cut, white space, blank margins, CropBox, page size, fit to content, uncrop, scan -->
-<!-- source: 73101ee45571 -->
+<!-- source: 8dbfa8cf3ea9 -->
 
 # 裁剪页面
 
@@ -30,6 +30,6 @@
 ## 其他变化
 
 - Edit > Undo 不会撤销裁剪，也不会撤销裁剪之前所做的更改。若要撤销裁剪，请按上文所述恢复完整页面。
-- 搜索和文本选择会略过被裁掉的文本。
+- 搜索和文本选择会略过被裁掉的文本。而 Find & Redact 可以找到这些文本，方便你将其[移除](redact.md)。
 - 你的[锚点](anchors.md)和参考线会保持在其标记的位置。
 - 裁剪经过数字签名的文稿会被视为对文稿的更改。请参阅[检查数字签名](digital-signatures.md)。

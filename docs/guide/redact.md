@@ -8,7 +8,7 @@ The first time you redact in a document, an alert explains what else changes:
 
 - **Removed from the whole document:** metadata such as the title and author, attachments, page thumbnails, alternative text for accessibility, and XFA form data. To keep these, redact a copy.
 - **Bookmarks stay,** and each redacted word in their titles is replaced with [Redacted]. Text in images and scans can't be matched, so check the bookmarks yourself after redacting those.
-- **Not removed:** anything [cropped off](crop-pages.md) a page, named destinations, page labels, layer names and JavaScript. These could still contain the text.
+- **Not removed:** anything [cropped off](crop-pages.md) a page other than matches you redact, named destinations, page labels, layer names and JavaScript. These could still contain the text.
 
 > **Warning:** Redaction takes effect as soon as you apply it, and there's no Undo. Your original file doesn't change until you save, so to start again, close the document without saving. Keep a copy of the original, and use Save As to save the redacted version under a new name. Changes you made before redacting can't be undone either.
 
@@ -36,7 +36,7 @@ Press ⌥⌘R, or choose View > Show Redact Toolbar.
 
 > **Warning:** Automatic detection can miss things, especially unusual formats or text in images. Check the document before you share it. Text on scanned pages needs to be redacted with Redact Region.
 
-> **Important:** If pages are cropped, Find & Redact can't see what's cropped off, and it stays in the file. To include it, show the whole pages first: choose Edit > Crop Pages, click **Whole Page**, choose All pages, then click Show Whole Pages.
+> **Important:** Find & Redact also finds text that's cropped off pages, marked “Off page” in the list. It can't find text in the hidden parts of pictures, and **Redact Region** only reaches what's shown. To check what's cropped off, show the whole pages: choose Edit > Crop Pages, click **Whole Page**, choose All pages, then click Show Whole Pages.
 
 If you crop, rotate, move, add or delete pages, the list of matches is cleared. Click Find again.
 

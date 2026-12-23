@@ -39,7 +39,7 @@ extension PDFViewerViewModel {
 
             Bookmarks stay, with each redacted word replaced by \(PDFDocumentCore.redactedTitlePlaceholder). Text in images and scans can't be matched, so check the bookmarks yourself after redacting those.
 
-            Not removed, and could still contain the text: parts of pages that are cropped off, named destinations, page labels, layer names and JavaScript.
+            Not removed, and could still contain the text: anything else that’s cropped off pages (Find & Redact finds text there, but not in pictures), named destinations, page labels, layer names and JavaScript.
             """
         alert.alertStyle = .warning
         alert.addButton(withTitle: "Redact")   // .alertFirstButtonReturn
@@ -235,14 +235,7 @@ extension PDFViewerViewModel {
 
         isRedactionSearching = true
         redactionMatches = []
-        redactionMissesCroppedText = false
-        if let doc = document {
-            Task { [weak self] in
-                let hasCroppedPages = await Task.detached(priority: .userInitiated) { doc.hasCroppedPages }.value
-                guard let self, self.document === doc else { return }
-                self.redactionMissesCroppedText = hasCroppedPages
-            }
-        }
+        redactionMissesCroppedPictures = false
 
         let nearPage = currentPageIndex
         let ocr = self.ocrResults
@@ -253,7 +246,8 @@ extension PDFViewerViewModel {
                 query: query,
                 nearPage: nearPage,
                 options: options,
-                ocrPages: ocr
+                ocrPages: ocr,
+                includingCropped: true
             )
 
             var items: [RedactionMatchItem] = []
@@ -270,7 +264,9 @@ extension PDFViewerViewModel {
                 }
             }
 
+            let missesPictures = await !self.searchActor.pagesWithUnsearchedCroppedParts().isEmpty
             if !Task.isCancelled {
+                self.redactionMissesCroppedPictures = missesPictures
                 self.redactionMatches = items
                 self.isRedactionSearching = false
             }
@@ -288,7 +284,7 @@ extension PDFViewerViewModel {
         redactionMatches = []
         activeRedactionMatchId = nil
         isRedactionSearching = false
-        redactionMissesCroppedText = false
+        redactionMissesCroppedPictures = false
     }
 
     /// The search workers have the changed pages: a search made since `forgetRedactionMatches`

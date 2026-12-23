@@ -27,4 +27,8 @@ fz_device *vp_new_text_clip_filter(fz_context *ctx, fz_device *target);
 // text its clipping paths hide (see TextClipFilter.c).
 fz_stext_page *vp_new_stext_page_clipped(fz_context *ctx, fz_page *page, fz_display_list *list, const fz_stext_options *options);
 
+// The same for the whole of a page, with what its CropBox cuts off, in the page space of the page
+// as it's cropped: what's cut off above and to the left has negative coordinates.
+fz_stext_page *vp_new_stext_page_uncropped(fz_context *ctx, pdf_page *page, const fz_stext_options *options);
+
 #endif

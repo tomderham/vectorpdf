@@ -544,9 +544,9 @@ fz_device *vp_new_text_clip_filter(fz_context *ctx, fz_device *target)
 	return (fz_device *)dev;
 }
 
-fz_stext_page *vp_new_stext_page_clipped(fz_context *ctx, fz_page *page, fz_display_list *list, const fz_stext_options *options)
+static fz_stext_page *new_stext_page(fz_context *ctx, fz_page *page, fz_display_list *list, fz_rect bounds, fz_matrix ctm, const fz_stext_options *options)
 {
-	fz_stext_page *text = fz_new_stext_page(ctx, page ? fz_bound_page(ctx, page) : fz_bound_display_list(ctx, list));
+	fz_stext_page *text = fz_new_stext_page(ctx, bounds);
 	fz_device *dev = NULL, *filter = NULL;
 
 	fz_var(dev);
@@ -556,9 +556,9 @@ fz_stext_page *vp_new_stext_page_clipped(fz_context *ctx, fz_page *page, fz_disp
 		dev = fz_new_stext_device(ctx, text, options);
 		filter = vp_new_text_clip_filter(ctx, dev);
 		if (page)
-			fz_run_page_contents(ctx, page, filter, fz_identity, NULL);
+			fz_run_page_contents(ctx, page, filter, ctm, NULL);
 		else
-			fz_run_display_list(ctx, list, filter, fz_identity, fz_infinite_rect, NULL);
+			fz_run_display_list(ctx, list, filter, ctm, fz_infinite_rect, NULL);
 		fz_close_device(ctx, filter);
 		fz_close_device(ctx, dev);
 	}
@@ -572,5 +572,41 @@ fz_stext_page *vp_new_stext_page_clipped(fz_context *ctx, fz_page *page, fz_disp
 		fz_drop_stext_page(ctx, text);
 		fz_rethrow(ctx);
 	}
+	return text;
+}
+
+fz_stext_page *vp_new_stext_page_clipped(fz_context *ctx, fz_page *page, fz_display_list *list, const fz_stext_options *options)
+{
+	return new_stext_page(ctx, page, list, page ? fz_bound_page(ctx, page) : fz_bound_display_list(ctx, list), fz_identity, options);
+}
+
+fz_stext_page *vp_new_stext_page_uncropped(fz_context *ctx, pdf_page *page, const fz_stext_options *options)
+{
+	fz_stext_page *text = NULL;
+	pdf_obj *own = page->obj, *whole = NULL;
+	fz_matrix cropped, uncropped;
+	fz_rect media;
+
+	fz_var(text);
+	fz_var(whole);
+	fz_try(ctx)
+	{
+		pdf_page_transform(ctx, page, NULL, &cropped);
+		pdf_page_obj_transform_box(ctx, own, &media, &uncropped, FZ_MEDIA_BOX);
+		/* As in mupdf_render_uncropped_page: a copy without the crop, not an edit of the page. */
+		whole = pdf_copy_dict(ctx, own);
+		pdf_dict_put_rect(ctx, whole, PDF_NAME(CropBox), media);
+		page->obj = whole;
+		pdf_page_transform(ctx, page, NULL, &uncropped);
+		text = new_stext_page(ctx, (fz_page *)page, NULL, fz_transform_rect(media, cropped),
+			fz_concat(fz_invert_matrix(uncropped), cropped), options);
+	}
+	fz_always(ctx)
+	{
+		page->obj = own;
+		pdf_drop_obj(ctx, whole);
+	}
+	fz_catch(ctx)
+		fz_rethrow(ctx);
 	return text;
 }

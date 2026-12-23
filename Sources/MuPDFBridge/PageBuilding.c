@@ -20,6 +20,7 @@
 
 #include "MuPDFBridge.h"
 #include "PageBuilding.h"
+#include "TextClipFilter.h"
 #include <math.h>
 #include <string.h>
 
@@ -117,6 +118,26 @@ int mupdf_page_uncropped_bounds(fz_context *ctx, fz_document *doc, int pageno, f
     return 0;
 }
 
+int mupdf_stext_page_load_uncropped(fz_context *ctx, fz_document *doc, int pageno, fz_stext_page **out_stext, const char **out_error) {
+    if (!ctx || !doc || !out_stext) return -1;
+    *out_stext = NULL;
+    pdf_page *page = NULL;
+    fz_var(page);
+    fz_try(ctx) {
+        page = pdf_load_page(ctx, require_pdf(ctx, doc), pageno);
+        fz_stext_options opts;
+        memset(&opts, 0, sizeof opts);
+        // As mupdf_stext_page_load.
+        opts.flags = FZ_STEXT_PRESERVE_WHITESPACE | FZ_STEXT_PRESERVE_IMAGES | FZ_STEXT_COLLECT_VECTORS | FZ_STEXT_LAZY_VECTORS;
+        *out_stext = vp_new_stext_page_uncropped(ctx, page, &opts);
+    } fz_always(ctx) {
+        if (page) fz_drop_page(ctx, (fz_page *)page);
+    } fz_catch(ctx) {
+        return failed(ctx, out_error);
+    }
+    return 0;
+}
+
 int mupdf_render_uncropped_page(fz_context *ctx, fz_document *doc, int pageno, float scale, fz_pixmap **out_pixmap, const char **out_error) {
     if (!ctx || !doc || !out_pixmap) return -1;
     *out_pixmap = NULL;
@@ -145,28 +166,26 @@ int mupdf_render_uncropped_page(fz_context *ctx, fz_document *doc, int pageno, f
     return 0;
 }
 
-int mupdf_pdf_has_cropped_pages(fz_context *ctx, fz_document *doc) {
+int mupdf_pdf_page_is_cropped(fz_context *ctx, fz_document *doc, int pageno) {
     if (!ctx || !doc) return 0;
-    int found = 0;
-    fz_var(found);
+    int cropped = 0;
     fz_try(ctx) {
-        pdf_document *pdoc = require_pdf(ctx, doc);
-        int count = pdf_count_pages(ctx, pdoc);
-        for (int i = 0; i < count && !found; i++) {
-            pdf_obj *page = pdf_lookup_page_obj(ctx, pdoc, i);
+        pdf_document *pdoc = pdf_document_from_fz_document(ctx, doc);
+        if (pdoc) {
+            pdf_obj *page = pdf_lookup_page_obj(ctx, pdoc, pageno);
             pdf_obj *crop = pdf_dict_get_inheritable(ctx, page, PDF_NAME(CropBox));
-            if (!crop) continue;
-            fz_rect media = pdf_to_rect(ctx, pdf_dict_get_inheritable(ctx, page, PDF_NAME(MediaBox)));
-            fz_rect box = fz_intersect_rect(pdf_to_rect(ctx, crop), media);
-            // An empty box is ignored, as when the page is drawn.
-            found = !fz_is_empty_rect(box) && (box.x0 - media.x0 > 1 || box.y0 - media.y0 > 1 || media.x1 - box.x1 > 1 || media.y1 - box.y1 > 1);
+            if (crop) {
+                // As when the page is drawn, which clips to the box whatever it is.
+                fz_rect media = pdf_to_rect(ctx, pdf_dict_get_inheritable(ctx, page, PDF_NAME(MediaBox)));
+                fz_rect box = pdf_to_rect(ctx, crop);
+                cropped = box.x0 > media.x0 || box.y0 > media.y0 || box.x1 < media.x1 || box.y1 < media.y1;
+            }
         }
     } fz_catch(ctx) {
         fz_report_error(ctx);
-        // It can't tell: better to warn than not.
-        found = 1;
+        cropped = 1;
     }
-    return found;
+    return cropped;
 }
 
 int mupdf_pdf_crop_page(fz_context *ctx, fz_document *doc, int pageno, const fz_rect *crop, const char **out_error) {

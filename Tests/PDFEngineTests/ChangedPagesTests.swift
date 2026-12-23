@@ -104,22 +104,61 @@ import Testing
         #expect(vm.redactionMatches.isEmpty)
     }
 
-    @Test func redactionSaysWhenItCantSeeCroppedText() async throws {
+    /// Whatever the page's rotation, crop and unit: found where it is, removed, and nothing else.
+    @Test(arguments: ["", "/Rotate 90", "/Rotate 180", "/Rotate 270", "/UserUnit 2"], [0, 1, 2])
+    func textCroppedOffIsFoundAndRedacted(extra: String, action: Int) async throws {
+        let directory = try makeScratchDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("a.pdf"), saved = directory.appendingPathComponent("b.pdf")
+        // HEADER Smith and FOOTER are outside; in the text shown, there's another Smith.
+        try writeText(content + " BT /F1 24 Tf 72 500 Td (Smith shown) Tj ET", to: url, extra: "/CropBox [50 60 500 700] \(extra)")
+        let vm = PDFViewerViewModel()
+        await vm.loadDocument(from: url.path)
+        await find("Smith", in: vm)
+        #expect(vm.redactionMatches.count == 2 && vm.redactionMatches.filter(\.result.isOffPage).count == 1)
+        #expect(!vm.redactionMissesCroppedPictures)
+        await find("HEADER Smith", in: vm)
+        #expect(vm.redactionMatches.map(\.result.isOffPage) == [true])
+        vm.replaceAction = action == 0 ? .remove : .redact
+        vm.redactionColor = action == 1 ? .black : .white
+        await edit(vm) { vm.applySelectedMatches() }
+        #expect(vm.redactionMatches.isEmpty)
+        try vm.document?.save(to: saved.path)
+        let doc = try PDFDocumentCore(filePath: saved.path)
+        #expect(doc.pageBounds[0].size == vm.document?.pageBounds[0].size)
+        #expect(doc.extractText(pageIndex: 0)?.contains("HEADER") == false)
+        try doc.cropPages([0], to: PageMargins())
+        let text = try #require(doc.extractText(pageIndex: 0))
+        #expect(!text.contains("HEADER") && ["Smith shown", "SECRET code", "KEEPME text", "FOOTER"].allSatisfy(text.contains), "\(text)")
+    }
+
+    @Test func aWordTheCropCutsThroughIsFoundWhole() async throws {
         let directory = try makeScratchDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
         let url = directory.appendingPathComponent("a.pdf")
-        try writeText(content, to: url)
+        try writeText(content, to: url, extra: "/CropBox [120 0 612 792]")
         let vm = PDFViewerViewModel()
         await vm.loadDocument(from: url.path)
-        #expect(vm.document?.hasCroppedPages == false)
-        await edit(vm) { vm.cropPages([0], to: PageMargins(top: 100)) }
-        await find("Smith", in: vm)
-        await wait { vm.redactionMissesCroppedText }
-        #expect(vm.redactionMatches.isEmpty)
-        await edit(vm) { vm.cropPages([0], to: PageMargins()) }
-        #expect(vm.document?.hasCroppedPages == false && !vm.redactionMissesCroppedText)
-        await find("Smith", in: vm)
+        await find("SECRET", in: vm)
+        #expect(vm.redactionMatches.map(\.result.isOffPage) == [false])
+        // Ordinary searches still find only what's shown.
+        var found = 0
+        for await _ in await vm.searchActor.searchStream(query: "SECRET") { found += 1 }
+        #expect(found == 0)
+    }
+
+    @Test(arguments: ["/CropBox [0 0 612 600]", "/CropBox [0 0 612 790]", ""])
+    func aPictureCroppedOffIsMentioned(extra: String) async throws {
+        let directory = try makeScratchDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("a.pdf")
+        let picture = " q 100 0 0 100 300 650 cm BI /W 2 /H 2 /CS /G /BPC 8 /F /AHx ID 00FF00FF> EI Q"
+        try writeText(content + picture, to: url, extra: extra)
+        let vm = PDFViewerViewModel()
+        await vm.loadDocument(from: url.path)
+        await find("HEADER", in: vm)
         #expect(vm.redactionMatches.count == 1)
+        #expect(vm.redactionMissesCroppedPictures == extra.contains("600"))
     }
 
     /// A long document's page sizes are learned as pages are drawn; those must survive.

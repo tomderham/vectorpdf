@@ -417,7 +417,12 @@ public struct PDFVirtualizedScrollView: NSViewRepresentable {
             let pageIdx = match.pageIndex
             guard pageIdx >= 0 && pageIdx < doc.pageCount else { return }
             let pageBounds = doc.pageBounds[pageIdx]
-            let matchRect = match.highlightQuads.first?.boundingRect ?? CGRect(x: pageBounds.midX - 100, y: pageBounds.midY - 10, width: 200, height: 20)
+            var matchRect = match.highlightQuads.first?.boundingRect ?? CGRect(x: pageBounds.midX - 100, y: pageBounds.midY - 10, width: 200, height: 20)
+            if match.isOffPage {
+                // The nearest part of the page: the match itself isn't shown.
+                matchRect = CGRect(x: min(max(matchRect.midX, pageBounds.minX), pageBounds.maxX - 20),
+                                   y: min(max(matchRect.midY, pageBounds.minY), pageBounds.maxY - 16), width: 20, height: 16)
+            }
             scroll(toPageRect: matchRect, pageIndex: pageIdx, minimumSize: CGSize(width: 20, height: 16), doc: doc, clipView: clipView, scrollView: scrollView)
         }
 

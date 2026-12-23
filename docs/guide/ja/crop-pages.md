@@ -1,5 +1,5 @@
 <!-- keywords: 切り抜き, 切り取り, トリミング, ページを切り抜く, 余白, 余白を削除, ページサイズ, スキャン, crop, crop pages, trim, margins, cut, white space, blank margins, CropBox, page size, fit to content, uncrop, scan -->
-<!-- source: 73101ee45571 -->
+<!-- source: 8dbfa8cf3ea9 -->
 
 # ページを切り抜く
 
@@ -30,6 +30,6 @@ Edit > Crop Pages を選択し、**Whole Page** をクリックしてページ�
 ## そのほかの変化
 
 - Edit > Undo では、切り抜きも、その前に行った変更も取り消せません。切り抜きを元に戻すには、上記の方法でページ全体を表示します。
-- 検索とテキスト選択では、切り落とされたテキストは対象になりません。
+- 検索とテキスト選択では、切り落とされたテキストは対象になりません。一方、Find & Redact では検出されるので、[削除](redact.md)できます。
 - [アンカー](anchors.md)とガイドは、示している場所に付いたままです。
 - デジタル署名された書類を切り抜くと、書類への変更とみなされます。[デジタル署名を確認する](digital-signatures.md)を参照してください。

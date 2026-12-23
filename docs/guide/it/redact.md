@@ -1,5 +1,5 @@
 <!-- keywords: oscurare, oscuramento, oscuramenti, rimuovere, cancellare, sensibile, carta di credito, email, telefono, data, trova e oscura, metadati, segnalibri, allegati, redact, redaction, redactions, remove, black out, sensitive, SSN, credit card, phone, date, find and redact, metadata, bookmarks, attachments, PDF -->
-<!-- source: 50b42dbacd9a -->
+<!-- source: 8691ebfa50dc -->
 
 # Oscurare contenuti sensibili
 
@@ -9,7 +9,7 @@ La prima volta che oscuri qualcosa in un documento, un avviso spiega cos'altro c
 
 - **Rimossi dall'intero documento:** i metadati come titolo e autore, gli allegati, le miniature delle pagine, il testo alternativo per l'accessibilità e i dati dei moduli XFA. Per conservarli, oscura una copia.
 - **I segnalibri restano,** e ogni parola oscurata nei loro titoli viene sostituita da [Redacted]. Il testo nelle immagini e nelle scansioni non può essere confrontato, quindi controlla tu i segnalibri dopo averli oscurati.
-- **Non rimossi:** ciò che è stato [ritagliato](crop-pages.md) da una pagina, destinazioni con nome, etichette di pagina, nomi dei livelli e JavaScript. Potrebbero contenere ancora il testo.
+- **Non rimossi:** ciò che è stato [ritagliato](crop-pages.md) da una pagina, tranne i risultati che oscuri, destinazioni con nome, etichette di pagina, nomi dei livelli e JavaScript. Potrebbero contenere ancora il testo.
 
 > **Attenzione:** l'oscuramento ha effetto non appena lo applichi e non è disponibile il comando Undo. Il file originale non cambia finché non salvi, quindi per ricominciare chiudi il documento senza salvare. Conserva una copia dell'originale e usa Save As per salvare la versione oscurata con un nuovo nome. Nemmeno le modifiche apportate prima dell'oscuramento possono più essere annullate.
 
@@ -37,7 +37,7 @@ Premi ⌥⌘R oppure scegli View > Show Redact Toolbar.
 
 > **Attenzione:** il rilevamento automatico può non trovare tutto, soprattutto i formati insoliti o il testo nelle immagini. Controlla il documento prima di condividerlo. Il testo nelle pagine scansionate deve essere oscurato con Redact Region.
 
-> **Importante:** se ci sono pagine ritagliate, Find & Redact non vede ciò che è stato ritagliato, che resta nel file. Per includerlo, mostra prima le pagine intere: scegli Edit > Crop Pages, fai clic su **Whole Page**, scegli All pages, poi fai clic su Show Whole Pages.
+> **Importante:** Find & Redact trova anche il testo ritagliato dalle pagine, indicato con “Off page” nell'elenco. Non può trovare il testo nelle parti nascoste delle immagini, e **Redact Region** raggiunge solo ciò che è visibile. Per controllare ciò che è stato ritagliato, mostra le pagine intere: scegli Edit > Crop Pages, fai clic su **Whole Page**, scegli All pages, poi fai clic su Show Whole Pages.
 
 Se ritagli, ruoti, sposti, aggiungi o elimini pagine, l'elenco dei risultati viene svuotato. Fai di nuovo clic su Find.
 

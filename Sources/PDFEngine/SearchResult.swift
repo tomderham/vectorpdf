@@ -24,6 +24,9 @@ public struct SearchResult: Sendable, Identifiable, Equatable {
     public let matchedText: String
     public let snippet: String
     public let highlightQuads: [PDFQuad]
+    /// None of it shows: it's cropped off the page, or outside it. Only searches that ask for
+    /// what's cropped off say so (see `PDFSearchActor.searchStream`).
+    public internal(set) var isOffPage = false
     
     public init(pageIndex: Int, matchedText: String, snippet: String, highlightQuads: [PDFQuad]) {
         self.pageIndex = pageIndex

@@ -835,7 +835,9 @@ public final class PDFDocumentCore: @unchecked Sendable {
         let trimmed = CharacterSet.punctuationCharacters.union(.symbols)
         var words = Set(redactedText.flatMap { $0.split(whereSeparator: \.isWhitespace) }
             .map { $0.trimmingCharacters(in: trimmed) })
-        for line in loadStructuredPage(for: pageIndex)?.allLines ?? [] {
+        // With what's cropped off, where Find & Redact also finds text.
+        let page = loadUncroppedStructuredPage(for: pageIndex) ?? loadStructuredPage(for: pageIndex)
+        for line in page?.allLines ?? [] {
             var word = ""
             var isRedacted = false
             for character in line.characters + [nil] {
