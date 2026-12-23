@@ -1,6 +1,7 @@
 import Foundation
 import AppKit
 import CoreGraphics
+import Synchronization
 import Testing
 import PDFKit
 import SwiftUI
@@ -901,7 +902,12 @@ func createMultiPagePDF(at fileURL: URL, pages: Int) {
 }
 
 @Test func openingAnotherDocumentStopsASearch() async throws {
-    let actor = PDFSearchActor(workerCount: 4)
+    // The search waits at page 11 until the other document is open: how long opening it takes, next
+    // to searching the rest, doesn't matter.
+    let isOpen = Mutex(false)
+    let actor = PDFSearchActor(workerCount: 4) { page in
+        while page >= 10, !isOpen.withLock({ $0 }), !Task.isCancelled { try? await Task.sleep(for: .milliseconds(5)) }
+    }
     try await actor.openDocument(filePath: Fixture.url("hr1968-ih.pdf").path)
     let stream = await actor.searchStream(query: "the")
     var pages = Set<Int>()
@@ -909,10 +915,11 @@ func createMultiPagePDF(at fileURL: URL, pages: Int) {
         pages.insert(result.pageIndex)
         if pages.count == 3 {
             try await actor.openDocument(filePath: Fixture.lcmsTutorial.path)
+            isOpen.withLock { $0 = true }
         }
     }
-    // The workers stop at their current page rather than finishing the old document's 99 pages.
-    #expect(pages.count < 20)
+    // Each worker stops after its current page rather than finishing the old document's 99 pages.
+    #expect(pages.count >= 3 && pages.count <= 10 + 4, "\(pages.count) pages")
     #expect(try await !actor.search(query: "Little CMS").isEmpty)
 }
 

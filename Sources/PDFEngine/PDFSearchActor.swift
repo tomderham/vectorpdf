@@ -308,8 +308,16 @@ public actor PDFSearchActor {
     private var pool: SearchWorkerPool?
     private var currentPath: String?
     
+    /// Waited for before each page is searched, so a test can hold a search partway.
+    private let beforePage: (@Sendable (Int) async -> Void)?
+
     public init(workerCount: Int = PDFSearchActor.defaultWorkerCount) {
+        self.init(workerCount: workerCount, beforePage: nil)
+    }
+
+    init(workerCount: Int, beforePage: (@Sendable (Int) async -> Void)?) {
         self.workerCount = max(1, workerCount)
+        self.beforePage = beforePage
     }
     
     /// Shows and hides layers as `states` says (from `PDFDocumentCore.layerStates`), so searches
@@ -334,6 +342,7 @@ public actor PDFSearchActor {
     public func searchStream(query: String, nearPage: Int = 0, options: SearchOptions = SearchOptions(), ocrPages: [Int: PDFOCRPageResult] = [:]) -> AsyncStream<SearchResult> {
         let pool = self.pool
         let workerCount = self.workerCount
+        let beforePage = self.beforePage
         return AsyncStream<SearchResult> { continuation in
             let task = Task {
                 let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -368,6 +377,7 @@ public actor PDFSearchActor {
                     var pagesDone = 0
                     // Stop too when another document is opened.
                     while !Task.isCancelled, !pool.isClosed, let pageIdx = queue.take() {
+                        await beforePage?(pageIdx)
                         let results = autoreleasepool {
                             Self.matches(onPage: pageIdx, of: worker, cache: cache, regex: regex, ignored: ignored, ocr: ocrPages[pageIdx])
                         }
