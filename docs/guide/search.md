@@ -61,6 +61,8 @@ Results within a section stay in page order. Under each section's name is the ta
 
 Search shows the same results in every tab of the window, wherever Search is, so they stay as you switch tabs. Click a result to bring its tab to the front and go to it. Return and ⌘G go to the next result in the list, and ⌥⌘G to the next section, switching tabs as they need to. To go through the most relevant sections in turn, choose Show Sections Only from the options button and press ⌥⌘G. Each tab also highlights its own results, and its Search tab lists them.
 
+If you add a tab to the window, or a tab's document changes, VectorPDF searches all the tabs again. When you close a tab, its results are removed.
+
 Text recognized on scanned pages is searched too. If some scanned pages haven't been recognized yet, Search says how many it left out; click Run OCR to recognize them and search again. If a tab's document is still opening, VectorPDF waits a few seconds for it, then tells you if it wasn't searched. Click Search Again when it's open.
 
 The first search of a long document takes a little longer to put in order, while VectorPDF reads how its sections refer to each other. Later searches use what it read.

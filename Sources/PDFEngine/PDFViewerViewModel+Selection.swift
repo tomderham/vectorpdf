@@ -133,7 +133,6 @@ extension PDFViewerViewModel {
                 let upright = point.applying(stext.pageTransform.inverted())
                 return running.contains { $0.minY - 3 <= upright.y && upright.y <= $0.maxY + 3 }
             } ?? false
-            let page = isInRunningLine ? stext : stext.removingLines(at: running)
 
             let from: CGPoint
             let to: CGPoint
@@ -149,7 +148,7 @@ extension PDFViewerViewModel {
                 to = bottomRight
             }
 
-            let res = textSelector.selectText(on: page, from: from, to: to, mode: .readingOrder)
+            let res = textSelector.selectText(on: stext, from: from, to: to, mode: .readingOrder, leavingOut: isInRunningLine ? [] : running)
             if !res.text.isEmpty || !res.highlightQuads.isEmpty {
                 results.append(PageSelectionResult(pageIndex: pageIdx, result: res))
             }

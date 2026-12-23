@@ -38,7 +38,10 @@ extension PDFViewerViewModel {
         // Coming to the front, the tab's copy of the list shows where the last tab left it.
         if currentWindow?.isKeyWindow == true { search?.alignList() }
         attach(to: search)
-        if currentWindow?.isKeyWindow == true { searchIfLeftUnsearched() }
+        if currentWindow?.isKeyWindow == true {
+            searchIfLeftUnsearched()
+            search?.tabsChanged()
+        }
     }
 
     /// Runs the search that all tabs were searched for, when that stopped before reaching this tab.
@@ -83,8 +86,9 @@ extension PDFViewerViewModel {
     /// last searched for, matched the same way, if that's something else.
     public func showAllTabsSearch() {
         if windowSearch == nil { attachWindowSearch() }
+        guard let search = windowSearch else { return }
         // Already searching all tabs, what's in its field stands.
-        guard let search = windowSearch, !search.isAllTabs else { return }
+        guard !search.isAllTabs else { search.tabsChanged(); return }
         let own = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
         if own.isEmpty {
             // Stopped before it finished, it starts again.

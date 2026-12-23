@@ -226,16 +226,6 @@ public struct StructuredPage: Sendable {
                 CGPoint(x: upright.maxX, y: upright.maxY).applying(pageTransform))
     }
 
-    /// The page without the text lines whose boxes are in `boxes`.
-    func removingLines(at boxes: [CGRect]) -> StructuredPage {
-        guard !boxes.isEmpty else { return self }
-        var page = StructuredPage(pageIndex: pageIndex, bounds: bounds, blocks: blocks.compactMap { block in
-            block.type == .text ? block.removingLines { boxes.contains($0.bbox) } : block
-        })
-        page.pageTransform = pageTransform
-        return page
-    }
-
     public var plainText: String {
         blocks.filter { $0.type == .text }.map { $0.text }.joined(separator: "\n\n")
     }

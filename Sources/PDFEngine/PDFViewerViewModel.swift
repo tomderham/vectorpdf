@@ -98,6 +98,11 @@ public final class PDFViewerViewModel: ObservableObject {
     private var pagesCurrentlyRendering: Set<Int> = []
     /// Indicates whether renderActor has opened the current document.
     var isRenderActorReady = false
+    /// Changed whenever a search would read different text: another document opened, its pages
+    /// edited, or layers shown or hidden. Set once the search workers have the change.
+    var searchContentVersion = UUID() {
+        didSet { windowSearch?.tabsChanged() }
+    }
     private var pagesAwaitingRenderActor: Set<Int> = []
     /// The zoom each of `renderedPages` was rendered at. After a zoom a page keeps its old
     /// bitmap, stretched to its new size, until the sharp one is ready, rather than going blank.
@@ -1087,6 +1092,7 @@ public final class PDFViewerViewModel: ObservableObject {
             try await renderActor.openDocument(filePath: actualPath, password: password)
             isRenderActorReady = true
             try await searchActor.openDocument(filePath: actualPath, password: password)
+            searchContentVersion = UUID()
 
             let parked = pagesAwaitingRenderActor
             pagesAwaitingRenderActor.removeAll()

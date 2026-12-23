@@ -120,12 +120,15 @@ public final class SpatialTextSelector: Sendable {
         return tables
     }
     
-    /// Selects text on a StructuredPage between startPoint and endPoint, supporting both reading order flow and rectangular marquee
+    /// Selects text on a StructuredPage between startPoint and endPoint, supporting both reading order flow and rectangular marquee.
+    /// In reading order, lines whose boxes are in `leftOut` (running headers and footers) aren't
+    /// selected. They still count in telling line numbers from a table's column of numbers.
     public func selectText(
         on page: StructuredPage,
         from startPoint: CGPoint,
         to endPoint: CGPoint,
-        mode: SelectionMode = .readingOrder
+        mode: SelectionMode = .readingOrder,
+        leavingOut leftOut: [CGRect] = []
     ) -> SelectionResult {
         let textBlocks = page.blocks.filter { $0.type == .text && !$0.lines.isEmpty }
         guard !textBlocks.isEmpty else {
@@ -138,7 +141,7 @@ public final class SpatialTextSelector: Sendable {
         case .readingOrder:
             let toUpright = page.pageTransform.inverted()
             return selectReadingOrder(
-                on: textBlocks, tables: ruledTables(on: page),
+                on: textBlocks, leavingOut: leftOut, tables: ruledTables(on: page),
                 from: startPoint.applying(toUpright), to: endPoint.applying(toUpright)
             ).applying(page.pageTransform)
         }
@@ -318,13 +321,13 @@ public final class SpatialTextSelector: Sendable {
         return result.isEmpty ? nil : result
     }
 
-    private func selectReadingOrder(on allBlocks: [TextBlock], tables: [LayoutTable], from startPoint: CGPoint, to endPoint: CGPoint) -> SelectionResult {
+    private func selectReadingOrder(on allBlocks: [TextBlock], leavingOut leftOut: [CGRect], tables: [LayoutTable], from startPoint: CGPoint, to endPoint: CGPoint) -> SelectionResult {
         // Margin line numbers are left out before anything else, so that a selection doesn't start
         // or end at one, or take its column from one. MuPDF often puts them in the same block as
         // the body line beside them. Only numbers left of all the page's text count, so a table's
         // numeric first column (an Order column, say) is kept.
         let isLineNumber = Self.lineNumberTest(for: allBlocks.flatMap(\.lines))
-        let textBlocks = allBlocks.compactMap { $0.removingLines(where: isLineNumber) }
+        let textBlocks = allBlocks.compactMap { $0.removingLines { isLineNumber($0) || leftOut.contains($0.bbox) } }
 
         guard let pos1 = resolvePosition(at: startPoint, in: textBlocks),
               let pos2 = resolvePosition(at: endPoint, in: textBlocks) else {
@@ -680,19 +683,24 @@ public final class SpatialTextSelector: Sendable {
 
         // Distance down the page per number, against the distance between lines of text.
         let numbers = column.lines.sorted { $0.bbox.midY < $1.bbox.midY }
-        var pitches: [CGFloat] = []
+        var pitches: [CGFloat] = [], steps: [Int] = []
         for (a, b) in zip(numbers, numbers.dropFirst()) {
             let step = lineNumberValue(b)! - lineNumberValue(a)!
-            if step > 0 { pitches.append((b.bbox.midY - a.bbox.midY) / CGFloat(step)) }
+            if step > 0 {
+                pitches.append((b.bbox.midY - a.bbox.midY) / CGFloat(step))
+                steps.append(step)
+            }
         }
         let pairs = numbers.count - 1
         guard !pitches.isEmpty, pitches.count * 4 >= pairs * 3 else { return none }
         pitches.sort()
         let usualPitch = pitches[pitches.count / 2]
+        // 1, 2, 3… or 5, 10, 15…, rather than a table continued from the page before.
+        let countsFromTop = numbers.count >= 10 && (1...steps.sorted()[steps.count / 2]).contains(lineNumberValue(numbers[0])!)
         // Numbers going up by more than there is room for lines between them (channels 436, 440,
         // 444 on successive rows) don't count lines.
         let heights = numbers.map(\.bbox.height).sorted()
-        guard usualPitch >= heights[heights.count / 2] * 0.5, isLeftOfText(column, pitch: usualPitch, in: lines) else { return none }
+        guard usualPitch >= heights[heights.count / 2] * 0.5, isLeftOfText(column, pitch: usualPitch, countsFromTop: countsFromTop, in: lines) else { return none }
 
         func mostlyNear(_ pitch: CGFloat) -> Bool {
             pitch > 0 && pitches.filter { abs($0 - pitch) <= pitch * 0.2 }.count * 4 >= pairs * 3
@@ -731,8 +739,10 @@ public final class SpatialTextSelector: Sendable {
     /// Whether the page's text is all to the right of `column`, whose numbers are `pitch` apart.
     /// Text turned on its side and small print (a printer's slug line, a preprint server's
     /// banner) can be anywhere. So can one row of other text well clear of the numbers, such as a
-    /// label at the top of the page; one right above them is a table column's heading.
-    private static func isLeftOfText(_ column: NumberColumn, pitch: CGFloat, in lines: [TextLine]) -> Bool {
+    /// label at the top of the page; one right above them is a table column's heading. A header and
+    /// a footer both can be if the numbers count from the top of the page (`countsFromTop`): a
+    /// table continued from the page before can have nothing else left of its numbers.
+    private static func isLeftOfText(_ column: NumberColumn, pitch: CGFloat, countsFromTop: Bool, in lines: [TextLine]) -> Bool {
         let text = lines.filter { line in
             line.characters.contains { $0.char.isLetter } && !(line.characters.count > 2 && line.bbox.height > line.bbox.width)
         }
@@ -741,8 +751,12 @@ public final class SpatialTextSelector: Sendable {
         let smallPrint = sizes[sizes.count / 2] * 0.75
         let left = text.filter { $0.bbox.minX < column.maxX && ($0.characters.map(\.size).max() ?? 0) >= smallPrint }.map(\.bbox.midY)
         guard let top = left.min(), let bottom = left.max() else { return true }
-        let isOneRow = bottom - top < 3
-        return isOneRow && column.lines.allSatisfy { abs($0.bbox.midY - top) > pitch * 2 }
+        if bottom - top < 3 { return column.lines.allSatisfy { abs($0.bbox.midY - top) > pitch * 2 } }
+
+        let numbers = column.lines.map(\.bbox.midY)
+        guard countsFromTop, let first = numbers.min(), let last = numbers.max() else { return false }
+        // Nothing below the numbers is their heading, so a footer can be nearer.
+        return left.allSatisfy { ($0 - top < 3 && $0 < first - pitch * 2) || (bottom - $0 < 3 && $0 > last + pitch) }
     }
 
     /// The usual distance from one row of text to the next.

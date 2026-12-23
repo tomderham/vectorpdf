@@ -53,6 +53,7 @@ extension PDFViewerViewModel {
         } else {
             performSearch()
         }
+        searchContentVersion = UUID()
         return true
     }
 

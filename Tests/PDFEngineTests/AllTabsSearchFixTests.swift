@@ -132,6 +132,91 @@ struct AllTabsSearchFixTests {
         #expect(search.skippedTabCount == 0 && !rfc.searchResults.isEmpty)
     }
 
+    /// The last search's sections stay on screen until the next one finds something; clicking one
+    /// then does nothing (it crashed).
+    @MainActor
+    @Test func clickingASectionWhileSearchingAgainIsHarmless() async throws {
+        let rfc = await open("rfc9457.pdf")
+        let search = window([rfc])
+        search.query = "the"
+        search.search(debounce: .zero)
+        await waitUntil { !search.isSearching }
+        let group = try #require(search.groups.last)
+        search.query = "them"
+        search.search()
+        search.goToFirstResult(of: group)
+        #expect(search.activeResultId == nil)
+        await waitUntil { !search.isSearching }
+        #expect(!search.orderedResults.isEmpty)
+    }
+
+    /// A tab added to the window is searched without being asked, and a closed one's results go.
+    @MainActor
+    @Test func resultsFollowTheWindowsTabs() async {
+        let rfc = await open("rfc9457.pdf"), lcms = await open("lcms2-tutorial.pdf")
+        var tabs = [rfc]
+        let search = WindowSearch(members: { tabs })
+        rfc.attach(to: search)
+        search.searchAllTabs()
+        search.query = "the"
+        search.search(debounce: .zero)
+        await waitUntil { !search.isSearching }
+        #expect(search.isUpToDate)
+
+        tabs.append(lcms)
+        lcms.attach(to: search)
+        #expect(!search.isUpToDate)
+        lcms.showAllTabsSearch()
+        #expect(search.isSearching)
+        await waitUntil { !search.isSearching }
+        #expect(search.isUpToDate && !lcms.searchResults.isEmpty)
+        #expect(Set(search.orderedResults.map { $0.document.title }).count == 2)
+
+        // Nothing changed: the results stand.
+        let active = search.activeResultId
+        search.tabsChanged()
+        #expect(!search.isSearching && search.activeResultId == active)
+
+        tabs = [lcms]
+        search.tabsChanged()
+        await waitUntil { search.orderedResults.allSatisfy { $0.document.viewModel === lcms } }
+        #expect(!search.orderedResults.isEmpty && search.orderedResults.allSatisfy { $0.document.viewModel === lcms })
+    }
+
+    /// Deleting pages searches again, so no result is for a page that's gone.
+    @MainActor
+    @Test func editingADocumentSearchesAllTabsAgain() async throws {
+        let directory = try makeScratchDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("pages.pdf")
+        makeLabelledPDF(at: url, labels: ["Beacon one", "Beacon two", "Beacon three"])
+        let vm = PDFViewerViewModel()
+        await vm.loadDocument(from: url.path)
+        let search = window([vm])
+        search.searchAllTabs()
+        search.query = "beacon"
+        search.search(debounce: .zero)
+        await waitUntil { !search.isSearching }
+        #expect(search.orderedResults.map(\.result.pageIndex).sorted() == [0, 1, 2])
+
+        let version = vm.searchContentVersion
+        vm.deletePage(0)
+        await waitUntil { vm.searchContentVersion != version && !search.isSearching }
+        #expect(search.isUpToDate)
+        #expect(search.orderedResults.map(\.result.pageIndex).sorted() == [0, 1])
+        #expect(!search.orderedResults.contains { $0.result.snippet.contains("one") })
+
+        // While tabs search their own documents, it waits until all are searched again.
+        search.searchThisDocument()
+        vm.searchContentVersion = UUID()
+        #expect(!search.isSearching && !search.isUpToDate)
+        let stale = try #require(search.orderedResults.first)
+        search.go(to: stale.result)
+        #expect(search.isSearching && search.activeResultId == nil)
+        await waitUntil { !search.isSearching }
+        #expect(search.isUpToDate && search.orderedResults.count == 2)
+    }
+
     /// Results at the size of a long standard are grouped in one pass (this took seconds).
     @MainActor
     @Test func thousandsOfResultsAreGroupedQuickly() async throws {

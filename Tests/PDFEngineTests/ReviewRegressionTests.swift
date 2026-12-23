@@ -932,6 +932,36 @@ struct ReviewRegressionTests {
         #expect(lines.filter(SpatialTextSelector.lineNumberTest(for: lines)).count == 20)
     }
 
+    /// A table continued from the page before, with only the running header and footer left of its
+    /// numbers. Selecting past them leaves them out but keeps the numbers.
+    @Test func continuedTableKeepsItsNumbersWithoutTheRunningLines() {
+        let header = block("Running header", x: 60, y: 40), footer = block("Copyright notice", x: 60, y: 740)
+        let rows = (0..<28).flatMap { [block("\(13 + $0)", x: 90, y: 100 + CGFloat($0) * 18), block("NAME_OF_CODE", x: 200, y: 100 + CGFloat($0) * 18)] }
+        let result = SpatialTextSelector().selectText(on: page([header] + rows + [footer]), from: .zero, to: CGPoint(x: 612, y: 792),
+                                                      leavingOut: [header.bbox, footer.bbox])
+        let text = collapsed(result.text)
+        for code in 13...40 { #expect(text.contains("\(code) NAME_OF_CODE"), "missing \(code)") }
+        #expect(!text.contains("Running") && !text.contains("Copyright"))
+    }
+
+    /// A header and a footer further left than the numbers don't stop them being line numbers,
+    /// whether every line is numbered or every fifth.
+    @Test func lineNumbersAreFoundBesideAHeaderAndFooter() {
+        let ends = [block("Draft header", x: 40, y: 40), block("Draft footer", x: 40, y: 740)]
+        let body = (0..<40).map { block("Body text of a numbered line", x: 100, y: 90 + CGFloat($0) * 14) }
+        let lines = (ends + lineNumbers(40) + body).flatMap(\.lines)
+        #expect(lines.filter(SpatialTextSelector.lineNumberTest(for: lines)).count == 40)
+
+        let longBody = (0..<60).map { block("Body text of a numbered line", x: 100, y: 90 + CGFloat($0) * 10) }
+        let fifths = (1...12).map { block("\($0 * 5)", x: 50, y: 90 + CGFloat($0 * 5 - 1) * 10) }
+        let everyFifth = (ends + fifths + longBody).flatMap(\.lines)
+        #expect(everyFifth.filter(SpatialTextSelector.lineNumberTest(for: everyFifth)).count == 12)
+
+        // Text left of the numbers among them still makes them the page's own.
+        let amid = lines + block("Left of them", x: 40, y: 300).lines
+        #expect(!amid.contains(where: SpatialTextSelector.lineNumberTest(for: amid)))
+    }
+
     /// A MIB object's description between two short lines: the narrow span from the first to the
     /// last isn't a column that the full-width paragraph between them is outside.
     @Test func wideParagraphBetweenShortLinesIsSelected() {

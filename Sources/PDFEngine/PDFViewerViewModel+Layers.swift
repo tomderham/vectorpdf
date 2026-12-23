@@ -102,6 +102,7 @@ extension PDFViewerViewModel {
             if !searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 performSearch()
             }
+            searchContentVersion = UUID()
         }
     }
 
