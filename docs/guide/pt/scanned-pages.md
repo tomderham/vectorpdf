@@ -1,5 +1,5 @@
 <!-- keywords: digitalizar, digitalizado, digitalizada, digitalização, reconhecimento de texto, reconhecer texto, imagem, OCR, selecionar, copiar, realçar, scan, scanned, scans, text recognition, recognize text, image, Run OCR, select, copy, highlight, PDF pesquisável, salvar texto, camada de texto, idioma, searchable PDF, save text, text layer, language, parcialmente digitalizada, página mista, partly scanned, mixed page, picture of text -->
-<!-- source: 07694c4d8571 -->
+<!-- source: 9a2532da3db8 -->
 
 # Buscar e selecionar texto em páginas digitalizadas
 
@@ -28,7 +28,7 @@ O reconhecimento pode cometer erros, portanto confira tudo o que você copiar e 
 
 Para que um PDF digitalizado também possa ser pesquisado em outros apps, como Pré-Visualização, Spotlight e Acrobat, salve nele o texto reconhecido. O texto é adicionado como uma camada invisível sob cada página digitalizada, no lugar onde foi reconhecido, então as páginas continuam com a mesma aparência.
 
-- **Para salvá-lo no documento,** escolha File > Save with Recognized Text ou clique em **Save in PDF** na aba Search depois que o texto for reconhecido. Suas outras alterações também são salvas.
+- **Para salvá-lo no documento,** escolha File > Save with Recognized Text. O VectorPDF pergunta antes, porque isso altera o arquivo original: clique em **Save in This PDF**, ou em **Save a Copy** para deixar o original como está. Suas outras alterações também são salvas.
 - **Para salvá-lo em uma cópia,** escolha File > Export Document As > Searchable PDF. O documento aberto não é alterado.
 
 Em ambos os casos, o VectorPDF primeiro reconhece as páginas digitalizadas que ainda não reconheceu, mostrando o progresso. Cada página leva um momento. Você pode clicar em Cancel, e nada é salvo.

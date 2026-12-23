@@ -132,6 +132,25 @@ import Testing
         }
     }
 
+    @Test func recognitionWaitsForASearchToFinish() async throws {
+        try await withPage(scan) { url in
+            let vm = PDFViewerViewModel()
+            vm.isSearching = true
+            await vm.loadDocument(from: url.path)
+            vm.isSearching = true
+            // Asked twice, as by two searches in a row: the second joins the first.
+            let first = Task { await vm.runOCROnAllScannedPages() }, second = Task { await vm.runOCROnAllScannedPages() }
+            try await Task.sleep(for: .seconds(1))
+            #expect(vm.ocrResults.isEmpty && vm.recognitionTasks.isEmpty)
+
+            vm.isSearching = false
+            await first.value
+            await second.value
+            #expect(vm.ocrResults[0]?.fullText.contains("harbour master") == true)
+            #expect(vm.backgroundRecognition == nil)
+        }
+    }
+
     /// Pages after the 50 looked at when the document opens are found by the first search.
     @Test func aSearchRecognizesScansItGoesPast() async throws {
         let dir = try makeScratchDirectory()

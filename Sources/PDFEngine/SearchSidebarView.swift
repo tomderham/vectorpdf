@@ -88,11 +88,13 @@ struct SearchSidebarView: View {
             SearchMatchingBar(viewModel: viewModel, showsScope: viewModel.hasOtherDocumentTabs,
                               options: Binding(get: { viewModel.searchOptions }, set: { viewModel.setSearchOptions($0) }))
 
-            if viewModel.isRunningOCR {
+            let hasQuery = !viewModel.searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            // Recognition goes on quietly once there are results to look at.
+            if viewModel.isRunningOCR, viewModel.searchResults.isEmpty, !viewModel.isSearching {
                 HStack(spacing: 6) {
                     ProgressView()
                         .controlSize(.small)
-                    Text("Recognizing text in scanned pages...")
+                    Text("Recognizing text in pictures...")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     Spacer()
@@ -102,7 +104,7 @@ struct SearchSidebarView: View {
                 .background(Color(nsColor: .controlBackgroundColor).opacity(0.6))
                 .cornerRadius(6)
                 .padding(.horizontal, 8)
-            } else if !viewModel.detectedScannedPages.isEmpty {
+            } else if !hasQuery, !viewModel.isRunningOCR, !viewModel.detectedScannedPages.isEmpty {
                 HStack(spacing: 6) {
                     Image(systemName: "text.viewfinder")
                         .font(.caption)
@@ -124,31 +126,7 @@ struct SearchSidebarView: View {
                 .background(Color(nsColor: .controlBackgroundColor).opacity(0.6))
                 .cornerRadius(6)
                 .padding(.horizontal, 8)
-            } else if viewModel.canSaveRecognizedText {
-                HStack(spacing: 6) {
-                    Image(systemName: "text.viewfinder")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Text(viewModel.recognizedPageCount == 1 ? "Text recognized on 1 page" : "Text recognized on \(viewModel.recognizedPageCount) pages")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    Button("Save in PDF") {
-                        Task {
-                            await viewModel.saveWithRecognizedText()
-                        }
-                    }
-                    .buttonStyle(.borderless)
-                    .font(.caption.weight(.medium))
-                    .help("Save the document with the recognized text in it, so other apps can search and select it (File > Save with Recognized Text)")
-                }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 5)
-                .background(Color(nsColor: .controlBackgroundColor).opacity(0.6))
-                .cornerRadius(6)
-                .padding(.horizontal, 8)
             }
-            let hasQuery = !viewModel.searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             let shouldShowCount = !viewModel.searchResults.isEmpty || (hasQuery && !viewModel.isSearching && !viewModel.isRunningOCR)
             if shouldShowCount {
                 HStack {

@@ -1,5 +1,5 @@
 <!-- keywords: OCR, Scan, gescannt, Scans, Texterkennung, Text erkennen, Bild, auswählen, kopieren, hervorheben, scan, scanned, scans, text recognition, recognize text, image, Run OCR, select, copy, highlight, durchsuchbares PDF, Text sichern, Textebene, Sprache, searchable PDF, save text, text layer, language, teilweise gescannt, gemischte Seite, partly scanned, mixed page, picture of text -->
-<!-- source: 07694c4d8571 -->
+<!-- source: 9a2532da3db8 -->
 
 # Text auf gescannten Seiten suchen und auswählen
 
@@ -28,7 +28,7 @@ Bei der Erkennung können Fehler passieren. Prüfe also alles, was du kopierst u
 
 Damit ein gescanntes PDF auch in anderen Apps wie Vorschau, Spotlight und Acrobat durchsuchbar ist, sichere den erkannten Text darin. Der Text wird als unsichtbare Ebene unter jede gescannte Seite gelegt, dort, wo er erkannt wurde, sodass die Seiten gleich aussehen.
 
-- **Um ihn im Dokument zu sichern,** wähle File > Save with Recognized Text oder klicke im Tab „Search“ auf **Save in PDF**, sobald der Text erkannt ist. Deine anderen Änderungen werden ebenfalls gesichert.
+- **Um ihn im Dokument zu sichern,** wähle File > Save with Recognized Text. VectorPDF fragt vorher nach, weil dies die Originaldatei ändert: Klicke auf **Save in This PDF** oder auf **Save a Copy**, um das Original unverändert zu lassen. Deine anderen Änderungen werden ebenfalls gesichert.
 - **Um ihn in einer Kopie zu sichern,** wähle File > Export Document As > Searchable PDF. Das geöffnete Dokument bleibt unverändert.
 
 In beiden Fällen erkennt VectorPDF zuerst alle gescannten Seiten, die noch nicht erkannt sind, und zeigt den Fortschritt an. Das dauert pro Seite einen Moment. Du kannst auf „Cancel“ klicken, dann wird nichts gesichert.

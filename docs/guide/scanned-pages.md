@@ -27,7 +27,7 @@ Recognition can make mistakes, so check anything you copy that has to be exact. 
 
 To make a scanned PDF searchable in other apps too, such as Preview, Spotlight and Acrobat, save the recognized text in it. The text is added as an invisible layer under each scanned page, where it was recognized, so the pages look the same.
 
-- **To save it in the document,** choose File > Save with Recognized Text, or click **Save in PDF** in the Search tab once its text is recognized. Your other changes are saved too.
+- **To save it in the document,** choose File > Save with Recognized Text. VectorPDF asks first, because this changes the original file: click **Save in This PDF**, or **Save a Copy** to leave the original as it is. Your other changes are saved too.
 - **To save it in a copy,** choose File > Export Document As > Searchable PDF. The document you have open doesn't change.
 
 Either way, VectorPDF first recognizes any scanned pages it hasn't yet, showing its progress. This takes a moment for each page. You can click Cancel, and nothing is saved.

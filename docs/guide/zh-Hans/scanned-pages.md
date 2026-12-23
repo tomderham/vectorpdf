@@ -1,5 +1,5 @@
 <!-- keywords: 扫描, 扫描件, 文字识别, 识别文本, 图像, OCR, 选择, 拷贝, 高亮, scan, scanned, scans, text recognition, recognize text, image, Run OCR, select, copy, highlight, 可搜索的 PDF, 存储文本, 文本图层, 语言, searchable PDF, save text, text layer, language, 部分扫描, 混合页面, partly scanned, mixed page, picture of text -->
-<!-- source: 07694c4d8571 -->
+<!-- source: 9a2532da3db8 -->
 
 # 搜索和选择扫描页面上的文本
 
@@ -28,7 +28,7 @@
 
 若要让扫描的 PDF 在“预览”、Spotlight 和 Acrobat 等其他 App 中也能被搜索，请将识别出的文本存储到其中。文本会作为不可见图层添加到每个扫描页面的下方，位于识别出它的位置，因此页面外观不变。
 
-- **若要存储到文稿中，**请选取 File > Save with Recognized Text，或者在文本识别完成后点按 Search 标签页中的 **Save in PDF**。你的其他更改也会被存储。
+- **若要存储到文稿中，**请选取 File > Save with Recognized Text。由于这会更改原始文件，VectorPDF 会先询问：请点按 **Save in This PDF**，或点按 **Save a Copy** 以保持原始文件不变。你的其他更改也会被存储。
 - **若要存储到副本中，**请选取 File > Export Document As > Searchable PDF。你打开的文稿不会更改。
 
 无论哪种方式，VectorPDF 都会先识别尚未识别的扫描页面，并显示进度。每个页面都需要一点时间。你可以点按 Cancel，这样不会存储任何内容。

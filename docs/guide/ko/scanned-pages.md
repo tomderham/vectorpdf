@@ -1,5 +1,5 @@
 <!-- keywords: 스캔, 스캔한 문서, 텍스트 인식, 광학 문자 인식, 이미지, OCR, 선택, 복사, 하이라이트, scan, scanned, scans, text recognition, recognize text, image, Run OCR, select, copy, highlight, 검색 가능한 PDF, 텍스트 저장, 텍스트 레이어, 언어, searchable PDF, save text, text layer, language, 일부만 스캔된 페이지, 혼합 페이지, partly scanned, mixed page, picture of text -->
-<!-- source: 07694c4d8571 -->
+<!-- source: 9a2532da3db8 -->
 
 # 스캔한 페이지에서 텍스트 검색 및 선택하기
 
@@ -28,7 +28,7 @@
 
 스캔한 PDF를 미리보기, Spotlight, Acrobat 같은 다른 앱에서도 검색할 수 있게 하려면 인식된 텍스트를 PDF에 저장합니다. 텍스트는 인식된 위치에 각 스캔 페이지 아래의 보이지 않는 레이어로 추가되므로 페이지 모양은 그대로입니다.
 
-- **문서에 저장하려면** File > Save with Recognized Text를 선택하거나, 텍스트가 인식된 후 Search 탭에서 **Save in PDF**를 클릭합니다. 다른 변경 사항도 함께 저장됩니다.
+- **문서에 저장하려면** File > Save with Recognized Text를 선택합니다. 원본 파일이 변경되므로 VectorPDF가 먼저 확인합니다. **Save in This PDF**를 클릭하거나, 원본을 그대로 두려면 **Save a Copy**를 클릭합니다. 다른 변경 사항도 함께 저장됩니다.
 - **사본에 저장하려면** File > Export Document As > Searchable PDF를 선택합니다. 열려 있는 문서는 변경되지 않습니다.
 
 어느 쪽이든 VectorPDF는 아직 인식하지 않은 스캔 페이지를 먼저 인식하며 진행 상황을 표시합니다. 페이지마다 잠시 시간이 걸립니다. Cancel을 클릭하면 아무것도 저장되지 않습니다.

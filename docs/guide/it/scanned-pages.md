@@ -1,5 +1,5 @@
 <!-- keywords: OCR, scansione, scansionato, scansioni, riconoscimento del testo, riconoscere il testo, immagine, selezionare, copiare, evidenziare, scan, scanned, scans, text recognition, recognize text, image, Run OCR, select, copy, highlight, PDF ricercabile, salvare il testo, livello di testo, lingua, searchable PDF, save text, text layer, language, parzialmente scansionata, pagina mista, partly scanned, mixed page, picture of text -->
-<!-- source: 07694c4d8571 -->
+<!-- source: 9a2532da3db8 -->
 
 # Cercare e selezionare il testo nelle pagine scansionate
 
@@ -28,7 +28,7 @@ Il riconoscimento può commettere errori, quindi controlla tutto ciò che copi e
 
 Per rendere un PDF scansionato ricercabile anche in altre app, come Anteprima, Spotlight e Acrobat, salva al suo interno il testo riconosciuto. Il testo viene aggiunto come livello invisibile sotto ogni pagina scansionata, nel punto in cui è stato riconosciuto, quindi le pagine restano uguali.
 
-- **Per salvarlo nel documento,** scegli File > Save with Recognized Text, oppure fai clic su **Save in PDF** nel pannello Search quando il testo è stato riconosciuto. Vengono salvate anche le altre modifiche.
+- **Per salvarlo nel documento,** scegli File > Save with Recognized Text. VectorPDF chiede prima conferma, perché il file originale viene modificato: fai clic su **Save in This PDF**, oppure su **Save a Copy** per lasciare l’originale com’è. Vengono salvate anche le altre modifiche.
 - **Per salvarlo in una copia,** scegli File > Export Document As > Searchable PDF. Il documento aperto non cambia.
 
 In entrambi i casi, VectorPDF riconosce prima le pagine scansionate non ancora elaborate, mostrando l'avanzamento. Ogni pagina richiede un momento. Puoi fare clic su Cancel e non viene salvato nulla.

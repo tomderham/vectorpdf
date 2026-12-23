@@ -311,6 +311,7 @@ extension PDFViewerViewModel {
         hiddenAnnotationNumbers = hidden
         Task {
             await renderActor.setHiddenAnnotations(hidden)
+            await recognitionRenderer.setHiddenAnnotations(hidden)
             for page in changed {
                 thumbnailImages.removeValue(forKey: page)
                 if renderedPages[page] != nil {

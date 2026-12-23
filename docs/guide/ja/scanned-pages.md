@@ -1,5 +1,5 @@
 <!-- keywords: OCR, スキャン, 文字認識, テキスト認識, 画像, OCR, 選択, コピー, ハイライト, scan, scanned, scans, text recognition, recognize text, image, Run OCR, select, copy, highlight, 検索可能な PDF, テキストを保存, テキストレイヤー, 言語, searchable PDF, save text, text layer, language, 一部がスキャンのページ, 混在ページ, partly scanned, mixed page, picture of text -->
-<!-- source: 07694c4d8571 -->
+<!-- source: 9a2532da3db8 -->
 
 # スキャンしたページのテキストを検索、選択する
 
@@ -28,7 +28,7 @@
 
 スキャンした PDF をプレビュー、Spotlight、Acrobat などのほかのアプリでも検索できるようにするには、認識されたテキストを PDF に保存します。テキストは、認識された位置に、各スキャンページの下の目に見えないレイヤーとして追加されるため、ページの見た目は変わりません。
 
-- **書類に保存するには、**File > Save with Recognized Text を選択するか、テキストの認識後に Search タブの **Save in PDF** をクリックします。ほかの変更も保存されます。
+- **書類に保存するには、**File > Save with Recognized Text を選択します。元のファイルが変更されるため、VectorPDF は先に確認します。**Save in This PDF** をクリックするか、元のファイルをそのまま残すには **Save a Copy** をクリックします。ほかの変更も保存されます。
 - **コピーに保存するには、**File > Export Document As > Searchable PDF を選択します。開いている書類は変更されません。
 
 どちらの場合も、VectorPDF はまだ認識していないスキャンページを先に認識し、進行状況を表示します。1 ページごとに少し時間がかかります。Cancel をクリックすると、何も保存されません。

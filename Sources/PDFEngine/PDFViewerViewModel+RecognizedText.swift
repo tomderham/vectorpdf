@@ -66,13 +66,50 @@ extension PDFViewerViewModel {
         return recognizedPageCount > 0 || !detectedScannedPages.isEmpty
     }
 
+    /// Asks before saving recognized text in the document's own file, which can't be undone, and
+    /// offers to save it in a copy instead. `ask` shows the alert.
+    public func confirmSaveWithRecognizedText(ask: (@MainActor (NSAlert) async -> NSApplication.ModalResponse)? = nil) async {
+        guard let doc = document, canSaveRecognizedText else { return }
+        let alert = NSAlert()
+        alert.messageText = "Save Recognized Text in “\((doc.filePath as NSString).lastPathComponent)”?"
+        alert.informativeText = """
+            The text recognized in pictures and scans is added to the PDF as invisible text, so other apps can search and select it. It may contain mistakes.
+
+            Saving it in this PDF changes the original file, along with any other changes you haven’t saved, and can’t be undone. Saving a copy leaves the original as it is.
+            """
+        alert.addButton(withTitle: "Save a Copy…")      // .alertFirstButtonReturn
+        alert.addButton(withTitle: "Save in This PDF")  // .alertSecondButtonReturn
+        alert.addButton(withTitle: "Cancel")
+
+        let response: NSApplication.ModalResponse
+        if let ask {
+            response = await ask(alert)
+        } else if Self.isRunningTests {
+            return
+        } else if let window = currentWindow ?? NSApplication.shared.keyWindow {
+            guard window.attachedSheet == nil else { return }
+            response = await alert.beginSheetModal(for: window)
+            // Out of the way of the next sheet.
+            alert.window.orderOut(nil)
+        } else {
+            response = alert.runModal()
+        }
+        // The document may have been closed or replaced while the alert was up.
+        guard document === doc else { return }
+        switch response {
+        case .alertFirstButtonReturn: exportSearchablePDF()
+        case .alertSecondButtonReturn: await saveWithRecognizedText()
+        default: break
+        }
+    }
+
     /// Saves the document with the text recognized on its scanned pages written into them, so
     /// other apps can search, select and copy it. Recognizes the scanned pages not done yet first.
     /// Other unsaved changes are saved too, and the document is opened again from the file.
     public func saveWithRecognizedText() async {
         guard let doc = document, canSaveRecognizedText else { return }
         flushPendingFormEdits()
-        guard await recognizeAllScannedPagesShowingProgress(title: "Recognizing text in scanned pages…"),
+        guard await recognizeAllScannedPagesShowingProgress(title: "Recognizing text in pictures…"),
               document === doc else { return }
         await writeRecognizedText(of: doc, to: URL(fileURLWithPath: doc.filePath))
     }
@@ -89,13 +126,13 @@ extension PDFViewerViewModel {
         panel.nameFieldStringValue = "\(baseName) (Searchable).pdf"
         panel.prompt = "Save"
         panel.title = "Save as Searchable PDF"
-        panel.message = "Text is recognized on scanned pages and saved in the copy, so other apps can search and select it."
+        panel.message = "Text is recognized in pictures and scans and saved in the copy, so other apps can search and select it."
 
         let completion: (NSApplication.ModalResponse) -> Void = { [weak self] response in
             guard response == .OK, let url = panel.url else { return }
             Task { @MainActor in
                 guard let self, self.document === doc else { return }
-                guard await self.recognizeAllScannedPagesShowingProgress(title: "Recognizing text in scanned pages…"),
+                guard await self.recognizeAllScannedPagesShowingProgress(title: "Recognizing text in pictures…"),
                       self.document === doc else { return }
                 await self.writeRecognizedText(of: doc, to: url)
             }

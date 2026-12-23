@@ -95,6 +95,7 @@ extension PDFViewerViewModel {
             let states = doc.layerStates()
             await renderActor.setLayerStates(states)
             await searchActor.setLayerStates(states)
+            await recognitionRenderer.setLayerStates(states)
             guard document === doc, layerGeneration == generation else { return }
             for page in pages {
                 await renderPage(page, replacing: true)

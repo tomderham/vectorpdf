@@ -417,8 +417,8 @@ struct VectorPDF: App {
             .keyboardShortcut("s", modifiers: [.command, .option])
             .disabled(!canEditDocument)
 
-            Button("Save with Recognized Text") {
-                Task { await resolvedViewModel?.saveWithRecognizedText() }
+            Button("Save with Recognized Text...") {
+                Task { await resolvedViewModel?.confirmSaveWithRecognizedText() }
             }
             .disabled(!canEditDocument || !coordinator.canSaveActiveRecognizedText)
 

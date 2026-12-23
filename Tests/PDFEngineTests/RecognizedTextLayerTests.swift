@@ -234,6 +234,30 @@ func makeScannedPDF(at url: URL, images: [CGImage], pageSize: CGSize = CGSize(wi
         #expect(!vm.canSaveRecognizedText)
     }
 
+    @Test func savingInTheOriginalAsksFirst() async throws {
+        let dir = try makeScratchDirectory()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let size = CGSize(width: 612, height: 792)
+        let source = dir.appendingPathComponent("Scan.pdf")
+        makeScannedPDF(at: source, images: [makeTextImage(lines: ["Invoice number 4471"], pageSize: size)], pageSize: size)
+        let original = try Data(contentsOf: source)
+        let vm = PDFViewerViewModel()
+        await vm.loadDocument(from: source.path)
+        await vm.runOCR(onPageIndex: 0)
+
+        var titles: [String] = []
+        await vm.confirmSaveWithRecognizedText { alert in
+            titles = alert.buttons.map(\.title)
+            return .alertThirdButtonReturn
+        }
+        // Return, the first button, mustn't overwrite the original.
+        #expect(titles == ["Save a Copy…", "Save in This PDF", "Cancel"])
+        #expect(try Data(contentsOf: source) == original)
+
+        await vm.confirmSaveWithRecognizedText { _ in .alertSecondButtonReturn }
+        #expect(try PDFDocumentCore(filePath: source.path).extractText(pageIndex: 0)?.contains("4471") == true)
+    }
+
     @Test func aDocumentWithoutScannedPagesHasNothingToSave() async throws {
         let dir = try makeScratchDirectory()
         defer { try? FileManager.default.removeItem(at: dir) }

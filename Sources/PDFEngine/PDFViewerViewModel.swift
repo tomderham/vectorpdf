@@ -670,10 +670,15 @@ public final class PDFViewerViewModel: ObservableObject {
         didSet {
             checkedPartlyScannedPages = []
             recognitionTasks = [:]
+            backgroundRecognition = nil
         }
     }
     /// Pages being recognized, so one wanted twice at once is only done once.
     var recognitionTasks: [Int: Task<Void, Never>] = [:]
+    /// Recognition of every scanned page, while it's under way (see `runOCROnAllScannedPages`).
+    var backgroundRecognition: Task<Void, Never>?
+    /// Searches by `searchWholeDocument` under way.
+    var wholeDocumentSearchCount = 0
     
     // MARK: - Edit & Redact Toolbar State
     @Published public var isRedactionBarVisible: Bool = false {
@@ -792,6 +797,8 @@ public final class PDFViewerViewModel: ObservableObject {
     // recorded drawing commands, much lighter than a rasterized bitmap, so caching more is cheap.
     let renderActor = PDFRenderActor(cacheCapacity: 12)
     let searchActor = PDFSearchActor()
+    /// Draws pages for recognition, so pages on screen never wait behind it.
+    let recognitionRenderer = PDFRenderActor(cacheCapacity: 1)
     var searchTask: Task<Void, Never>?
     var debouncedWidgetTasks: [String: Task<Void, Never>] = [:]
     var pendingWidgetValues: [String: (pageIndex: Int, widgetIndex: Int, value: String)] = [:]
@@ -1121,6 +1128,7 @@ public final class PDFViewerViewModel: ObservableObject {
             try await renderActor.openDocument(filePath: actualPath, password: password)
             isRenderActorReady = true
             try await searchActor.openDocument(filePath: actualPath, password: password)
+            try await recognitionRenderer.openDocument(filePath: actualPath, password: password)
             searchContentVersion = UUID()
             repeatRedactionSearchOfOldPages()
 
