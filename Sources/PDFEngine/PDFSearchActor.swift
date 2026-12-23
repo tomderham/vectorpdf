@@ -104,16 +104,24 @@ final class SearchWorkerPool: Sendable {
         var checkOuts = 0
     }
     private let state: Mutex<State>
-    /// The layer states workers are given as they're checked out; empty for the document's own.
-    private let layerStates = Mutex(PDFLayerStates())
+    let pageCount: Int
+    /// The layer states workers are given as they're checked out (empty for the document's own),
+    /// and the text read with them.
+    private let layers: Mutex<(states: PDFLayerStates, cache: PageTextCache)>
 
     init(first: SearchResource, filePath: String, password: String?, capacity: Int, idleTrimDelay: TimeInterval = 60) {
         self.filePath = filePath
         self.password = password
         self.capacity = capacity
         self.idleTrimDelay = idleTrimDelay
+        self.pageCount = first.pageCount
         self.state = Mutex(State(idle: [first]))
+        self.layers = Mutex((PDFLayerStates(), PageTextCache(pageCount: first.pageCount)))
     }
+
+    /// The text read so far. Ask for it before checking out a worker to fill it: a worker checked
+    /// out after shows the same layers, or if they've changed since, a newer cache is in use.
+    var textCache: PageTextCache { layers.withLock { $0.cache } }
 
     var isClosed: Bool { state.withLock { $0.closed } }
 
@@ -122,7 +130,11 @@ final class SearchWorkerPool: Sendable {
 
     /// Shows and hides layers in every worker from the next search on.
     func setLayerStates(_ states: PDFLayerStates) {
-        layerStates.withLock { $0 = states }
+        layers.withLock { layers in
+            guard states != layers.states else { return }
+            // The text read so far may be missing a layer now shown, or have one now hidden.
+            layers = (states, PageTextCache(pageCount: pageCount))
+        }
     }
 
     /// An idle worker, or a new one; nil once closed or if the document can't be opened again.
@@ -138,7 +150,7 @@ final class SearchWorkerPool: Sendable {
             state.withLock { $0.inUse -= 1 }
             return nil
         }
-        worker.applyLayerStates(layerStates.withLock { $0 })
+        worker.applyLayerStates(layers.withLock { $0.states })
         return worker
     }
 
@@ -197,6 +209,87 @@ private final class PageQueue: Sendable {
             return state.pages[state.next]
         }
     }
+
+    /// Puts back a page taken but not searched.
+    func putBack(_ page: Int) {
+        state.withLock { $0.pages.append(page) }
+    }
+}
+
+/// A search's worker, checked out of the pool only once there's a page whose text isn't known, so
+/// a search of text already read opens no more copies of the document. Used by one task.
+private final class WorkerOnDemand {
+    private let pool: SearchWorkerPool
+    private var worker: SearchResource?
+
+    init(_ pool: SearchWorkerPool) {
+        self.pool = pool
+    }
+
+    /// Nil if the document can't be opened again, or another has been opened.
+    func get() -> SearchResource? {
+        if worker == nil { worker = pool.checkOut() }
+        return worker
+    }
+
+    deinit {
+        if let worker { pool.checkIn(worker) }
+    }
+}
+
+/// A page read by a search worker, its text loaded when first needed. Let go of it before the worker.
+private final class LoadedPage {
+    private let pageIndex: Int
+    private let worker: WorkerOnDemand
+    private var loaded: (ctx: FZContext, page: FZPage, stext: FZStextPage, bounds: fz_rect)?
+
+    init(_ pageIndex: Int, of worker: WorkerOnDemand) {
+        self.pageIndex = pageIndex
+        self.worker = worker
+    }
+
+    private func load() -> (ctx: FZContext, page: FZPage, stext: FZStextPage, bounds: fz_rect)? {
+        if let loaded { return loaded }
+        guard let resource = worker.get() else { return nil }
+        let ctx = resource.ctx
+        var pagePtr: FZPage?
+        guard mupdf_page_load(ctx, resource.doc, Int32(pageIndex), &pagePtr, nil) == 0, let page = pagePtr else { return nil }
+        var stextPtr: FZStextPage?
+        guard mupdf_stext_page_load(ctx, page, &stextPtr, nil) == 0, let stext = stextPtr else {
+            mupdf_page_drop(ctx, page)
+            return nil
+        }
+        var bounds = fz_rect()
+        mupdf_page_bounds(ctx, page, &bounds, nil)
+        loaded = (ctx, page, stext, bounds)
+        return loaded
+    }
+
+    private static func cgRect(_ r: fz_rect) -> CGRect {
+        CGRect(x: CGFloat(r.x0), y: CGFloat(r.y0), width: CGFloat(r.x1 - r.x0), height: CGFloat(r.y1 - r.y0))
+    }
+
+    /// Fast plain text, extracted in C, to pass over pages without a match.
+    func searchText() -> PageSearchText? {
+        guard let (ctx, _, stext, bounds) = load() else { return nil }
+        var plain = ""
+        if let cText = mupdf_stext_page_text(ctx, stext) {
+            plain = String(cString: cText)
+            mupdf_free(ctx, cText)
+        }
+        return PageSearchText(plain: plain, scan: PageScan(stext: stext, bounds: bounds), bounds: Self.cgRect(bounds))
+    }
+
+    func structured() -> StructuredPage? {
+        guard let (_, _, stext, bounds) = load() else { return nil }
+        return StructuredPage.load(fromStext: stext, pageIndex: pageIndex, pageBounds: Self.cgRect(bounds))
+    }
+
+    deinit {
+        guard let loaded else { return }
+        mupdf_stext_page_drop(loaded.ctx, loaded.stext)
+        mupdf_page_drop(loaded.ctx, loaded.page)
+    }
 }
 
 public actor PDFSearchActor {
@@ -243,46 +336,18 @@ public actor PDFSearchActor {
         let workerCount = self.workerCount
         return AsyncStream<SearchResult> { continuation in
             let task = Task {
-                guard let pool, let first = pool.checkOut() else {
-                    continuation.finish()
-                    return
-                }
                 let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-                guard !trimmed.isEmpty else {
-                    pool.checkIn(first)
+                guard let pool, !pool.isClosed, !trimmed.isEmpty, pool.pageCount > 0 else {
                     continuation.finish()
                     return
                 }
-                
-                let totalPages = first.pageCount
-                guard totalPages > 0 else {
-                    pool.checkIn(first)
+                let totalPages = pool.pageCount
+                let cache = pool.textCache
+
+                guard let (regex, ignored) = Self.expression(for: query, options: options) else {
                     continuation.finish()
                     return
                 }
-                
-                var pattern: String
-                if options.isRegex {
-                    pattern = options.wholeWord ? SmartRegexBuilder.applyWholeWord(query) : query
-                } else if options.smartSearch {
-                    pattern = SmartRegexBuilder.buildPattern(from: query)
-                    if options.wholeWord {
-                        pattern = SmartRegexBuilder.applyWholeWord(pattern)
-                    }
-                } else {
-                    pattern = SmartRegexBuilder.buildLiteralPattern(from: query)
-                    if options.wholeWord {
-                        pattern = SmartRegexBuilder.applyWholeWord(pattern)
-                    }
-                }
-                let regexOptions: NSRegularExpression.Options = options.matchCase ? [] : [.caseInsensitive]
-                guard !pattern.isEmpty,
-                      let regex = try? NSRegularExpression(pattern: pattern, options: regexOptions) else {
-                    pool.checkIn(first)
-                    continuation.finish()
-                    return
-                }
-                let ignored = options.smartSearch && !options.isRegex ? IgnoredSearchPattern.combinedRegex(options.ignoredPatterns) : nil
                 
                 // Build 3-slice prioritized search sequence:
                 // 1. Local ±50 page window around nearPage (immediate ~30ms hits)
@@ -298,28 +363,34 @@ public actor PDFSearchActor {
                 
                 // Workers take the next page from the shared queue, so the pages around nearPage
                 // still report first. Cancelling this task cancels them all.
-                await withTaskGroup(of: Void.self) { group in
-                    for i in 0..<min(workerCount, totalPages) {
-                        group.addTask {
-                            guard let worker = i == 0 ? first : pool.checkOut() else { return }
-                            defer { pool.checkIn(worker) }
-                            var pagesDone = 0
-                            // Stop too when another document is opened.
-                            while !Task.isCancelled, !pool.isClosed, let pageIdx = queue.take() {
-                                let results = autoreleasepool {
-                                    Self.matches(onPage: pageIdx, of: worker, regex: regex, ignored: ignored, ocr: ocrPages[pageIdx])
-                                }
-                                for result in results {
-                                    continuation.yield(result)
-                                }
-                                pagesDone += 1
-                                if pagesDone % 5 == 0 {
-                                    await Task.yield()
-                                }
-                            }
+                @Sendable func searchPages() async {
+                    let worker = WorkerOnDemand(pool)
+                    var pagesDone = 0
+                    // Stop too when another document is opened.
+                    while !Task.isCancelled, !pool.isClosed, let pageIdx = queue.take() {
+                        let results = autoreleasepool {
+                            Self.matches(onPage: pageIdx, of: worker, cache: cache, regex: regex, ignored: ignored, ocr: ocrPages[pageIdx])
+                        }
+                        guard let results else {
+                            queue.putBack(pageIdx)
+                            return
+                        }
+                        for result in results {
+                            continuation.yield(result)
+                        }
+                        pagesDone += 1
+                        if pagesDone % 5 == 0 {
+                            await Task.yield()
                         }
                     }
                 }
+                await withTaskGroup(of: Void.self) { group in
+                    for _ in 0..<min(workerCount, totalPages) {
+                        group.addTask { await searchPages() }
+                    }
+                }
+                // Any page put back when the others had already finished.
+                await searchPages()
                 // MuPDF's store is shared by every context and bounded by its own limit, which
                 // evicts only what nothing is using; emptying it would free items other
                 // threads are using (see Vendor/README.md, Backported patches).
@@ -332,32 +403,44 @@ public actor PDFSearchActor {
         }
     }
 
-    /// The matches on one page, in reading order: in its text, or if it has none there, in the
-    /// page's OCR result. Uses only `worker`, so workers can run it at the same time.
-    private static func matches(onPage pageIdx: Int, of worker: SearchResource, regex: NSRegularExpression, ignored: NSRegularExpression?, ocr: PDFOCRPageResult?) -> [SearchResult] {
-        let ctx = worker.ctx
-        let doc = worker.doc
-        var results: [SearchResult] = []
-                
-        var pagePtr: FZPage?
-        guard mupdf_page_load(ctx, doc, Int32(pageIdx), &pagePtr, nil) == 0, let page = pagePtr else {
-            return []
-        }
-        defer { mupdf_page_drop(ctx, page) }
-
-        var stextPtr: FZStextPage?
-        guard mupdf_stext_page_load(ctx, page, &stextPtr, nil) == 0, let stext = stextPtr else {
-            return []
-        }
-        defer { mupdf_stext_page_drop(ctx, stext) }
-
-        // Fast plain text extraction in C to filter non-matching pages
-        let pageText: String
-        if let cText = mupdf_stext_page_text(ctx, stext) {
-            pageText = String(cString: cText)
-            mupdf_free(ctx, cText)
+    /// What `query` looks for, and what it looks past; nil for a pattern that isn't one.
+    private static func expression(for query: String, options: SearchOptions) -> (regex: NSRegularExpression, ignored: NSRegularExpression?)? {
+        var pattern: String
+        if options.isRegex {
+            pattern = query
+        } else if options.smartSearch {
+            pattern = SmartRegexBuilder.buildPattern(from: query)
         } else {
-            pageText = ""
+            pattern = SmartRegexBuilder.buildLiteralPattern(from: query)
+        }
+        if options.wholeWord { pattern = SmartRegexBuilder.applyWholeWord(pattern) }
+        guard !pattern.isEmpty,
+              let regex = try? NSRegularExpression(pattern: pattern, options: options.matchCase ? [] : [.caseInsensitive]) else { return nil }
+        let ignored = options.smartSearch && !options.isRegex ? IgnoredSearchPattern.combinedRegex(options.ignoredPatterns) : nil
+        return (regex, ignored)
+    }
+
+    /// Pages that may have text nothing has read (see `PageScan`), known once a search has gone
+    /// through the document; nil before.
+    func scannedPages() -> (whole: [Int], part: [Int])? {
+        pool?.textCache.scannedPages
+    }
+
+    /// The matches on one page, in reading order: in its text, and in what recognition read in
+    /// its pictures. Uses only `worker` (and `cache`, which any may), so workers can run it at the
+    /// same time. Nil if the page's text isn't known and there's no worker to read it.
+    private static func matches(onPage pageIdx: Int, of worker: WorkerOnDemand, cache: PageTextCache, regex: NSRegularExpression, ignored: NSRegularExpression?, ocr: PDFOCRPageResult?) -> [SearchResult]? {
+        let knownText = cache.text(pageIdx)
+        let page = LoadedPage(pageIdx, of: worker)
+        let text: PageSearchText
+        if let knownText {
+            text = knownText
+        } else {
+            guard worker.get() != nil else { return nil }
+            // A page that can't be read has nothing to find.
+            guard let read = page.searchText() else { return [] }
+            text = read
+            cache.keep(text, page: pageIdx)
         }
 
         func matches(_ text: String) -> Bool {
@@ -370,56 +453,43 @@ public actor PDFSearchActor {
         func withoutIgnored(_ text: String) -> String {
             ignored.map { $0.stringByReplacingMatches(in: text, range: NSRange(location: 0, length: (text as NSString).length), withTemplate: "") } ?? text
         }
-        let joined = Self.joiningWrappedLines(pageText)
-        let unhyphenated = Self.joiningWrappedLines(pageText, droppingHyphens: true)
-        let hasStextMatch = matches(pageText) || matches(joined) || matches(unhyphenated)
-            || (ignored != nil && (matches(withoutIgnored(joined)) || matches(withoutIgnored(unhyphenated))))
+        let joined = text.joined ?? text.plain
+        let hasStextMatch = matches(text.plain) || text.joined.map(matches) == true || text.unhyphenated.map(matches) == true
+            || (ignored != nil && (matches(withoutIgnored(joined)) || text.unhyphenated.map { matches(withoutIgnored($0)) } == true))
 
-        if !hasStextMatch {
-            if let ocr {
-                for line in ocr.lines {
-                    if Task.isCancelled { break }
-                    let lineString = line.text as NSString
-                    guard lineString.length > 0 else { continue }
-                    let lineMatches = regex.matches(in: line.text, options: [], range: NSRange(location: 0, length: lineString.length))
-                    for match in lineMatches {
-                        if Task.isCancelled { break }
-                        let matchedStr = lineString.substring(with: match.range)
-                        let start = max(0, match.range.location - 30)
-                        let end = min(lineString.length, match.range.location + match.range.length + 30)
-                        var snippet = lineString.substring(with: NSRange(location: start, length: end - start))
-                        if start > 0 { snippet = "..." + snippet }
-                        if end < lineString.length { snippet = snippet + "..." }
-
-                        let totalLen = CGFloat(max(1, lineString.length))
-                        let startRatio = CGFloat(match.range.location) / totalLen
-                        let lenRatio = CGFloat(match.range.length) / totalLen
-
-                        // Slice of the line's outline (min 6pt), following any slant.
-                        let lineLength = hypot(line.quad.ur.x - line.quad.ul.x, line.quad.ur.y - line.quad.ul.y)
-                        let minFraction = lineLength > 0 ? 6.0 / lineLength : 0
-                        let endRatio = min(1, startRatio + max(lenRatio, minFraction))
-                        let matchQuad = line.quad.slice(from: startRatio, to: endRatio)
-
-                        results.append(SearchResult(
-                            pageIndex: pageIdx,
-                            matchedText: matchedStr,
-                            snippet: snippet,
-                            highlightQuads: [matchQuad]
-                        ))
-                    }
-                }
+        var results: [SearchResult] = []
+        if hasStextMatch {
+            let index: PageSearchIndex
+            if let known = cache.index(pageIdx) {
+                index = known
+            } else {
+                guard worker.get() != nil else { return nil }
+                guard let structured = page.structured() else { return [] }
+                index = PageSearchIndex(structured)
+                cache.keep(index, page: pageIdx)
             }
-            return results
+            results = Self.matches(in: index, onPage: pageIdx, regex: regex, ignored: ignored)
         }
+        guard let ocr, !ocr.lines.isEmpty else { return results }
+        let recognized = Self.matches(in: cache.recognizedIndex(ocr, page: pageIdx, bounds: text.bounds), onPage: pageIdx, regex: regex, ignored: ignored)
+        // Each among the page's own by how far down it is.
+        for result in recognized {
+            let top = result.rect.minY
+            results.insert(result, at: results.firstIndex { $0.rect.minY > top } ?? results.count)
+        }
+        return results
+    }
 
-        var rect = fz_rect()
-        mupdf_page_bounds(ctx, page, &rect, nil)
-        let pageBounds = CGRect(x: CGFloat(rect.x0), y: CGFloat(rect.y0), width: CGFloat(rect.x1 - rect.x0), height: CGFloat(rect.y1 - rect.y0))
+    /// The matches in text recognized on a page, to add to a search already done.
+    static func matches(inRecognized ocr: PDFOCRPageResult, bounds: CGRect, query: String, options: SearchOptions) -> [SearchResult] {
+        guard let (regex, ignored) = expression(for: query, options: options) else { return [] }
+        return matches(in: PageSearchIndex(ocr.structuredPage(bounds: bounds)), onPage: ocr.pageIndex, regex: regex, ignored: ignored)
+    }
 
-        let structuredPage = StructuredPage.load(fromStext: stext, pageIndex: pageIdx, pageBounds: pageBounds)
-        let (indexedText, charQuads, lineBreakHyphens) = structuredPage.searchableIndex
+    private static func matches(in index: PageSearchIndex, onPage pageIdx: Int, regex: NSRegularExpression, ignored: NSRegularExpression?) -> [SearchResult] {
+        let indexedText = index.text
         let nsIndexed = indexedText as NSString
+        var results: [SearchResult] = []
         // Each match: its range in the index, its text, and the index units it
         // covers — all of them, or all but an ignored pattern's in the middle.
         var found = regex.matches(in: indexedText, options: [], range: NSRange(location: 0, length: nsIndexed.length)).map {
@@ -427,7 +497,7 @@ public actor PDFSearchActor {
         }
         // A hyphen kept at a line break may still split a word: a table cell
         // wraps "DENIED_STA_AFFILIAT-" / "ED_WITH…", so also search without them.
-        var removed = lineBreakHyphens.map { NSRange(location: $0, length: 1) }
+        var removed = index.lineBreakHyphens.map { NSRange(location: $0, length: 1) }
         if let ignored {
             removed += ignored.matches(in: indexedText, range: NSRange(location: 0, length: nsIndexed.length)).map(\.range)
         }
@@ -457,9 +527,9 @@ public actor PDFSearchActor {
                 if let last = runs.last?.last, unit == last + 1 { runs[runs.count - 1].append(unit) } else { runs.append([unit]) }
             }
             let finalQuads = runs.flatMap { run -> [PDFQuad] in
-                let rawQuads = run.compactMap { $0 < charQuads.count ? charQuads[$0] : nil }
+                let rawQuads = run.compactMap { index.quad(at: $0) }
                 let merged = rawQuads.mergedLineQuads()
-                return merged.isEmpty ? rawQuads : merged
+                return (merged.isEmpty ? rawQuads : merged).map { index.transform.isIdentity ? $0 : $0.applying(index.transform) }
             }
 
             results.append(SearchResult(

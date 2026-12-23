@@ -46,10 +46,11 @@ A fast, native macOS PDF reader for technical papers, specifications, and drawin
 - **Measurement & takeoff:** Scale calibration, length, perimeter, area, and angle measurements stored in the PDF (ISO 32000 viewport), and a takeoff summary table.
 
 **Editing & security**
-- **Page management:** Rotate, delete, reorder, duplicate, insert blank or imported pages, extract pages, and split a PDF.
+- **Page management:** Rotate, crop, delete, reorder, duplicate, insert blank or imported pages, extract pages, and split a PDF.
+- **Combine files:** Make one PDF from several PDFs and pictures (JPEG, PNG, HEIC, TIFF), keeping their outlines, links and form fields.
 - **Redaction:** Region and find-and-redact (text, regex, SSN, credit card, email, phone, date) with true content removal: text, image pixels, and line art under the region are deleted from the file, along with any annotations and form fields that touch it, and earlier revisions are not kept on save.
 - **Encryption:** Open password-protected PDFs and save copies encrypted with AES-256.
-- **On-device OCR** of scanned pages using Apple Vision, making them searchable; highlights follow slanted text on skewed scans.
+- **On-device OCR** of scanned pages, and of scans on pages with other text, using Apple Vision, making them searchable; highlights follow slanted text on skewed scans.
 
 **Export & print**
 - **Export:** Plain text, Word (.docx), SVG (one file per page, text as vector paths), and flattened PDF; annotation summary export; printing through MuPDF so output matches the on-screen rendering.

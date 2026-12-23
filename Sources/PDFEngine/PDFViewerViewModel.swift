@@ -260,7 +260,11 @@ public final class PDFViewerViewModel: ObservableObject {
     // Page Metadata
     @Published public var pageLinks: [Int: [SnapshotTarget]] = [:]
     @Published public var pageStructuredData: [Int: StructuredPage] = [:] {
-        didSet { runningLineBoxes.removeAll() }
+        didSet {
+            runningLineBoxes.removeAll()
+            // Made of these and the text recognized.
+            if !ocrTextPages.isEmpty { ocrTextPages.removeAll() }
+        }
     }
     /// The running headers and footers of pages a selection has crossed (see `runningLines(on:)`).
     var runningLineBoxes: [Int: [CGRect]] = [:]
@@ -597,6 +601,8 @@ public final class PDFViewerViewModel: ObservableObject {
     @Published public var isShowingDocumentProperties: Bool = false
     @Published public var isShowingSplitPDF: Bool = false
     @Published public var isShowingPageMarks: Bool = false
+    /// The pages about to be cropped, while the sheet is open.
+    @Published public var cropRequest: PageCropRequest? = nil
     /// Where a signature with a certificate is about to go, while its sheet is open.
     @Published public var certificateSignaturePlacement: CertificateSignaturePlacement? = nil
     /// Headings found for an outline, while the sheet to check them is open.
@@ -627,8 +633,20 @@ public final class PDFViewerViewModel: ObservableObject {
         }
     }
     @Published public var detectedScannedPages: Set<Int> = []
+    /// Pages with text and a picture that have been looked at for text in the picture, whether or
+    /// not there was any (see `isPartlyScanned`).
+    var checkedPartlyScannedPages: Set<Int> = []
+    /// The pages whose recognized text the last search of this document looked in.
+    var recognizedPagesSearched: Set<Int> = []
     /// Incremented when page indices change to invalidate in-flight OCR requests.
-    var ocrGeneration = 0
+    var ocrGeneration = 0 {
+        didSet {
+            checkedPartlyScannedPages = []
+            recognitionTasks = [:]
+        }
+    }
+    /// Pages being recognized, so one wanted twice at once is only done once.
+    var recognitionTasks: [Int: Task<Void, Never>] = [:]
     
     // MARK: - Edit & Redact Toolbar State
     @Published public var isRedactionBarVisible: Bool = false {
@@ -832,7 +850,7 @@ public final class PDFViewerViewModel: ObservableObject {
             MainActor.assumeIsolated {
                 guard let self = self, let doc = self.document else { return }
                 if let saved = ReadingStateManager.shared.state(for: doc.filePath) {
-                    self.activeSnapshots = saved.snapshots
+                    self.activeSnapshots = self.movedByUnsavedCrops(saved.snapshots)
                     self.regenerateMissingThumbnails()
                     if !self.isTransientWindow {
                         self.recentSearches = saved.recentSearches ?? []

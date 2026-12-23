@@ -251,6 +251,11 @@ public struct StructuredPage: Sendable {
             .joined(separator: "\n\n")
     }
     
+    /// Whether the page has any text but spaces.
+    var hasText: Bool {
+        blocks.contains { $0.type == .text && $0.lines.contains { $0.characters.contains { !$0.char.isWhitespace } } }
+    }
+
     public var allLines: [TextLine] {
         blocks.flatMap { $0.lines }
     }

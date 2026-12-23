@@ -129,7 +129,7 @@ struct SearchSidebarView: View {
                     Image(systemName: "text.viewfinder")
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                    Text(viewModel.ocrResults.count == 1 ? "Text recognized on 1 page" : "Text recognized on \(viewModel.ocrResults.count) pages")
+                    Text(viewModel.recognizedPageCount == 1 ? "Text recognized on 1 page" : "Text recognized on \(viewModel.recognizedPageCount) pages")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     Spacer()

@@ -63,7 +63,7 @@ extension PDFViewerViewModel {
     /// A PDF with scanned pages, whose recognized text can be saved in it.
     public var canSaveRecognizedText: Bool {
         guard let doc = document, doc.isPDF, !isReadOnlyDocument else { return false }
-        return !ocrResults.isEmpty || !detectedScannedPages.isEmpty
+        return recognizedPageCount > 0 || !detectedScannedPages.isEmpty
     }
 
     /// Saves the document with the text recognized on its scanned pages written into them, so
@@ -112,11 +112,9 @@ extension PDFViewerViewModel {
     func recognizeAllScannedPagesShowingProgress(title: String) async -> Bool {
         guard let doc = document else { return false }
         let generation = ocrGeneration
-        let scanned = await Task.detached(priority: .userInitiated) {
-            (0..<doc.pageCount).filter { doc.isScannedPage(pageIndex: $0) }
-        }.value
+        let scans = await Self.scans(in: doc, pages: 0..<doc.pageCount)
         guard document === doc, ocrGeneration == generation else { return false }
-        let pages = scanned.filter { ocrResults[$0] == nil }
+        let pages = (scans.whole + scans.part).sorted().filter { ocrResults[$0] == nil }
         guard !pages.isEmpty else { return true }
 
         let progress = RecognitionProgress(total: pages.count)
@@ -133,9 +131,7 @@ extension PDFViewerViewModel {
         }
         for page in pages {
             guard !progress.isCancelled, document === doc, ocrGeneration == generation else { return false }
-            if ocrResults[page] == nil {
-                await runOCR(onPageIndex: page)
-            }
+            await recognizeIfScanned(page, isPart: scans.part.contains(page))
             progress.done += 1
         }
         return !progress.isCancelled && document === doc && ocrGeneration == generation

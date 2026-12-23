@@ -308,7 +308,7 @@ extension PDFViewerViewModel {
             for: doc.filePath,
             lastPageIndex: currentPageIndex,
             zoomScale: zoomScale,
-            snapshots: activeSnapshots,
+            snapshots: anchorsForSavedFile,
             recentSearches: list
         )
         NotificationCenter.default.post(
@@ -322,7 +322,9 @@ extension PDFViewerViewModel {
     /// Text recognized on scanned pages counts too. Empty until the document has finished opening.
     public func searchWholeDocument(_ query: String, options: SearchOptions = SearchOptions()) async -> [SearchResult] {
         guard isRenderActorReady, document != nil else { return [] }
-        return (try? await searchActor.search(query: query, options: withIgnoredPatterns(options), ocrPages: ocrResults)) ?? []
+        let results = (try? await searchActor.search(query: query, options: withIgnoredPatterns(options), ocrPages: ocrResults)) ?? []
+        await noteScannedPagesSearched(lookingAtPictures: false)
+        return results
     }
 
     /// `options` with the ignored patterns from Settings.
@@ -381,6 +383,7 @@ extension PDFViewerViewModel {
             try? await Task.sleep(nanoseconds: 120_000_000)
             guard !Task.isCancelled else { return }
 
+            recognizedPagesSearched = Set(ocrResults.keys)
             let stream = await searchActor.searchStream(query: query, nearPage: currentNear, options: options, ocrPages: ocrResults)
             var buffer: [SearchResult] = []
             var earlyResultsBuffer: [SearchResult] = []
@@ -420,8 +423,36 @@ extension PDFViewerViewModel {
                         self.navigateToMatch(at: idx, shouldScrollList: true)
                     }
                 }
+                self.addMatches(inRecognizedPages: self.ocrResults.keys.filter { !self.recognizedPagesSearched.contains($0) })
+                await self.recognizeScannedPagesSearched()
             }
         }
+    }
+
+    /// Recognizes the scanned pages the search has gone past, beyond those recognized when the
+    /// document opened; what's found on them is added to its results.
+    private func recognizeScannedPagesSearched() async {
+        await noteScannedPagesSearched(lookingAtPictures: true)
+        guard !Task.isCancelled, !detectedScannedPages.isEmpty, !isRunningOCR else { return }
+        // Not part of the search, so the next one doesn't stop it.
+        Task { [weak self] in await self?.runOCROnAllScannedPages() }
+    }
+
+    /// Adds what the current search finds in text recognized since it began, leaving the result
+    /// chosen as it is. A search still running does this when it ends.
+    func addMatches(inRecognizedPages pages: some Sequence<Int>) {
+        let query = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty, !isSearching, let doc = document else { return }
+        let options = withIgnoredPatterns(searchOptions)
+        var found: [SearchResult] = []
+        for page in pages where !recognizedPagesSearched.contains(page) {
+            guard let recognized = ocrResults[page], page < doc.pageCount else { continue }
+            recognizedPagesSearched.insert(page)
+            found += PDFSearchActor.matches(inRecognized: recognized, bounds: doc.pageBounds[page], query: query, options: options)
+        }
+        guard !found.isEmpty else { return }
+        var hasMatch = activeSearchMatchId != nil
+        flushSearchBuffer(&found, nearPage: currentPageIndex, hasSetInitialMatch: &hasMatch)
     }
 
     private func selectInitialMatchIndex(nearPage: Int) -> Int {

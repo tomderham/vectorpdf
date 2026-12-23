@@ -72,6 +72,68 @@ public struct PDFOCRPageResult: Sendable, Codable, Equatable {
         return StructuredPage(pageIndex: pageIndex, bounds: bounds, blocks: Self.blocks(of: textLines), pageTransform: toPage)
     }
 
+    /// `native`, the page's own text, with the recognized text among it where it is on the page:
+    /// for a page only part of which is a scan. Just the recognized text when there's no other.
+    func structuredPage(addedTo native: StructuredPage) -> StructuredPage {
+        guard native.hasText else { return structuredPage(bounds: native.bounds) }
+        guard !lines.isEmpty else { return native }
+        // The page's own text is upright, so this is held as it lies.
+        let textLines = lines.compactMap { line -> TextLine? in
+            let characters = Self.characters(of: line, toUpright: .identity)
+            return characters.isEmpty ? nil : TextLine(bbox: line.boundingBox, characters: characters)
+        }
+        var blocks = native.blocks
+        for block in Self.blocks(of: textLines) {
+            let place = blocks.firstIndex { $0.type == .text && $0.bbox.minY > block.bbox.midY } ?? blocks.count
+            blocks.insert(block, at: place)
+        }
+        return StructuredPage(pageIndex: pageIndex, bounds: native.bounds, blocks: blocks, pageTransform: native.pageTransform)
+    }
+
+    /// Without the words that are the page's own text, `native`, which recognition reads along
+    /// with the text in its pictures.
+    func removingText(of native: StructuredPage) -> PDFOCRPageResult {
+        let own = native.blocks.filter { $0.type == .text }.flatMap(\.lines).map { line in
+            (box: line.bbox, characters: line.characters.filter { !$0.char.isWhitespace }.map(\.boundingRect))
+        }.filter { !$0.characters.isEmpty }
+        guard !own.isEmpty else { return self }
+        func isOwn(_ quad: PDFQuad) -> Bool {
+            let box = quad.boundingRect
+            guard box.width > 0, box.height > 0 else { return false }
+            var covered: CGFloat = 0
+            for line in own where line.box.intersects(box) {
+                for character in line.characters {
+                    let shared = character.intersection(box)
+                    if !shared.isNull { covered += shared.width * shared.height }
+                }
+            }
+            return covered / (box.width * box.height) > 0.35
+        }
+        var kept: [PDFOCRLine] = []
+        for line in lines {
+            let words = line.text.split(whereSeparator: \.isWhitespace).map(String.init)
+            guard words.count == line.wordQuads.count, !words.isEmpty else {
+                if !isOwn(line.quad) { kept.append(line) }
+                continue
+            }
+            let isKept = line.wordQuads.map { !isOwn($0) }
+            if isKept.allSatisfy({ $0 }) { kept.append(line); continue }
+            // The runs of words between those that are the page's own.
+            var start = 0
+            while start < words.count {
+                guard isKept[start] else { start += 1; continue }
+                let end = isKept[start...].firstIndex(of: false) ?? words.count
+                let quads = Array(line.wordQuads[start..<end]), first = quads[0], last = quads[quads.count - 1]
+                kept.append(PDFOCRLine(text: words[start..<end].joined(separator: " "), confidence: line.confidence,
+                                       quad: PDFQuad(ul: first.ul, ur: last.ur, ll: first.ll, lr: last.lr), wordQuads: quads))
+                start = end
+            }
+        }
+        return PDFOCRPageResult(pageIndex: pageIndex, lines: kept, fullText: kept.map(\.text).joined(separator: "\n"))
+    }
+
+    var wordCount: Int { lines.reduce(0) { $0 + $1.text.split(whereSeparator: \.isWhitespace).count } }
+
     /// Rotation about the page's centre by the slant of its typical line, which a sideways label
     /// on a drawing doesn't disturb. Identity for a straight page.
     private static func deskewTransform(for lines: [PDFOCRLine], bounds: CGRect) -> CGAffineTransform {

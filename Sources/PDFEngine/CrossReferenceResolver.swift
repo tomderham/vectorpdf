@@ -60,6 +60,18 @@ public struct SnapshotTarget: Sendable, Identifiable, Equatable, Codable {
         self.createdAt = createdAt
     }
 
+    /// The same anchor with its place on the page moved.
+    func moved(by shift: CGVector) -> SnapshotTarget {
+        guard targetPoint != nil || targetRect != nil else { return self }
+        var copy = SnapshotTarget(
+            id: id, label: label, snippet: snippet, targetPage: targetPage,
+            targetPoint: targetPoint.map { CGPoint(x: $0.x + shift.dx, y: $0.y + shift.dy) },
+            targetRect: targetRect?.offsetBy(dx: shift.dx, dy: shift.dy),
+            sourceRect: sourceRect, sourcePage: sourcePage, uri: uri, createdAt: createdAt)
+        copy.thumbnailFileName = thumbnailFileName
+        return copy
+    }
+
     public static var cacheDirectory: URL {
         let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("VectorPDFSnapshotThumbnails", isDirectory: true)

@@ -9,7 +9,7 @@ Right-click, or Control-click, to see commands for what's under the pointer. The
 | Right-click | Commands |
 | --- | --- |
 | Selected text | Copy Text, Look Up, Translate Selection, Start Speaking or Stop Speaking, Highlight, Underline, Strikethrough, Create Anchor, Create Anchor and Open in New Window, Open in New Window |
-| A selected area | Highlight Area, Copy Extracted Text, Copy Screenshot, Save Screenshot As, Create Anchor, Create Anchor and Open in New Window, Open in New Window |
+| A selected area | Highlight Area, Copy Extracted Text, Copy Screenshot, Save Screenshot As, Crop Page to Area, Create Anchor, Create Anchor and Open in New Window, Open in New Window |
 | A link | Create Anchor, Create Anchor and Open in New Window, Open in New Window |
 | A highlight, underline or strikethrough | Comments…, and the matching Remove command |
 | A text box | Comments…, Edit Text Box, and the delete command |
@@ -33,7 +33,7 @@ In a document with [layers](layers.md), the menu for an annotation also has **La
 | Right-click | Commands |
 | --- | --- |
 | An outline entry | Create Anchor, Create Anchor and Open in New Window, Open in New Window, Add Entry After, Add Entry Inside, Rename, Go Here Instead, Move Up, Move Down, Indent, Outdent, Delete Entry, Build Outline from Headings. See [Edit the outline](outline-and-thumbnails.md#edit-the-outline). |
-| A thumbnail | Rotate Clockwise, Rotate Counterclockwise, Rotate 180°, Duplicate Page, Insert Blank Page, Insert Pages from PDF, Save selected page as a PDF, Export Page as Image, Move Page Up, Move Page Down, Delete Page. With several pages selected, the commands name how many, such as Delete 3 Pages. See [Rearrange pages](pages.md). |
+| A thumbnail | Rotate Clockwise, Rotate Counterclockwise, Rotate 180°, Crop Page, Duplicate Page, Insert Blank Page, Insert Pages from PDF, Save selected page as a PDF, Export Page as Image, Move Page Up, Move Page Down, Delete Page. With several pages selected, the commands name how many, such as Delete 3 Pages. See [Rearrange pages](pages.md) and [Crop pages](crop-pages.md). |
 | A search result | Create Anchor, Create Anchor and Open in New Window, Open in New Window |
 | A section's name in the search results | The sections it's part of, to go to any of them, then Show in Outline, Copy Section Path, and Hide Results or Show Results. See [See where a section is](search.md#see-where-a-section-is). |
 | An anchor | Open in New Window or Close Window, Copy Text, Copy Screenshot, Delete Anchor |

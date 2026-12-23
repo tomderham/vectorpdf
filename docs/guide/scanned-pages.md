@@ -1,15 +1,15 @@
-<!-- keywords: OCR, scan, scanned, scans, text recognition, recognize text, image, Run OCR, select, copy, highlight, searchable PDF, save text, text layer, language -->
+<!-- keywords: OCR, scan, scanned, scans, text recognition, recognize text, image, Run OCR, select, copy, highlight, searchable PDF, save text, text layer, language, partly scanned, mixed page, picture of text -->
 
 # Search and select text on scanned pages
 
-A scanned page is a picture of text. VectorPDF can recognize the text using optical character recognition (OCR), on your Mac, so you can search it, select it and mark it up.
+A scanned page is a picture of text. VectorPDF can recognize the text using optical character recognition (OCR), on your Mac, so you can search it, select it and mark it up. It does the same for a page that has text of its own as well as a scanned part, such as a typed page with a scanned letter or table pasted in.
 
 ## How it works
 
 When you open a document, VectorPDF looks for scanned pages among the first 50 pages and recognizes the text on them in the background. When there's more to do, the Search tab shows how many scanned pages it found.
 
 - **To recognize all the scanned pages it has found,** click **Run OCR** in the Search tab.
-- A search also recognizes them, so you can just start searching.
+- A search also recognizes the scanned pages it comes to, including those after the first 50, so you can just start searching. Their matches are added as they're found.
 
 Highlights follow the text, even if the page was scanned at a slight angle.
 
@@ -32,6 +32,6 @@ To make a scanned PDF searchable in other apps too, such as Preview, Spotlight a
 
 Either way, VectorPDF first recognizes any scanned pages it hasn't yet, showing its progress. This takes a moment for each page. You can click Cancel, and nothing is saved.
 
-Only pages with no text of their own get text. Once the text is in the file, those pages are no longer treated as scanned: VectorPDF selects and searches the saved text, as other apps do.
+On a page with text of its own, only the text in its scanned part is added. Once the text is in the file, those pages are no longer treated as scanned: VectorPDF selects and searches the saved text, as other apps do.
 
 > **Important:** Recognition can make mistakes, and saved text goes wherever the file goes: into search indexes, copied text and screen readers. Check that the text is right before you rely on it, or save a copy instead. Saving the document also opens it again from the file, so you can't undo changes made before the save.

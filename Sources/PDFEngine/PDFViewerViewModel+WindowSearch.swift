@@ -131,6 +131,7 @@ extension PDFViewerViewModel {
         }
         searchResultsByPage = Dictionary(grouping: searchResults, by: \.pageIndex)
         isSearching = false
+        recognizedPagesSearched = Set(ocrResults.keys)
         activeSearchMatchIndex = 0
         activeSearchMatchId = nil
         hasNavigatedToActiveSearchMatch = false

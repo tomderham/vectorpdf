@@ -54,7 +54,7 @@ struct SearchBenchmarkTests {
         let baseline = Self.residentMemory()
         var peak = baseline
 
-        for query in ["the", "notwithstanding"] + Array(repeating: "Bluetooth", count: Int(ProcessInfo.processInfo.environment["VECTORPDF_BENCH_REPEAT"] ?? "") ?? 2) {
+        for query in ["the", "the", "notwithstanding", "notwithstanding"] + Array(repeating: "Bluetooth", count: Int(ProcessInfo.processInfo.environment["VECTORPDF_BENCH_REPEAT"] ?? "") ?? 2) {
             let start = Date()
             var firstHit: TimeInterval?
             var hits = 0

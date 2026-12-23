@@ -84,6 +84,11 @@ public final class PDFDocumentCore: @unchecked Sendable {
     private static let pageSpacing: CGFloat = 16.0
 
     private let lock = NSLock()
+    /// See `unsavedCropShifts`; under `lock`.
+    private var cropShifts: [Int: CGVector] = [:]
+    /// How far cropping has moved what's on each page since the file was last saved: a place on
+    /// a page kept outside the document, such as an anchor, has to be moved as much.
+    var unsavedCropShifts: [Int: CGVector] { lock.withLock { cropShifts } }
     /// The layer configuration chosen (`PDFLayerConfiguration.id`), -1 for the default. Under `lock`.
     private var chosenLayerConfiguration = -1
     /// Copies of deleted and edited annotations, for Undo; never saved. Made when first needed.
@@ -168,7 +173,7 @@ public final class PDFDocumentCore: @unchecked Sendable {
                     mupdf_page_bounds(ctx, page0, &rect, nil)
                     let w = CGFloat(rect.x1 - rect.x0)
                     let h = CGFloat(rect.y1 - rect.y0)
-                    baselineRect = CGRect(x: CGFloat(rect.x0), y: CGFloat(rect.y0), width: max(w, 100), height: max(h, 100))
+                    baselineRect = CGRect(x: CGFloat(rect.x0), y: CGFloat(rect.y0), width: max(w, Self.smallestPageSide), height: max(h, Self.smallestPageSide))
                     mupdf_page_drop(ctx, page0)
                 }
             }
@@ -186,7 +191,7 @@ public final class PDFDocumentCore: @unchecked Sendable {
                         mupdf_page_bounds(ctx, page, &rect, nil)
                         let w = CGFloat(rect.x1 - rect.x0)
                         let h = CGFloat(rect.y1 - rect.y0)
-                        let pageRect = CGRect(x: CGFloat(rect.x0), y: CGFloat(rect.y0), width: max(w, 100), height: max(h, 100))
+                        let pageRect = CGRect(x: CGFloat(rect.x0), y: CGFloat(rect.y0), width: max(w, Self.smallestPageSide), height: max(h, Self.smallestPageSide))
                         bounds.append(pageRect)
                         yOffsets.append(currentY)
                         hasExact.append(true)
@@ -319,7 +324,7 @@ public final class PDFDocumentCore: @unchecked Sendable {
         // Same floor init applies to every page's bounds, so a pathologically tiny real page can't
         // produce a near-zero-size frame that breaks scale math elsewhere (thumbnail cropping,
         // widget positioning, etc.).
-        let clampedBounds = CGRect(x: actualBounds.minX, y: actualBounds.minY, width: max(actualBounds.width, 100), height: max(actualBounds.height, 100))
+        let clampedBounds = CGRect(x: actualBounds.minX, y: actualBounds.minY, width: max(actualBounds.width, Self.smallestPageSide), height: max(actualBounds.height, Self.smallestPageSide))
         guard clampedBounds != pageBounds[pageIndex] else { return false }
 
         pageBounds[pageIndex] = clampedBounds
@@ -1399,6 +1404,19 @@ public final class PDFDocumentCore: @unchecked Sendable {
         return text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
+    /// Whether the page may have text nothing has read: see `PageScan`.
+    func pageScan(pageIndex: Int) -> PageScan {
+        let scan = try? withPage(pageIndex: pageIndex) { page -> PageScan? in
+            var stextPtr: FZStextPage?
+            guard mupdf_stext_page_load(ctx, page, &stextPtr, nil) == 0, let stext = stextPtr else { return nil }
+            defer { mupdf_stext_page_drop(ctx, stext) }
+            var bounds = fz_rect()
+            mupdf_page_bounds(ctx, page, &bounds, nil)
+            return PageScan(stext: stext, bounds: bounds)
+        }
+        return (scan ?? nil) ?? .whole
+    }
+
     /// Deletes any user annotation (highlight, underline, strikethrough, ink, free text, or callout)
     /// located near a point on a page. Returns true if an annotation was found and removed.
     @discardableResult
@@ -1795,6 +1813,7 @@ public final class PDFDocumentCore: @unchecked Sendable {
         if let coordError {
             throw coordError
         }
+        if isSameFile { cropShifts = [:] }
     }
 
     /// Whether saving adds the changes after the file's bytes rather than writing it afresh: a
@@ -1934,13 +1953,22 @@ public final class PDFDocumentCore: @unchecked Sendable {
                 throw PDFError.saveFailed(errorMsg != nil ? String(cString: errorMsg!) : "Failed to save the PDF with its recognized text")
             }
         }
+        if path == filePath { lock.withLock { cropShifts = [:] } }
         return written
     }
 
     /// Writes `results` into this document's pages as invisible text (see `saveWithRecognizedText`).
     func addRecognizedText(_ results: [PDFOCRPageResult]) throws -> Int {
         guard isPDF else { throw PDFError.operationFailed("Only PDFs can have recognized text saved in them") }
-        let pages = results.filter { $0.pageIndex >= 0 && $0.pageIndex < pageCount && !$0.lines.isEmpty && isScannedPage(pageIndex: $0.pageIndex) }
+        let pages = results.compactMap { result -> PDFOCRPageResult? in
+            guard result.pageIndex >= 0, result.pageIndex < pageCount, !result.lines.isEmpty else { return nil }
+            switch pageScan(pageIndex: result.pageIndex) {
+            case .whole: return result
+            // Only what isn't on the page already.
+            case .part: return loadStructuredPage(for: result.pageIndex).map(result.removingText(of:))
+            case .none: return nil
+            }
+        }
         lock.lock()
         defer { lock.unlock() }
         var fontNumber: Int32 = 0
@@ -2017,6 +2045,7 @@ public final class PDFDocumentCore: @unchecked Sendable {
                 throw PDFError.saveFailed(errorMsg != nil ? String(cString: errorMsg!) : "Failed to save optimized PDF")
             }
         }
+        if path == filePath { lock.withLock { cropShifts = [:] } }
     }
 
     // MARK: - Page Labels
@@ -2166,6 +2195,42 @@ public final class PDFDocumentCore: @unchecked Sendable {
             }
         }
         rebuildPageLayoutAndOutline()
+    }
+
+    /// Crops pages to `margins` of the whole of each, or shows all of them again when it's empty.
+    /// What's cut off is hidden, not removed. Returns how far what's on each page moved, in page
+    /// space, whose origin is the crop's top left. Changes nothing if a page is too small for
+    /// the margins.
+    @discardableResult
+    public func cropPages(_ pageIndices: [Int], to margins: PageMargins) throws -> [Int: CGVector] {
+        var wholes: [Int: CGRect] = [:]
+        for pageIndex in pageIndices {
+            guard let whole = uncroppedBounds(pageIndex: pageIndex) else { throw PDFError.operationFailed("There's no page \(pageIndex + 1)") }
+            guard margins.isEmpty || margins.fits(whole) else {
+                throw PDFError.operationFailed("The margins leave nothing of page \(displayLabel(forPage: pageIndex)).")
+            }
+            wholes[pageIndex] = whole
+        }
+        lock.lock()
+        defer { lock.unlock() }
+        defer { rebuildPageLayoutAndOutline() }
+        var moved: [Int: CGVector] = [:]
+        for (pageIndex, whole) in wholes.sorted(by: { $0.key < $1.key }) {
+            let crop = margins.isEmpty ? whole : margins.rect(in: whole)
+            var rect = fz_rect(x0: Float(crop.minX), y0: Float(crop.minY), x1: Float(crop.maxX), y1: Float(crop.maxY))
+            var errorMsg: UnsafePointer<CChar>?
+            let status = margins.isEmpty
+                ? mupdf_pdf_crop_page(ctx, doc, Int32(pageIndex), nil, &errorMsg)
+                : mupdf_pdf_crop_page(ctx, doc, Int32(pageIndex), &rect, &errorMsg)
+            guard status == 0 else {
+                throw PDFError.operationFailed(errorMsg.map { String(cString: $0) } ?? "Couldn't crop page \(pageIndex + 1)")
+            }
+            let shift = CGVector(dx: -crop.minX, dy: -crop.minY)
+            moved[pageIndex] = shift
+            let before = cropShifts[pageIndex] ?? .zero
+            cropShifts[pageIndex] = CGVector(dx: before.dx + shift.dx, dy: before.dy + shift.dy)
+        }
+        return moved
     }
 
     public func extractPages(_ pageIndices: [Int], to destinationURL: URL) throws {

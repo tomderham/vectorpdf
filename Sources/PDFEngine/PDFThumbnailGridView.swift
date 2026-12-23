@@ -450,6 +450,12 @@ public struct PDFThumbnailGridView: View {
                                             Label("Rotate \(count) Pages 180°", systemImage: "arrow.triangle.2.circlepath")
                                         }
 
+                                        Button {
+                                            viewModel.showCropPages(page: pageIndex)
+                                        } label: {
+                                            Label("Crop \(count) Pages…", systemImage: "crop")
+                                        }
+
                                         Divider()
 
                                         Button {
@@ -510,6 +516,12 @@ public struct PDFThumbnailGridView: View {
                                             viewModel.rotatePage(pageIndex, by: 180)
                                         } label: {
                                             Label("Rotate 180°", systemImage: "arrow.triangle.2.circlepath")
+                                        }
+
+                                        Button {
+                                            viewModel.showCropPages(page: pageIndex)
+                                        } label: {
+                                            Label("Crop Page…", systemImage: "crop")
                                         }
 
                                         Divider()

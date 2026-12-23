@@ -110,8 +110,11 @@ extension PDFViewerViewModel {
         fileChangeWatcher = nil
         defer { armFileChangeWatcher(path: doc.filePath) }
         let actorsOnWorkingCopy = workingCopyPath != nil
+        let savesCrop = !doc.unsavedCropShifts.isEmpty
         do {
             try doc.save(to: doc.filePath)
+            // The anchors on cropped pages, where they now are in the file.
+            if savesCrop { saveReadingStateIfNeeded() }
             self.isDocumentEdited = false
             self.currentWindow?.isDocumentEdited = false
             checkSignatures()
@@ -504,7 +507,7 @@ extension PDFViewerViewModel {
             for: doc.filePath,
             lastPageIndex: currentPageIndex,
             zoomScale: zoomScale,
-            snapshots: activeSnapshots
+            snapshots: anchorsForSavedFile
         )
     }
 

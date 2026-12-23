@@ -339,6 +339,13 @@ extension PDFCanvasView {
             saveScreenshotItem.target = self
             menu.addItem(saveScreenshotItem)
 
+            if viewModel.canCropPages, !viewModel.isTransientWindow {
+                let cropItem = NSMenuItem(title: "Crop Page to Area…", action: #selector(cropToSelectionAction(_:)), keyEquivalent: "")
+                cropItem.image = NSImage(systemSymbolName: "crop", accessibilityDescription: nil)
+                cropItem.target = self
+                menu.addItem(cropItem)
+            }
+
             if !viewModel.isTransientWindow {
                 menu.addItem(NSMenuItem.separator())
 
@@ -571,6 +578,11 @@ extension PDFCanvasView {
         viewModel.copyActiveSelection()
     }
     
+    @objc private func cropToSelectionAction(_ sender: Any) {
+        guard let selection = viewModel.activeSelection else { return }
+        viewModel.showCropPages(page: selection.pageIndex, area: selection.result.boundingRect)
+    }
+
     @objc private func snapshotAction(_ sender: Any) {
         viewModel.addSnapshotFromSelection()
     }

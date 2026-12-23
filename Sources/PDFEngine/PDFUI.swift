@@ -1660,6 +1660,9 @@ private struct ViewerSheetsModifier: ViewModifier {
             .sheet(isPresented: $viewModel.isShowingPageMarks) {
                 PageMarksSheet(viewModel: viewModel)
             }
+            .sheet(item: $viewModel.cropRequest) { request in
+                CropPagesSheet(viewModel: viewModel, request: request)
+            }
             .sheet(item: $viewModel.headingOutlineProposal) { proposal in
                 HeadingOutlineSheet(viewModel: viewModel, proposal: proposal)
             }

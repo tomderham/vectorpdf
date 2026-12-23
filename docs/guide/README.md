@@ -59,6 +59,8 @@ VectorPDF is a fast PDF reader for technical papers, specifications, contracts a
 ## Edit and protect
 
 - [Rearrange pages](pages.md)
+- [Crop pages](crop-pages.md)
+- [Combine files into one PDF](combine-files.md)
 - [Split a PDF](split-pdf.md)
 - [Headers, footers, Bates numbers and watermarks](headers-footers-watermarks.md)
 - [Redact sensitive content](redact.md)

@@ -24,13 +24,13 @@ import ObjectiveC
 extension PDFViewerViewModel {
     // MARK: - Text Selection
 
-    /// The text to select on a page: its own, or on a scanned page what OCR recognized.
+    /// The text to select on a page: its own, and what recognition read in its pictures.
     func selectablePage(_ pageIndex: Int) -> StructuredPage? {
+        let recognized = ocrResults[pageIndex].flatMap { $0.lines.isEmpty ? nil : $0 }
+        if recognized != nil, let page = ocrTextPages[pageIndex] { return page }
         let stext = pageStructuredData[pageIndex] ?? document?.loadStructuredPage(for: pageIndex)
-        guard let ocr = ocrResults[pageIndex], let bounds = stext?.bounds,
-              stext?.plainText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == true else { return stext }
-        if let page = ocrTextPages[pageIndex] { return page }
-        let page = ocr.structuredPage(bounds: bounds)
+        guard let recognized, let stext else { return stext }
+        let page = recognized.structuredPage(addedTo: stext)
         ocrTextPages[pageIndex] = page
         return page
     }

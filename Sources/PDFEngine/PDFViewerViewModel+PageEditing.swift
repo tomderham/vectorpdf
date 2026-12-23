@@ -199,22 +199,19 @@ extension PDFViewerViewModel {
         return true
     }
 
-    /// Finds scanned (text-less) pages among the first 50 off the main thread, then OCRs them.
+    /// Finds scanned pages among the first 50 off the main thread, then recognizes their text.
     func startScannedPageDetection() {
         guard let doc = document else { return }
         let generation = ocrGeneration
         Task { [weak self] in
-            let limit = min(doc.pageCount, 50)
-            let scanned = await Task.detached(priority: .utility) {
-                (0..<limit).filter { doc.isScannedPage(pageIndex: $0) }
-            }.value
-            guard let self, self.document === doc, self.ocrGeneration == generation, !scanned.isEmpty else { return }
-            self.detectedScannedPages.formUnion(scanned.filter { self.ocrResults[$0] == nil })
-            // Only the pages just found — OCRing the rest of a long scanned document is left to
-            // "Run OCR" (or a search), rather than starting it for every page on open.
-            for pageIndex in scanned {
+            // Only the pages just found: recognizing the rest of a long scanned document is left
+            // to "Run OCR" (or a search), rather than starting it for every page on open.
+            let scans = await Self.scans(in: doc, pages: 0..<min(doc.pageCount, 50))
+            guard let self, self.document === doc, self.ocrGeneration == generation else { return }
+            self.detectedScannedPages.formUnion(scans.whole.filter { self.ocrResults[$0] == nil })
+            for pageIndex in scans.whole + scans.part {
                 guard self.document === doc, self.ocrGeneration == generation else { return }
-                await self.runOCR(onPageIndex: pageIndex)
+                await self.recognizeIfScanned(pageIndex, isPart: scans.part.contains(pageIndex))
             }
         }
     }

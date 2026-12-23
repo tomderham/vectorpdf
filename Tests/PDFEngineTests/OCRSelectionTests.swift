@@ -208,16 +208,17 @@ struct OCRSelectionTests {
     }
 
     @MainActor
-    @Test func pagesWithTheirOwnTextIgnoreOCR() async throws {
+    @Test func recognizedTextIsAddedToAPagesOwnText() async throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("ocr-selection-\(UUID().uuidString).pdf")
         defer { try? FileManager.default.removeItem(at: url) }
         writeOneLineTextPDF(at: url)
 
         let vm = PDFViewerViewModel()
         await vm.loadDocument(from: url.path)
-        vm.ocrResults[0] = PDFOCRPageResult(pageIndex: 0, lines: [line("recognized instead", x: 72, y: 60)], fullText: "recognized instead")
+        vm.ocrResults[0] = PDFOCRPageResult(pageIndex: 0, lines: [line("in a picture", x: 72, y: 300)], fullText: "in a picture")
         vm.selectAllOnCurrentPage()
-        #expect(vm.activeSelection?.result.text == "real text")
+        let words = vm.activeSelection?.result.text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        #expect(words == "real text in a picture")
     }
 
     private func writeOneLineTextPDF(at url: URL) {

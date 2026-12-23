@@ -55,6 +55,18 @@ extension PDFViewerViewModel {
     public func runOCR(onPageIndex pageIndex: Int) async {
         guard let doc = document, pageIndex >= 0, pageIndex < doc.pageCount else { return }
         guard ocrResults[pageIndex] == nil else { return }
+        if let underWay = recognitionTasks[pageIndex] {
+            await underWay.value
+            return
+        }
+        let generation = ocrGeneration
+        let task = Task { await recognize(pageIndex, of: doc) }
+        recognitionTasks[pageIndex] = task
+        await task.value
+        if ocrGeneration == generation { recognitionTasks[pageIndex] = nil }
+    }
+
+    private func recognize(_ pageIndex: Int, of doc: PDFDocumentCore) async {
         let generation = ocrGeneration
 
         await MainActor.run { self.activeOCRCount += 1 }
@@ -111,15 +123,14 @@ extension PDFViewerViewModel {
                     pageBounds: pageBounds
                 )
             }
-            await MainActor.run {
-                guard self.document === doc, self.ocrGeneration == generation else { return }
-                self.ocrResults[pageIndex] = result
-                self.detectedScannedPages.remove(pageIndex)
-                let query = self.searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
-                if !query.isEmpty {
-                    self.performSearch(autoNavigate: false)
-                }
-            }
+            // The page's own text is read along with its pictures', and isn't wanted twice.
+            let unread = await Task.detached(priority: .utility) {
+                doc.loadStructuredPage(for: pageIndex).map(result.removingText(of:)) ?? result
+            }.value
+            guard self.document === doc, self.ocrGeneration == generation else { return }
+            self.ocrResults[pageIndex] = unread
+            self.detectedScannedPages.remove(pageIndex)
+            self.addMatches(inRecognizedPages: [pageIndex])
         } catch {
             print("OCR failed on page \(pageIndex): \(error)")
         }
@@ -128,17 +139,77 @@ extension PDFViewerViewModel {
     public func runOCROnAllScannedPages() async {
         guard let doc = document else { return }
         let generation = ocrGeneration
-
-        // Checking every page for extractable text is slow on a large document, so it happens off
-        // the main thread; only the OCR bookkeeping itself comes back here.
-        let scanned = await Task.detached(priority: .utility) {
-            (0..<doc.pageCount).filter { doc.isScannedPage(pageIndex: $0) }
-        }.value
-        for pIdx in scanned {
+        let scans = await Self.scans(in: doc, pages: 0..<doc.pageCount)
+        for pageIndex in scans.whole + scans.part {
             guard document === doc, ocrGeneration == generation else { return }
-            if ocrResults[pIdx] == nil {
-                await runOCR(onPageIndex: pIdx)
-            }
+            await recognizeIfScanned(pageIndex, isPart: scans.part.contains(pageIndex))
         }
     }
+
+    // MARK: - Finding pages with text nothing has read
+
+    /// The scanned pages among `pages`, and those with text of their own whose pictures may be
+    /// scans. Going through a large document is slow, so it's done off the main thread.
+    static func scans(in doc: PDFDocumentCore, pages: Range<Int>) async -> (whole: [Int], part: Set<Int>) {
+        await Task.detached(priority: .utility) {
+            var whole: [Int] = [], part: Set<Int> = []
+            for page in pages {
+                switch doc.pageScan(pageIndex: page) {
+                case .whole: whole.append(page)
+                case .part: part.insert(page)
+                case .none: break
+                }
+            }
+            return (whole, part)
+        }.value
+    }
+
+    /// Recognizes a page's text, unless it has been. A page with text of its own (`isPart`) is
+    /// looked at first: its pictures may be photos.
+    func recognizeIfScanned(_ pageIndex: Int, isPart: Bool) async {
+        guard ocrResults[pageIndex] == nil else { return }
+        if isPart, !detectedScannedPages.contains(pageIndex) {
+            guard await isPartlyScanned(pageIndex) else { return }
+        }
+        await runOCR(onPageIndex: pageIndex)
+    }
+
+    /// Whether a page's pictures have text in them that the page doesn't: found by recognizing it
+    /// at screen resolution, several times faster than reading it properly and enough to tell.
+    /// Looks at each page once.
+    private func isPartlyScanned(_ pageIndex: Int) async -> Bool {
+        guard let doc = document, !checkedPartlyScannedPages.contains(pageIndex) else { return false }
+        let generation = ocrGeneration
+        let bounds = doc.pageBounds[pageIndex]
+        // A large sheet's text would be too small to make out at 72 dpi, but it's no use
+        // rendering it much bigger either: read it properly.
+        guard max(bounds.width, bounds.height) <= 1200 else { return true }
+        guard let image = try? await renderActor.renderPage(pageIndex: pageIndex, scale: 1).image,
+              let found = try? await PDFOCREngine.shared.recognizeText(in: image, pageIndex: pageIndex, pageBounds: bounds),
+              document === doc, ocrGeneration == generation else { return false }
+        checkedPartlyScannedPages.insert(pageIndex)
+        guard let native = await Task.detached(priority: .utility, operation: { doc.loadStructuredPage(for: pageIndex) }).value,
+              document === doc, ocrGeneration == generation,
+              // A word or two is a logo.
+              found.removingText(of: native).wordCount >= 3 else { return false }
+        detectedScannedPages.insert(pageIndex)
+        return true
+    }
+
+    /// Notes the scanned pages a search has gone past, so what it couldn't look in is owned up
+    /// to. With `lookingAtPictures`, those that are scans only in part too, which takes longer.
+    func noteScannedPagesSearched(lookingAtPictures: Bool) async {
+        guard let doc = document, let scans = await searchActor.scannedPages(), document === doc else { return }
+        let generation = ocrGeneration
+        let unread = scans.whole.filter { $0 < doc.pageCount && ocrResults[$0] == nil }
+        if !detectedScannedPages.isSuperset(of: unread) { detectedScannedPages.formUnion(unread) }
+        guard lookingAtPictures else { return }
+        for page in scans.part where page < doc.pageCount && ocrResults[page] == nil {
+            guard !Task.isCancelled, document === doc, ocrGeneration == generation else { return }
+            _ = await isPartlyScanned(page)
+        }
+    }
+
+    /// How many pages have had text recognized on them.
+    var recognizedPageCount: Int { ocrResults.values.count { !$0.lines.isEmpty } }
 }

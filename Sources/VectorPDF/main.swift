@@ -357,6 +357,10 @@ struct VectorPDF: App {
                 DocumentWindowing.promptCompareDocuments(from: NSApp.keyWindow)
             }
 
+            Button("Combine Files into PDF...") {
+                DocumentWindowing.promptCombineFiles(from: NSApp.keyWindow)
+            }
+
             Button("Insert Pages from PDF...") {
                 resolvedViewModel?.promptImportPDF(atSlot: nil)
             }
@@ -750,6 +754,11 @@ struct VectorPDF: App {
                 if let viewModel = resolvedViewModel {
                     Task { await viewModel.buildOutlineFromHeadings() }
                 }
+            }
+            .disabled(!canEditDocument)
+
+            Button("Crop Pages…") {
+                resolvedViewModel?.showCropPages()
             }
             .disabled(!canEditDocument)
 

@@ -16,6 +16,7 @@
 //
 
 #include "include/MuPDFBridge.h"
+#include "PageBuilding.h"
 #include "TextClipFilter.h"
 #include <math.h>
 #include <stdlib.h>
@@ -4591,7 +4592,7 @@ static void vp_copy_page_annots(fz_context *ctx, vp_page_copy *st, pdf_obj *src_
 
 /// Inserts copies of `src_pages` of `src` (which may be `dst` itself) into `dst` at `insert_slot`,
 /// with their annotations and the page entries pdf_graft_page leaves out.
-static void vp_copy_pages(fz_context *ctx, pdf_document *dst, pdf_document *src, const int *src_pages, int count, int insert_slot) {
+void vp_copy_pages(fz_context *ctx, pdf_document *dst, pdf_document *src, const int *src_pages, int count, int insert_slot, vp_copy_extras_fn *extras) {
     static const char * const extra_keys[] = { "VP", "Group", "Tabs" };
     vp_page_copy st = { src, dst, src == dst, NULL, NULL, 0 };
     fz_var(st.map);
@@ -4607,6 +4608,8 @@ static void vp_copy_pages(fz_context *ctx, pdf_document *dst, pdf_document *src,
                 if (val) pdf_dict_puts_drop(ctx, dst_page, extra_keys[k], pdf_graft_mapped_object(ctx, st.map, val));
             }
         }
+
+        if (extras) extras(ctx, dst, src, st.map);
 
         st.memo_len = pdf_xref_len(ctx, src);
         st.memo = fz_calloc(ctx, st.memo_len, sizeof(int));
@@ -4652,7 +4655,7 @@ int mupdf_pdf_duplicate_pages(fz_context *ctx, fz_document *doc, const int *page
             }
         }
         int insert_slot = max_index + 1;
-        vp_copy_pages(ctx, pdoc, pdoc, page_indices, count, insert_slot);
+        vp_copy_pages(ctx, pdoc, pdoc, page_indices, count, insert_slot, NULL);
         if (out_inserted_slot) *out_inserted_slot = insert_slot;
     } fz_catch(ctx) {
         if (out_error) *out_error = fz_caught_message(ctx);
@@ -4681,7 +4684,7 @@ int mupdf_pdf_import_pages(fz_context *ctx, fz_document *doc, const char *src_pa
         int src_count = pdf_count_pages(ctx, src_pdoc);
         src_pages = fz_malloc(ctx, src_count * sizeof(int));
         for (int i = 0; i < src_count; i++) src_pages[i] = i;
-        vp_copy_pages(ctx, dst_pdoc, src_pdoc, src_pages, src_count, insert_slot);
+        vp_copy_pages(ctx, dst_pdoc, src_pdoc, src_pages, src_count, insert_slot, NULL);
         if (out_imported_count) *out_imported_count = src_count;
     } fz_always(ctx) {
         fz_free(ctx, src_pages);

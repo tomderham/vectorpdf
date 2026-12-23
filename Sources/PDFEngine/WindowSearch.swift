@@ -170,6 +170,8 @@ public final class WindowSearch: ObservableObject {
     var onSideChanged: ((Bool) -> Void)?
     private var documents: [Document] = []
     private var task: Task<Void, Never>?
+    /// Looks for scans among the pages with text, once a search has finished.
+    private var pictureTask: Task<Void, Never>?
     /// Every tab has been searched and its section graph built, so the results can be ranked (again).
     private var canRank = false
     /// The search ran to its end.
@@ -232,6 +234,7 @@ public final class WindowSearch: ObservableObject {
     /// Searches every tab for `query` after a short pause, so typing doesn't start a search per key.
     public func search(debounce: Duration = .milliseconds(250)) {
         task?.cancel()
+        pictureTask?.cancel()
         let query = self.query.trimmingCharacters(in: .whitespacesAndNewlines)
         documents = []
         canRank = false
@@ -352,10 +355,21 @@ public final class WindowSearch: ObservableObject {
         isSearching = false
         isFinished = true
         status = nil
-        unreadScannedPageCount = documents.reduce(0) { $0 + ($1.viewModel?.detectedScannedPages.count ?? 0) }
+        countUnreadScannedPages()
+        // Pages that are scans only in part take looking at, one by one.
+        let documents = self.documents
+        pictureTask = Task { [weak self] in
+            for document in documents { await document.viewModel?.noteScannedPagesSearched(lookingAtPictures: true) }
+            guard !Task.isCancelled else { return }
+            self?.countUnreadScannedPages()
+        }
         if activeResultId == nil, let first = orderedResults.first {
             activeResultId = first.result.id
         }
+    }
+
+    private func countUnreadScannedPages() {
+        unreadScannedPageCount = documents.reduce(0) { $0 + ($1.viewModel?.detectedScannedPages.count ?? 0) }
     }
 
     private func makeGroup(_ members: [(Document, RelevanceRanker.Place)]) -> Group {

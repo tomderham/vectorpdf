@@ -22,6 +22,7 @@ Right-click a rectangular selection for more options:
 - **Copy Extracted Text** copies any text in the area.
 - **Copy Screenshot** copies the area as an image.
 - **Save Screenshot As** saves the area as an image file.
+- **Crop Page to Area** [crops the page](crop-pages.md) to the area.
 
 ## Look up and translate
 

@@ -774,6 +774,37 @@ typedef struct {
 // other apps can search, select and copy it. The text's font is added to the document on the first
 // call: pass *font_num as 0, then the number it's set to for the document's other pages.
 int mupdf_pdf_add_ocr_text(fz_context *ctx, fz_document *doc, int pageno, const mupdf_ocr_word *words, int count, int *font_num, const char **out_error);
+
+// Pictures of text, cropping, and building documents (PageBuilding.c).
+
+// How much of a page is pictures, and how much of those has no text over it.
+typedef struct {
+    int text_chars;          // characters on the page, spaces left out
+    int image_chars;         // of those, how many are over a picture
+    int hidden_image_chars;  // and how many of those are invisible, as recognized text is
+    float image_fraction;    // of the page, in pictures
+    float unread_fraction;   // of the page, in pictures and without text
+} mupdf_scan_summary;
+void mupdf_stext_scan_summary(fz_stext_page *stext, fz_rect bounds, mupdf_scan_summary *out);
+
+// The whole page (its MediaBox) in the page space of the page as it's cropped now, whose origin is
+// the crop's top left.
+int mupdf_page_uncropped_bounds(fz_context *ctx, fz_document *doc, int pageno, fz_rect *out, const char **out_error);
+// Draws the whole of a page, whatever it's cropped to.
+int mupdf_render_uncropped_page(fz_context *ctx, fz_document *doc, int pageno, float scale, fz_pixmap **out_pixmap, const char **out_error);
+// Shows only `crop` of a page (page space, as it is now), by its CropBox; NULL for all of it.
+// What's outside stays in the file.
+int mupdf_pdf_crop_page(fz_context *ctx, fz_document *doc, int pageno, const fz_rect *crop, const char **out_error);
+
+// A new PDF without pages, for the functions below.
+int mupdf_pdf_create(fz_context *ctx, fz_document **out_doc, const char **out_error);
+// Adds a page showing the picture in `data` (a JPEG is kept as it is). `placement` maps the unit
+// square to where it goes, bottom-up.
+int mupdf_pdf_append_image_page(fz_context *ctx, fz_document *doc, const unsigned char *data, size_t length,
+                                float page_width, float page_height, fz_matrix placement, const char **out_error);
+// Adds every page of `source`, with its annotations, form fields and layers.
+int mupdf_pdf_append_document(fz_context *ctx, fz_document *doc, fz_document *source, int *out_count, const char **out_error);
+
 int mupdf_document_get_fonts(fz_context *ctx, fz_document *doc, mupdf_font_list *out_fonts, const char **out_error);
 void mupdf_free_font_list(fz_context *ctx, mupdf_font_list *fonts);
 

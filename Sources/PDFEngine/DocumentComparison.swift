@@ -1504,7 +1504,7 @@ extension ComparedText {
     public struct Source: Sendable {
         public let filePath: String
         public let password: String?
-        /// OCR text for pages with none of their own.
+        /// Text recognized on scanned pages.
         public let ocrPages: [Int: PDFOCRPageResult]
 
         public init(filePath: String, password: String? = nil, ocrPages: [Int: PDFOCRPageResult] = [:]) {
@@ -1538,8 +1538,8 @@ extension ComparedText {
         return try all.map { try $0.get() }
     }
 
-    /// Page `pageIndex`'s text, from the worker's copy of the document, or its OCR result if it
-    /// has no text of its own, and its links to other places in the document. `destinations`
+    /// Page `pageIndex`'s text, from the worker's copy of the document, with what recognition read
+    /// in its pictures, and its links to other places in the document. `destinations`
     /// keeps where each link seen so far goes.
     private static func structuredPage(_ pageIndex: Int, of worker: SearchResource, ocr: PDFOCRPageResult?, destinations: borrowing Mutex<[String: ComparePoint?]>) -> (StructuredPage, [PageLink])? {
         let ctx = worker.ctx
@@ -1556,10 +1556,7 @@ extension ComparedText {
         let structured = StructuredPage.load(fromStext: stext, pageIndex: pageIndex, pageBounds: bounds)
         mupdf_stext_page_drop(ctx, stext)
         let links = internalLinks(on: page, of: worker, destinations: destinations)
-        if let ocr, structured.blocks.allSatisfy({ $0.type != .text || $0.lines.isEmpty }) {
-            return (ocr.structuredPage(bounds: bounds), links)
-        }
-        return (structured, links)
+        return (ocr?.structuredPage(addedTo: structured) ?? structured, links)
     }
 
     /// The document's page labels, if it has any.
