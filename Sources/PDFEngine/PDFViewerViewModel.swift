@@ -98,10 +98,15 @@ public final class PDFViewerViewModel: ObservableObject {
     private var pagesCurrentlyRendering: Set<Int> = []
     /// Indicates whether renderActor has opened the current document.
     var isRenderActorReady = false
+    /// `searchResults` came from a search of all tabs (see `showSearchResults`).
+    var isShowingAllTabsResults = false
     /// Changed whenever a search would read different text: another document opened, its pages
-    /// edited, or layers shown or hidden. Set once the search workers have the change.
+    /// edited, layers shown or hidden, or the ignored patterns changed. Set once the search workers have the change.
     var searchContentVersion = UUID() {
-        didSet { windowSearch?.tabsChanged() }
+        didSet {
+            forgetSelectionText()
+            windowSearch?.tabsChanged()
+        }
     }
     private var pagesAwaitingRenderActor: Set<Int> = []
     /// The zoom each of `renderedPages` was rendered at. After a zoom a page keeps its old
@@ -266,13 +271,27 @@ public final class PDFViewerViewModel: ObservableObject {
     @Published public var pageLinks: [Int: [SnapshotTarget]] = [:]
     @Published public var pageStructuredData: [Int: StructuredPage] = [:] {
         didSet {
-            runningLineBoxes.removeAll()
+            // Loading pages, and letting go of those far away, changes no text.
+            if !isPruningCaches, oldValue.keys.contains(where: { pageStructuredData[$0] == nil }) { forgetSelectionText() }
             // Made of these and the text recognized.
             if !ocrTextPages.isEmpty { ocrTextPages.removeAll() }
         }
     }
     /// The running headers and footers of pages a selection has crossed (see `runningLines(on:)`).
     var runningLineBoxes: [Int: [CGRect]] = [:]
+    /// Pages' lines, as finding running headers and footers reads them: each page's are read for
+    /// several pages around it.
+    var runningLineSources: [Int: (bounds: CGRect, lines: [ComparedText.Line])] = [:]
+    /// What's selected on pages a selection takes in whole, which moving its ends doesn't change.
+    var wholePageSelections: [Int: SelectionResult] = [:]
+    private var isPruningCaches = false
+
+    /// The pages' text changed: drops what selecting across pages worked out from it.
+    private func forgetSelectionText() {
+        runningLineBoxes.removeAll()
+        runningLineSources.removeAll()
+        wholePageSelections.removeAll()
+    }
     @Published public var activeSelection: (pageIndex: Int, result: SelectionResult)? {
         didSet { updateSelectionReadout() }
     }
@@ -623,7 +642,7 @@ public final class PDFViewerViewModel: ObservableObject {
     @Published public var ocrResults: [Int: PDFOCRPageResult] = [:] {
         didSet {
             ocrTextPages.removeAll()
-            runningLineBoxes.removeAll()
+            forgetSelectionText()
         }
     }
     /// `ocrResults` as selection reads them. Selecting runs on every mouse move while dragging.
@@ -1299,6 +1318,8 @@ public final class PDFViewerViewModel: ObservableObject {
             let sortedByDistance = pageStructuredData.keys.sorted {
                 abs($0 - targetPage) > abs($1 - targetPage)
             }
+            isPruningCaches = true
+            defer { isPruningCaches = false }
             let toRemove = pageStructuredData.count - maxStructuredDataCache
             for i in 0..<toRemove {
                 pageStructuredData.removeValue(forKey: sortedByDistance[i])

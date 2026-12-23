@@ -183,6 +183,17 @@ private final class ScrollingCanvasFixture {
         vm.handleCrossPageDragSelect(pageA: 5, pointA: CGPoint(x: footer.bbox.minX, y: footer.bbox.midY), pageB: 6, pointB: endPoint)
         #expect(vm.activeSelection?.result.text.contains("Standards Track") == true)
 
+        // What's worked out for the pages between is kept as pages load, and gives the same text.
+        vm.handleCrossPageDragSelect(pageA: 3, pointA: CGPoint(x: 66, y: 110), pageB: 6, pointB: endPoint)
+        let across = vm.activeSelectionCombinedText
+        #expect(vm.wholePageSelections.keys.sorted() == [4, 5])
+        vm.loadPageMetadata(9)
+        #expect(!vm.wholePageSelections.isEmpty && !vm.runningLineBoxes.isEmpty)
+        vm.handleCrossPageDragSelect(pageA: 3, pointA: CGPoint(x: 66, y: 110), pageB: 6, pointB: endPoint)
+        #expect(vm.activeSelectionCombinedText == across)
+        vm.searchContentVersion = UUID()
+        #expect(vm.wholePageSelections.isEmpty && vm.runningLineBoxes.isEmpty)
+
         // Select All is of everything on the page.
         vm.currentPageIndex = 5
         vm.selectAllOnCurrentPage()

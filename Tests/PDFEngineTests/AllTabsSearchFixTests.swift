@@ -217,6 +217,138 @@ struct AllTabsSearchFixTests {
         #expect(search.isUpToDate && search.orderedResults.count == 2)
     }
 
+    /// Return pressed before anything is found goes to the first result once they're ranked.
+    @MainActor
+    @Test func returnBeforeThereAreResultsGoesToTheFirst() async throws {
+        let rfc = await open("rfc9457.pdf")
+        let search = window([rfc])
+        search.searchAllTabs()
+        search.query = "Acknowledgements"
+        search.search()
+        search.next()
+        await waitUntil { !search.isSearching }
+        let first = try #require(search.orderedResults.first?.result)
+        #expect(search.isActive(first) && rfc.hasNavigatedToActiveSearchMatch)
+        #expect(rfc.currentPageIndex == first.pageIndex && first.pageIndex > 0)
+
+        // A new query on its own doesn't go anywhere.
+        search.query = "problem"
+        search.search(debounce: .zero)
+        await waitUntil { !search.isSearching }
+        #expect(!rfc.hasNavigatedToActiveSearchMatch)
+    }
+
+    /// Stepping to a result scrolls the list to it, not back to where it was.
+    @MainActor
+    @Test func steppingToAResultDoesNotRealignTheList() async {
+        let rfc = await open("rfc9457.pdf")
+        let search = window([rfc])
+        search.query = "the"
+        search.search(debounce: .zero)
+        await waitUntil { !search.isSearching }
+        search.topVisibleResultId = search.orderedResults[0].result.id
+        search.nextSection()
+        let align = search.alignRevision
+        search.alignList()
+        #expect(search.alignRevision == align)
+    }
+
+    @MainActor
+    @Test func clearingTheSearchOfAllTabsClearsEachTabs() async {
+        let rfc = await open("rfc9457.pdf"), lcms = await open("lcms2-tutorial.pdf")
+        let search = window([rfc, lcms])
+        search.searchAllTabs()
+        search.query = "the"
+        search.search(debounce: .zero)
+        await waitUntil { !search.isSearching }
+        #expect(!rfc.searchResults.isEmpty && !lcms.searchResults.isEmpty)
+        // One has searched for something of its own since.
+        lcms.searchQuery = "profile"
+        lcms.performSearch()
+        await waitUntil { !lcms.isSearching }
+
+        search.query = ""
+        search.search()
+        #expect(rfc.searchResults.isEmpty && rfc.searchQuery.isEmpty)
+        #expect(!lcms.searchResults.isEmpty && lcms.searchQuery == "profile")
+    }
+
+    /// Combining sections while scanned pages are recognized doesn't end the wait for them.
+    @MainActor
+    @Test func combiningWhileRecognizingLeavesItRunning() async {
+        let rfc = await open("rfc9457.pdf")
+        let search = window([rfc])
+        search.query = "problem"
+        search.search(debounce: .zero)
+        await waitUntil { !search.isSearching }
+        rfc.detectedScannedPages = [0]
+        rfc.isRunningOCR = true
+        search.recognizeScannedPages()
+        search.combinesSectionNumbers = true
+        try? await Task.sleep(for: .milliseconds(300))
+        #expect(search.isSearching && search.status?.hasPrefix("Recognizing") == true)
+        rfc.detectedScannedPages = []
+        rfc.isRunningOCR = false
+        await waitUntil { !search.isSearching }
+        #expect(!search.orderedResults.isEmpty)
+    }
+
+    /// A combined group is named after a section with results in it.
+    @MainActor
+    @Test func combinedGroupsAreNamedAfterASectionWithResults() async throws {
+        let directory = try makeScratchDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        var tabs: [PDFViewerViewModel] = []
+        for (name, label, title) in [("a", "Nothing here", "4 Security"), ("b", "Beacon here", "4 Installation")] {
+            let url = directory.appendingPathComponent("\(name).pdf")
+            makeLabelledPDF(at: url, labels: [label])
+            let vm = PDFViewerViewModel()
+            await vm.loadDocument(from: url.path)
+            vm.document?.outline = [PDFOutlineNode(title: title, targetPage: 0, targetY: 0)]
+            tabs.append(vm)
+        }
+        // Results in each, so both have a graph; only the second has "beacon".
+        let search = WindowSearch(combinesSectionNumbers: true, members: { tabs })
+        search.query = "beacon"
+        search.search(debounce: .zero)
+        await waitUntil { !search.isSearching }
+        #expect(search.groups.map(\.title) == ["4 Installation"])
+    }
+
+    /// Ignored patterns changed in Settings apply to a search of all tabs already showing results.
+    @MainActor
+    @Test func changingIgnoredPatternsSearchesAllTabsAgain() async {
+        let rfc = await open("rfc9457.pdf")
+        let search = window([rfc])
+        search.searchAllTabs()
+        search.query = "problem"
+        search.search(debounce: .zero)
+        await waitUntil { !search.isSearching }
+        // Not by changing the setting, which other tests running now would search again for.
+        PDFViewerAppCoordinator.searchAgain(in: [rfc])
+        #expect(search.isSearching)
+        await waitUntil { !search.isSearching }
+        #expect(search.isUpToDate && !search.orderedResults.isEmpty)
+    }
+
+    /// A window saved as a Tab Group keeps its Search settings, and a group's side isn't taken as
+    /// the one chosen last.
+    @MainActor
+    @Test func tabGroupsKeepTheWindowsSearchSettings() {
+        let chosenBefore = WindowSearch.lastSearchOnRight
+        defer { WindowSearch.lastSearchOnRight = chosenBefore }
+        WindowSearch.lastSearchOnRight = false
+        let search = WindowSearch(isSearchOnRight: true, combinesSectionNumbers: true, members: { [] })
+        #expect(search.isSearchOnRight && search.combinesSectionNumbers && !WindowSearch.lastSearchOnRight)
+
+        let vm = PDFViewerViewModel()
+        vm.attach(to: search)
+        let group = vm.saveWindowAsGroup(name: "Search Settings Test", documentPaths: ["/Users/example/a.pdf"])
+        defer { _ = TabGroupManager.shared.removeGroup(group.id) }
+        let saved = TabGroupManager.shared.group(withId: group.id)
+        #expect(saved?.combinesSectionNumbers == true && saved?.searchOnRight == true)
+    }
+
     /// Results at the size of a long standard are grouped in one pass (this took seconds).
     @MainActor
     @Test func thousandsOfResultsAreGroupedQuickly() async throws {

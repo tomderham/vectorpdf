@@ -296,11 +296,15 @@ public final class PDFViewerAppCoordinator: ObservableObject {
             if let data = try? JSONEncoder().encode(ignoredSearchPatterns) {
                 UserDefaults.standard.set(data, forKey: Self.ignoredSearchPatternsKey)
             }
-            // Searches already showing results pick up the change.
-            for viewModel in trackedViewModels.compactMap(\.viewModel) where !viewModel.searchQuery.isEmpty {
-                viewModel.performSearch()
-            }
+            Self.searchAgain(in: openViewModels)
         }
+    }
+
+    /// Searches already showing results, of a document or of all a window's tabs, pick up a change
+    /// to the ignored patterns.
+    static func searchAgain(in viewModels: [PDFViewerViewModel]) {
+        for viewModel in viewModels where !viewModel.searchQuery.isEmpty { viewModel.performSearch() }
+        for viewModel in viewModels { viewModel.searchContentVersion = UUID() }
     }
     private static let ignoredSearchPatternsKey = "com.thomasderham.vectorpdf.ignoredSearchPatterns"
 

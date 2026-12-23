@@ -149,6 +149,19 @@ struct SectionReferenceTests {
         #expect(merged?.members == [.init(document: 0, place: .section(0)), .init(document: 1, place: .section(0))])
     }
 
+    /// Combining is across documents: a number used twice in one stays two sections, and a part or
+    /// chapter isn't the clause with its number.
+    @Test func combiningKeepsOneDocumentsSectionsApart() {
+        let book = document(2, numbers: ["1", "1"]), other = document(1, numbers: ["1"])
+        let ranked = RelevanceRanker.rank([RelevanceRanker.Document(graph: book, hits: [.section(0): 1, .section(1): 1]),
+                                           RelevanceRanker.Document(graph: other, hits: [.section(0): 1])], combiningNumbers: true)
+        #expect(ranked.count == 2)
+        #expect(ranked.allSatisfy { Set($0.members.map(\.document)).count == $0.members.count })
+        #expect(SectionNumbering.combiningKey(forTitle: "Part 1 Basics") == "Part 1")
+        #expect(SectionNumbering.combiningKey(forTitle: "Section 1 Scope") == "1")
+        #expect(SectionNumbering.combiningKey(forTitle: "1 Scope") == "1")
+    }
+
     @Test func combiningLetsAnAmendmentsReferencesReachTheBase() {
         // 37.1 in the amendment refers to 9.4.2.2, only in the base: with combining it lifts it.
         let base = document(2, numbers: ["9.4.2.1", "9.4.2.2"])

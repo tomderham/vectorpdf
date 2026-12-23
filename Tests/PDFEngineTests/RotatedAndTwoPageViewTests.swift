@@ -97,6 +97,8 @@ struct RotatedAndTwoPageViewTests {
     func searchHitIsDrawnOverItsText(in view: View) async throws {
         let fixture = try await CanvasFixture(view: view)
         defer { fixture.close() }
+        // A white page, whatever the Mac's appearance: in Dark Mode the page is dark.
+        fixture.canvas.appearance = NSAppearance(named: .aqua)
         let hitRect = CGRect(x: 300, y: 300, width: 120, height: 40)
         fixture.vm.searchResultsByPage[2] = [SearchResult(pageIndex: 2, matchedText: "x", snippet: "x", highlightQuads: [PDFQuad(rect: hitRect)])]
 

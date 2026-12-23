@@ -408,6 +408,8 @@ public final class GitHubUpdater: ObservableObject {
         let task = session.downloadTask(with: request)
         self.downloadTask = task
         task.resume()
+        // A session keeps its delegate until it's invalidated; this lets the download finish first.
+        session.finishTasksAndInvalidate()
     }
 
     public func cancelDownload() {

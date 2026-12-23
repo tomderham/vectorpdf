@@ -102,10 +102,14 @@ extension PDFViewerViewModel {
         let nearby = [-4, -2, -1, 0, 1, 2, 4].map { pageIndex + $0 }.filter { $0 >= 0 && $0 < (document?.pageCount ?? 0) }
         var pages: [(bounds: CGRect, lines: [ComparedText.Line])] = []
         var position: Int?
+        runningLineSources = runningLineSources.filter { abs($0.key - pageIndex) <= 8 }
         for index in nearby {
-            guard let page = selectablePage(index) else { continue }
+            if runningLineSources[index] == nil, let page = selectablePage(index) {
+                runningLineSources[index] = (page.bounds, ComparedText.lines(of: page))
+            }
+            guard let source = runningLineSources[index] else { continue }
             if index == pageIndex { position = pages.count }
-            pages.append((page.bounds, ComparedText.lines(of: page)))
+            pages.append(source)
         }
         guard let position else { return [] }
         let boxes = ComparedText.runningLines(pages: pages)[position].map { pages[position].lines[$0].bbox }
@@ -124,7 +128,14 @@ extension PDFViewerViewModel {
         let (firstPage, firstPoint, lastPage, lastPoint) = pageA < pageB ? (pageA, pointA, pageB, pointB) : (pageB, pointB, pageA, pointA)
 
         var results: [PageSelectionResult] = []
+        wholePageSelections = wholePageSelections.filter { firstPage < $0.key && $0.key < lastPage }
         for pageIdx in firstPage...lastPage {
+            if let whole = wholePageSelections[pageIdx] {
+                if !whole.text.isEmpty || !whole.highlightQuads.isEmpty {
+                    results.append(PageSelectionResult(pageIndex: pageIdx, result: whole))
+                }
+                continue
+            }
             guard let stext = selectablePage(pageIdx) else { continue }
             let (topLeft, bottomRight) = stext.fullSelectionPoints
             let ownPoint = pageIdx == firstPage ? firstPoint : pageIdx == lastPage ? lastPoint : nil
@@ -149,6 +160,7 @@ extension PDFViewerViewModel {
             }
 
             let res = textSelector.selectText(on: stext, from: from, to: to, mode: .readingOrder, leavingOut: isInRunningLine ? [] : running)
+            if ownPoint == nil { wholePageSelections[pageIdx] = res }
             if !res.text.isEmpty || !res.highlightQuads.isEmpty {
                 results.append(PageSelectionResult(pageIndex: pageIdx, result: res))
             }

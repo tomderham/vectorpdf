@@ -135,11 +135,21 @@ extension PDFViewerViewModel {
         }
         searchResultsByPage = Dictionary(grouping: searchResults, by: \.pageIndex)
         isSearching = false
+        isShowingAllTabsResults = true
         recognizedPagesSearched = Set(ocrResults.keys)
         activeSearchMatchIndex = 0
         activeSearchMatchId = nil
         hasNavigatedToActiveSearchMatch = false
         autoNavigateOnSearchResults = false
+    }
+
+    /// The search of all tabs was cleared: so are the results it gave this tab, unless the tab has
+    /// searched for something of its own since.
+    func clearAllTabsResults() {
+        searchWhenShown = nil
+        guard isShowingAllTabsResults else { return }
+        searchQuery = ""
+        performSearch()
     }
 
     /// The document's section graph, for ranking search results by relevance: built the first time

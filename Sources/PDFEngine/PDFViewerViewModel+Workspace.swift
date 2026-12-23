@@ -93,11 +93,11 @@ extension PDFViewerViewModel {
         alert.accessoryView = field
         alert.window.initialFirstResponder = field
 
-        let completion: (NSApplication.ModalResponse) -> Void = { response in
-            guard response == .alertFirstButtonReturn else { return }
+        let completion: (NSApplication.ModalResponse) -> Void = { [weak self] response in
+            guard let self, response == .alertFirstButtonReturn else { return }
             let name = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !name.isEmpty else { return }
-            TabGroupManager.shared.addGroup(name: name, documentPaths: paths)
+            self.saveWindowAsGroup(name: name, documentPaths: paths)
         }
 
         if let window = currentWindow ?? NSApplication.shared.keyWindow, window.attachedSheet == nil {
@@ -105,6 +105,13 @@ extension PDFViewerViewModel {
         } else {
             completion(alert.runModal())
         }
+    }
+
+    /// Saves a Tab Group of `documentPaths` that keeps this window's Search settings.
+    @discardableResult
+    func saveWindowAsGroup(name: String, documentPaths: [String]) -> TabGroup {
+        TabGroupManager.shared.addGroup(name: name, documentPaths: documentPaths,
+                                        combinesSectionNumbers: windowSearch?.combinesSectionNumbers, searchOnRight: isSearchOnRight)
     }
 
     public func promptOpenFile(inNewTab: Bool = false) {

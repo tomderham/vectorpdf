@@ -56,6 +56,16 @@ public struct DocumentSectionGraph: Sendable {
         /// references: the rest are front matter and lists (Contents, Figures), whose entries
         /// would count as references to every section.
         public let references: [SectionReferenceKey: Int]
+        /// What a section in another document has to have too for the two to be combined: the
+        /// number, with Part or Chapter if it's one of those (Part 1 isn't clause 1).
+        public let combiningKey: String?
+
+        public init(number: String?, length: Int, references: [SectionReferenceKey: Int], combiningKey: String? = nil) {
+            self.number = number
+            self.length = length
+            self.references = references
+            self.combiningKey = combiningKey ?? number
+        }
     }
 
     /// By `OutlineSections.Section.index`.
@@ -111,7 +121,10 @@ public struct DocumentSectionGraph: Sendable {
             }
             pageLengths.append(pageLength)
         }
-        let sections = all.indices.map { Section(number: numbers[$0], length: lengths[$0], references: references[$0]) }
+        let sections = all.indices.map {
+            Section(number: numbers[$0], length: lengths[$0], references: references[$0],
+                    combiningKey: SectionNumbering.combiningKey(forTitle: all[$0].title))
+        }
         return DocumentSectionGraph(sections: sections, pageLengths: pageLengths, captions: captions)
     }
 }
@@ -130,6 +143,13 @@ public enum SectionNumbering {
         // A lone capital is a word ("A Guide to …") unless it follows Annex or Appendix.
         if number.first?.isLetter == true, !number.contains("."), !hasPrefix { return nil }
         return number
+    }
+
+    /// The number, after "Part" or "Chapter" if the title has one of those.
+    static func combiningKey(forTitle title: String) -> String? {
+        guard let number = number(inTitle: title) else { return nil }
+        let kind = ["Part", "Chapter"].first { title.trimmingCharacters(in: .whitespaces).hasPrefix($0) }
+        return kind.map { "\($0) \(number)" } ?? number
     }
 
     /// Whether `number` is `ancestor` or inside it: 9.4.2.1 is inside 9.4 and 9.

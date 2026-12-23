@@ -114,7 +114,7 @@ public final class WindowSearch: ObservableObject {
     /// amendments, which number their changes by the clauses they change. Off by default, since
     /// "Section 4" in two unrelated documents isn't the same thing. Kept for the window, and with
     /// the Tab Group it was opened from.
-    @Published public var combinesSectionNumbers = false {
+    @Published public var combinesSectionNumbers: Bool {
         didSet {
             guard combinesSectionNumbers != oldValue else { return }
             onCombineChanged?(combinesSectionNumbers)
@@ -125,7 +125,7 @@ public final class WindowSearch: ObservableObject {
     @Published public private(set) var isAllTabs = false
     /// Search is in the column on the window's right rather than in the sidebar, in every tab.
     /// New windows take the side chosen last; a Tab Group keeps its window's.
-    @Published public var isSearchOnRight = WindowSearch.lastSearchOnRight {
+    @Published public var isSearchOnRight: Bool {
         didSet {
             guard isSearchOnRight != oldValue else { return }
             WindowSearch.lastSearchOnRight = isSearchOnRight
@@ -149,6 +149,8 @@ public final class WindowSearch: ObservableObject {
     public private(set) var orderedResults: [(document: Document, result: SearchResult)] = []
     public var activeIndex: Int? { orderedResults.firstIndex { $0.result.id == activeResultId } }
     private var hasGoneToActiveResult = false
+    /// Return was pressed before there were results: go to the first once they're ranked.
+    private var goesToFirstResult = false
     /// Where each group's results start in `orderedResults`.
     private var groupStarts: [Int] = []
 
@@ -198,8 +200,12 @@ public final class WindowSearch: ObservableObject {
     /// How long a search waits for tabs whose documents are still opening, once it has searched the rest.
     var openingTimeout: Duration = .seconds(10)
 
-    init(members: @escaping () -> [PDFViewerViewModel]) {
+    /// `isSearchOnRight` is the side a Tab Group keeps; nil for the side chosen last. Starting on
+    /// a side isn't choosing it, so it doesn't become where new windows put Search.
+    init(isSearchOnRight: Bool? = nil, combinesSectionNumbers: Bool = false, members: @escaping () -> [PDFViewerViewModel]) {
         self.members = members
+        _isSearchOnRight = Published(initialValue: isSearchOnRight ?? WindowSearch.lastSearchOnRight)
+        _combinesSectionNumbers = Published(initialValue: combinesSectionNumbers)
     }
 
     // MARK: Scope and side
@@ -244,7 +250,12 @@ public final class WindowSearch: ObservableObject {
     /// While each tab searches its own document that waits until all tabs are searched again.
     func tabsChanged() {
         guard isAllTabs || isSearching else { return }
-        guard isUpToDate else { search(debounce: .zero); return }
+        guard isUpToDate else {
+            let goesToFirstResult = self.goesToFirstResult
+            search(debounce: .zero)
+            self.goesToFirstResult = goesToFirstResult && isSearching
+            return
+        }
         guard isFinished, canRank else { return }
         let open = Set(members().map(ObjectIdentifier.init))
         let kept = documents.filter { $0.viewModel.map { open.contains(ObjectIdentifier($0)) } ?? false }
@@ -278,11 +289,13 @@ public final class WindowSearch: ObservableObject {
         topVisibleResultId = nil
         activeResultId = nil
         hasGoneToActiveResult = false
+        goesToFirstResult = false
         isRanked = false
         guard !query.isEmpty else {
             groups = []
             isSearching = false
             status = nil
+            for viewModel in members() { viewModel.clearAllTabsResults() }
             return
         }
         isSearching = true
@@ -344,6 +357,8 @@ public final class WindowSearch: ObservableObject {
         isSearching = true
         isFinished = false
         isRecognizing = true
+        // Combine Sections waits for the search that follows.
+        canRank = false
         status = "Recognizing text in scanned pages…"
         let tabs = members().filter { $0.document != nil && !$0.isComparePane }
         task = Task { [weak self] in
@@ -381,7 +396,7 @@ public final class WindowSearch: ObservableObject {
         let ranked = await Task.detached(priority: .userInitiated) {
             RelevanceRanker.rank(input, combiningNumbers: combine)
         }.value
-        guard !Task.isCancelled, documents.map(ObjectIdentifier.init) == self.documents.map(ObjectIdentifier.init) else { return }
+        guard !Task.isCancelled, canRank, documents.map(ObjectIdentifier.init) == self.documents.map(ObjectIdentifier.init) else { return }
         isRanked = true
         publish(ranked.map { group in
             makeGroup(group.members.map { (documents[$0.document], $0.place) })
@@ -404,6 +419,14 @@ public final class WindowSearch: ObservableObject {
         if activeResultId == nil, let first = orderedResults.first {
             activeResultId = first.result.id
         }
+        if goesToFirstResult {
+            goesToFirstResult = false
+            // Not if another window has come to the front meanwhile.
+            let windows = members().compactMap(\.currentWindow)
+            if !orderedResults.isEmpty, windows.isEmpty || windows.contains(where: \.isKeyWindow) {
+                go(to: 0, scrollingList: true)
+            }
+        }
     }
 
     private func countUnreadScannedPages() {
@@ -425,7 +448,8 @@ public final class WindowSearch: ObservableObject {
             if case .section(let index) = place { section = document.sections.sections[index] }
             return Part(document: document, section: section, pages: pages)
         }
-        let (first, firstPlace) = members[0]
+        // Named after a section with results: with sections combined, others can be in the group.
+        let (first, firstPlace) = members.first { $0.0.resultsByPlace[$0.1] != nil } ?? members[0]
         let title: String, path: [String]
         switch firstPlace {
         case .section(let index):
@@ -469,7 +493,10 @@ public final class WindowSearch: ObservableObject {
     }
 
     private func step(by offset: Int) {
-        guard !orderedResults.isEmpty else { return }
+        guard !orderedResults.isEmpty else {
+            goesToFirstResult = isSearching && !isRecognizing
+            return
+        }
         guard hasGoneToActiveResult, let index = activeIndex else {
             go(to: activeIndex ?? 0, scrollingList: true)
             return
@@ -488,7 +515,10 @@ public final class WindowSearch: ObservableObject {
     }
 
     private func stepSection(by offset: Int) {
-        guard !groupStarts.isEmpty else { return }
+        guard !groupStarts.isEmpty else {
+            goesToFirstResult = isSearching && !isRecognizing
+            return
+        }
         guard hasGoneToActiveResult, let current = activeGroupIndex else {
             go(to: groupStarts[activeGroupIndex ?? 0], scrollingList: true)
             return
@@ -545,7 +575,12 @@ public final class WindowSearch: ObservableObject {
         }
         activeResultId = result.id
         hasGoneToActiveResult = true
-        if scrollingList { scrollRevision &+= 1 }
+        goesToFirstResult = false
+        if scrollingList {
+            // The list goes to this result, not to where the tab before left it.
+            topVisibleResultId = nil
+            scrollRevision &+= 1
+        }
         guard let viewModel = document.viewModel, viewModel.document != nil else { return }
         // The tab may have searched for something else since.
         if !viewModel.searchResults.contains(where: { $0.id == result.id }) {
@@ -611,18 +646,14 @@ enum WindowSearchRegistry {
         weak let tabGroup = window.tabGroup
         weak let window = window
         func anyWindow() -> NSWindow? { tabGroup?.windows.first ?? window }
-        let search = WindowSearch(members: {
+        let saved = anyWindow().flatMap(DocumentWindowing.savedGroupID(for:)).flatMap(TabGroupManager.shared.group(withId:))
+        let search = WindowSearch(isSearchOnRight: saved?.searchOnRight, combinesSectionNumbers: saved?.combinesSectionNumbers ?? false, members: {
             let coordinator = PDFViewerAppCoordinator.shared
             if let windows = tabGroup?.windows, !windows.isEmpty {
                 return windows.compactMap { coordinator.viewModel(for: $0) }
             }
             return window.flatMap { coordinator.viewModel(for: $0) }.map { [$0] } ?? []
         })
-        if let saved = anyWindow().flatMap(DocumentWindowing.savedGroupID(for:)),
-           let group = TabGroupManager.shared.group(withId: saved) {
-            search.combinesSectionNumbers = group.combinesSectionNumbers ?? false
-            if let onRight = group.searchOnRight { search.isSearchOnRight = onRight }
-        }
         search.onCombineChanged = { combines in
             guard let saved = anyWindow().flatMap(DocumentWindowing.savedGroupID(for:)) else { return }
             TabGroupManager.shared.setCombinesSectionNumbers(combines, for: saved)

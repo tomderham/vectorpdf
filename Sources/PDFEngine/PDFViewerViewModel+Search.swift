@@ -344,6 +344,7 @@ extension PDFViewerViewModel {
     public func performSearch(autoNavigate: Bool = false) {
         searchTask?.cancel()
         searchWhenShown = nil
+        isShowingAllTabsResults = false
         let query = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else {
             self.searchResults = []

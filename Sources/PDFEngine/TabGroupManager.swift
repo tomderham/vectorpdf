@@ -41,13 +41,17 @@ public struct TabGroup: Codable, Identifiable, Equatable {
         name: String,
         documentPaths: [String],
         dateAdded: Date = Date(),
-        dateModified: Date = Date()
+        dateModified: Date = Date(),
+        combinesSectionNumbers: Bool? = nil,
+        searchOnRight: Bool? = nil
     ) {
         self.id = id
         self.name = name
         self.documentPaths = documentPaths
         self.dateAdded = dateAdded
         self.dateModified = dateModified
+        self.combinesSectionNumbers = combinesSectionNumbers
+        self.searchOnRight = searchOnRight
     }
 }
 
@@ -78,8 +82,8 @@ public final class TabGroupManager: ObservableObject {
     }
 
     @discardableResult
-    public func addGroup(name: String, documentPaths: [String]) -> TabGroup {
-        let group = TabGroup(name: name, documentPaths: documentPaths)
+    public func addGroup(name: String, documentPaths: [String], combinesSectionNumbers: Bool? = nil, searchOnRight: Bool? = nil) -> TabGroup {
+        let group = TabGroup(name: name, documentPaths: documentPaths, combinesSectionNumbers: combinesSectionNumbers, searchOnRight: searchOnRight)
         groups.insert(group, at: 0)
         saveGroups()
         return group

@@ -85,9 +85,19 @@ public enum RelevanceRanker {
             hits.append(0)
             return members.count - 1
         }
+        // Combining is across documents: where one uses a number again (a book numbering each part's
+        // chapters from 1), only its first section with it is combined.
+        let combined: [[Int: String]] = documents.map { document in
+            guard combiningNumbers, let graph = document.graph else { return [:] }
+            var used: Set<String> = []
+            var keys: [Int: String] = [:]
+            for (s, section) in graph.sections.enumerated() {
+                if let key = section.combiningKey, used.insert(key).inserted { keys[s] = key }
+            }
+            return keys
+        }
         func key(document: Int, section: Int) -> NodeKey {
-            if combiningNumbers, let number = documents[document].graph?.sections[section].number { return .number(number) }
-            return .place(document, .section(section))
+            combined[document][section].map { .number($0) } ?? .place(document, .section(section))
         }
 
         // Every section is a node, results or not, so references can pass through it.
