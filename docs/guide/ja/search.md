@@ -1,5 +1,5 @@
 <!-- keywords: 検索, 探す, 次を検索, 大文字と小文字を区別, 単語単位, スマート検索, 無視するパターン, 正規表現, タグ, 最近の検索, 検索履歴, セクション, アウトライン, 目次, 右側, アウトラインの横, 検索を移動, すべてのタブ, 各タブ, ほかのタブ, 次のセクション, 前のセクション, セクションのみ, 折りたたむ, 結果を隠す, すべてのタブで検索, 関連度, 関連性の高い順, セクションをまとめる, 同じ番号, 結果が見つからない, 結果なし, セクションのパス, 階層, アウトラインに表示, 修正票, 規格, search, find, find next, match case, whole word, smart search, ignored patterns, regular expression, regex, tags, recent searches, search history, section, outline, table of contents, right side, beside the outline, move search, all tabs, every tab, other tabs, next section, previous section, sections only, collapse, hide results, find in all tabs, relevance, ranked, most relevant, combine sections, same number, missing results, no results, section path, breadcrumb, hierarchy, show in outline, amendment, standard, PDF -->
-<!-- source: de39ccb724cb -->
+<!-- source: 2b01b586ba7a -->
 
 # 書類を検索する
 
@@ -61,6 +61,8 @@ Search は右側を [Inspector](rulers-and-inspector.md#the-inspector) と共有
 セクション内の結果はページ順のままです。各セクションの名前の下には、そのセクションがあるタブが表示されます。アウトラインのない書類の結果は、ページごとにまとめられます。
 
 Search がどちら側にあっても、ウインドウのすべてのタブに同じ結果が表示されるため、タブを切り替えても結果はそのまま残ります。結果をクリックすると、そのタブが前面に表示され、結果に移動します。Return と ⌘G でリスト内の次の結果に、⌥⌘G で次のセクションに移動し、必要に応じてタブが切り替わります。関連性の高いセクションを順に見ていくには、オプションボタンから Show Sections Only を選択して、⌥⌘G を押します。各タブではそのタブの結果もハイライトされ、そのタブの Search タブに一覧表示されます。
+
+ウインドウにタブを追加したり、タブの書類が変更されたりすると、VectorPDF はすべてのタブをもう一度検索します。タブを閉じると、そのタブの結果は取り除かれます。
 
 スキャンしたページで認識されたテキストも検索されます。まだ認識されていないスキャンページがある場合は、検索から除外されたページ数が Search に表示されます。Run OCR をクリックすると、それらのページを認識してもう一度検索します。タブの書類がまだ開いている途中の場合、VectorPDF は数秒待ち、検索できなかったときはそのことを知らせます。書類が開いたら Search Again をクリックします。
 

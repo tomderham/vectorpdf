@@ -1,5 +1,5 @@
 <!-- keywords: rechercher, recherche, trouver, résultat suivant, casse, mot entier, recherche intelligente, motifs ignorés, expression régulière, balises, recherches récentes, historique de recherche, section, plan, table des matières, côté droit, à côté du plan, déplacer la recherche, tous les onglets, chaque onglet, autres onglets, section suivante, section précédente, sections uniquement, réduire, masquer les résultats, rechercher dans tous les onglets, pertinence, plus pertinents, combiner les sections, même numéro, résultats manquants, aucun résultat, chemin de section, hiérarchie, afficher dans le plan, amendement, norme, search, find, find next, match case, whole word, smart search, ignored patterns, regular expression, regex, tags, recent searches, search history, section, outline, table of contents, right side, beside the outline, move search, all tabs, every tab, other tabs, next section, previous section, sections only, collapse, hide results, find in all tabs, relevance, ranked, most relevant, combine sections, same number, missing results, no results, section path, breadcrumb, hierarchy, show in outline, amendment, standard, PDF -->
-<!-- source: de39ccb724cb -->
+<!-- source: 2b01b586ba7a -->
 
 # Rechercher dans un document
 
@@ -61,6 +61,8 @@ Une fois tous les onglets parcourus, les résultats sont classés par pertinence
 Dans une section, les résultats restent dans l’ordre des pages. L’onglet où se trouve chaque section est indiqué sous son nom. Dans un document sans plan, les résultats sont regroupés par page.
 
 La recherche affiche les mêmes résultats dans tous les onglets de la fenêtre, quel que soit son emplacement : ils restent donc affichés lorsque vous changez d’onglet. Cliquez sur un résultat pour amener son onglet au premier plan et y aller. Return et ⌘G passent au résultat suivant de la liste, et ⌥⌘G à la section suivante, en changeant d’onglet si nécessaire. Pour parcourir les sections les plus pertinentes l’une après l’autre, choisissez Show Sections Only à partir du bouton d’options et appuyez sur ⌥⌘G. Chaque onglet surligne aussi ses propres résultats, et son onglet Search en donne la liste.
+
+Si vous ajoutez un onglet à la fenêtre, ou si le document d’un onglet change, VectorPDF relance la recherche dans tous les onglets. Lorsque vous fermez un onglet, ses résultats sont supprimés.
 
 Le texte reconnu sur les pages numérisées est également pris en compte. Si certaines pages numérisées n’ont pas encore été reconnues, la recherche indique combien elle en a ignoré ; cliquez sur Run OCR pour les reconnaître et relancer la recherche. Si le document d’un onglet est encore en cours d’ouverture, VectorPDF l’attend quelques secondes, puis vous prévient s’il n’a pas été parcouru. Cliquez sur Search Again une fois qu’il est ouvert.
 

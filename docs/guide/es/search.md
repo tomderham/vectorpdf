@@ -1,5 +1,5 @@
 <!-- keywords: buscar, búsqueda, buscar siguiente, mayúsculas y minúsculas, palabra completa, búsqueda inteligente, patrones ignorados, expresión regular, etiquetas, búsquedas recientes, historial de búsqueda, sección, esquema, tabla de contenido, lado derecho, junto al esquema, mover la búsqueda, todas las pestañas, cada pestaña, otras pestañas, sección siguiente, sección anterior, solo secciones, contraer, ocultar resultados, buscar en todas las pestañas, relevancia, más relevantes, combinar secciones, mismo número, faltan resultados, sin resultados, ruta de la sección, jerarquía, mostrar en el esquema, enmienda, norma, search, find, find next, match case, whole word, smart search, ignored patterns, regular expression, regex, tags, recent searches, search history, section, outline, table of contents, right side, beside the outline, move search, all tabs, every tab, other tabs, next section, previous section, sections only, collapse, hide results, find in all tabs, relevance, ranked, most relevant, combine sections, same number, missing results, no results, section path, breadcrumb, hierarchy, show in outline, amendment, standard, PDF -->
-<!-- source: de39ccb724cb -->
+<!-- source: 2b01b586ba7a -->
 
 # Buscar en un documento
 
@@ -61,6 +61,8 @@ Cuando se ha buscado en todas las pestañas, los resultados se ordenan por relev
 Dentro de una sección, los resultados siguen el orden de las páginas. Debajo del nombre de cada sección aparece la pestaña en la que está. En un documento sin esquema, los resultados se agrupan por página.
 
 La búsqueda muestra los mismos resultados en todas las pestañas de la ventana, esté en el lado que esté, así que se mantienen al cambiar de pestaña. Haz clic en un resultado para traer su pestaña al frente e ir a él. Return y ⌘G van al resultado siguiente de la lista, y ⌥⌘G a la sección siguiente, cambiando de pestaña cuando hace falta. Para recorrer las secciones más relevantes una a una, elige Show Sections Only en el botón de opciones y pulsa ⌥⌘G. Cada pestaña también resalta sus propios resultados, y su pestaña Search los muestra en una lista.
+
+Si añades una pestaña a la ventana, o si cambia el documento de una pestaña, VectorPDF vuelve a buscar en todas las pestañas. Al cerrar una pestaña, se eliminan sus resultados.
 
 También se busca en el texto reconocido de las páginas escaneadas. Si aún no se han reconocido algunas páginas escaneadas, la búsqueda indica cuántas ha omitido; haz clic en Run OCR para reconocerlas y volver a buscar. Si el documento de una pestaña aún se está abriendo, VectorPDF lo espera unos segundos y después te avisa si no se ha buscado en él. Haz clic en Search Again cuando esté abierto.
 

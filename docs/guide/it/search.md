@@ -1,5 +1,5 @@
 <!-- keywords: cercare, ricerca, trova, trova successivo, maiuscole e minuscole, parola intera, ricerca intelligente, schemi ignorati, espressione regolare, tag, ricerche recenti, cronologia ricerche, sezione, struttura, indice, lato destro, accanto alla struttura, spostare la ricerca, tutti i pannelli, ogni pannello, altri pannelli, sezione successiva, sezione precedente, solo sezioni, comprimere, nascondere i risultati, cercare in tutti i pannelli, pertinenza, più pertinenti, combinare le sezioni, stesso numero, risultati mancanti, nessun risultato, percorso della sezione, gerarchia, mostrare nella struttura, emendamento, standard, search, find, find next, match case, whole word, smart search, ignored patterns, regular expression, regex, tags, recent searches, search history, section, outline, table of contents, right side, beside the outline, move search, all tabs, every tab, other tabs, next section, previous section, sections only, collapse, hide results, find in all tabs, relevance, ranked, most relevant, combine sections, same number, missing results, no results, section path, breadcrumb, hierarchy, show in outline, amendment, standard, PDF -->
-<!-- source: de39ccb724cb -->
+<!-- source: 2b01b586ba7a -->
 
 # Cercare in un documento
 
@@ -61,6 +61,8 @@ Quando la ricerca in tutti i pannelli è terminata, i risultati vengono messi in
 All’interno di una sezione i risultati restano in ordine di pagina. Sotto il nome di ogni sezione è indicato il pannello in cui si trova. In un documento senza struttura i risultati sono raggruppati per pagina.
 
 La ricerca mostra gli stessi risultati in ogni pannello della finestra, ovunque si trovi, quindi restano visibili quando cambi pannello. Fai clic su un risultato per portare in primo piano il suo pannello e raggiungerlo. Return e ⌘G vanno al risultato successivo dell’elenco, e ⌥⌘G alla sezione successiva, cambiando pannello quando serve. Per scorrere una dopo l’altra le sezioni più pertinenti, scegli Show Sections Only dal pulsante delle opzioni e premi ⌥⌘G. Ogni pannello evidenzia anche i propri risultati, e il suo pannello Search li elenca.
+
+Se aggiungi un pannello alla finestra, o se il documento di un pannello cambia, VectorPDF cerca di nuovo in tutti i pannelli. Quando chiudi un pannello, i suoi risultati vengono rimossi.
 
 La ricerca include anche il testo riconosciuto nelle pagine scansionate. Se alcune pagine scansionate non sono ancora state riconosciute, la ricerca indica quante ne ha tralasciate; fai clic su Run OCR per riconoscerle e cercare di nuovo. Se il documento di un pannello è ancora in fase di apertura, VectorPDF lo attende per qualche secondo, poi ti avvisa se non è stato incluso nella ricerca. Fai clic su Search Again quando è aperto.
 

@@ -1,5 +1,5 @@
 <!-- keywords: buscar, busca, localizar, localizar próximo, maiúsculas e minúsculas, palavra inteira, busca inteligente, padrões ignorados, expressão regular, etiquetas, pesquisas recentes, histórico de pesquisa, seção, sumário, índice, lado direito, ao lado do sumário, mover a busca, todas as abas, cada aba, outras abas, próxima seção, seção anterior, somente seções, recolher, ocultar resultados, buscar em todas as abas, relevância, mais relevantes, combinar seções, mesmo número, resultados ausentes, nenhum resultado, caminho da seção, hierarquia, mostrar no sumário, emenda, norma, search, find, find next, match case, whole word, smart search, ignored patterns, regular expression, regex, tags, recent searches, search history, section, outline, table of contents, right side, beside the outline, move search, all tabs, every tab, other tabs, next section, previous section, sections only, collapse, hide results, find in all tabs, relevance, ranked, most relevant, combine sections, same number, missing results, no results, section path, breadcrumb, hierarchy, show in outline, amendment, standard, PDF -->
-<!-- source: de39ccb724cb -->
+<!-- source: 2b01b586ba7a -->
 
 # Buscar em um documento
 
@@ -61,6 +61,8 @@ Depois da busca em todas as abas, os resultados são colocados em ordem de relev
 Dentro de uma seção, os resultados seguem a ordem das páginas. Abaixo do nome de cada seção aparece a aba em que ela está. Em um documento sem sumário, os resultados são agrupados por página.
 
 A busca mostra os mesmos resultados em todas as abas da janela, onde quer que ela esteja, então eles permanecem quando você alterna entre abas. Clique em um resultado para trazer a aba dele para a frente e ir até ele. Return e ⌘G vão para o próximo resultado da lista, e ⌥⌘G para a próxima seção, trocando de aba quando necessário. Para percorrer as seções mais relevantes uma a uma, escolha Show Sections Only no botão de opções e pressione ⌥⌘G. Cada aba também realça seus próprios resultados, e a aba Search dela os lista.
+
+Se você adicionar uma aba à janela, ou se o documento de uma aba mudar, o VectorPDF busca novamente em todas as abas. Quando você fecha uma aba, os resultados dela são removidos.
 
 O texto reconhecido em páginas digitalizadas também é incluído na busca. Se algumas páginas digitalizadas ainda não tiverem sido reconhecidas, a busca informa quantas deixou de fora; clique em Run OCR para reconhecê-las e buscar novamente. Se o documento de uma aba ainda estiver abrindo, o VectorPDF espera alguns segundos por ele e depois avisa se a busca não o incluiu. Clique em Search Again quando ele estiver aberto.
 

@@ -1,5 +1,5 @@
 <!-- keywords: 검색, 찾기, 다음 찾기, 대소문자 구분, 단어 단위, 스마트 검색, 무시할 패턴, 정규 표현식, 태그, 최근 검색, 검색 기록, 섹션, 개요, 목차, 오른쪽, 개요 옆, 검색 이동, 모든 탭, 각 탭, 다른 탭, 다음 섹션, 이전 섹션, 섹션만, 접기, 결과 가리기, 모든 탭에서 찾기, 관련도, 관련성 높은 순, 섹션 결합, 같은 번호, 누락된 결과, 결과 없음, 섹션 경로, 계층, 개요에서 보기, 개정안, 표준, search, find, find next, match case, whole word, smart search, ignored patterns, regular expression, regex, tags, recent searches, search history, section, outline, table of contents, right side, beside the outline, move search, all tabs, every tab, other tabs, next section, previous section, sections only, collapse, hide results, find in all tabs, relevance, ranked, most relevant, combine sections, same number, missing results, no results, section path, breadcrumb, hierarchy, show in outline, amendment, standard, PDF -->
-<!-- source: de39ccb724cb -->
+<!-- source: 2b01b586ba7a -->
 
 # 문서 검색하기
 
@@ -61,6 +61,8 @@ Search는 오른쪽 영역을 [Inspector](rulers-and-inspector.md#the-inspector)
 섹션 안의 결과는 페이지 순서를 유지합니다. 각 섹션 이름 아래에는 해당 섹션이 있는 탭이 표시됩니다. 개요가 없는 문서의 결과는 페이지별로 묶입니다.
 
 Search가 어느 쪽에 있든 윈도우의 모든 탭에 같은 결과가 표시되므로 탭을 전환해도 결과가 유지됩니다. 결과를 클릭하면 해당 탭이 앞으로 나오고 그 결과로 이동합니다. Return 및 ⌘G 키를 누르면 목록의 다음 결과로, ⌥⌘G 키를 누르면 다음 섹션으로 이동하며, 필요하면 탭이 전환됩니다. 관련성이 가장 높은 섹션을 차례로 살펴보려면 옵션 버튼에서 Show Sections Only를 선택하고 ⌥⌘G 키를 누릅니다. 각 탭은 자체 결과도 하이라이트하며, 해당 탭의 Search 탭에 그 결과가 나열됩니다.
+
+윈도우에 탭을 추가하거나 탭의 문서가 변경되면 VectorPDF가 모든 탭을 다시 검색합니다. 탭을 닫으면 해당 탭의 결과가 제거됩니다.
 
 스캔한 페이지에서 인식된 텍스트도 검색됩니다. 아직 인식되지 않은 스캔 페이지가 있으면 제외된 페이지 수가 Search에 표시됩니다. Run OCR을 클릭하면 해당 페이지를 인식하고 다시 검색합니다. 탭의 문서가 아직 열리는 중이면 VectorPDF가 몇 초 동안 기다린 다음, 검색하지 못한 경우 이를 알려 줍니다. 문서가 열리면 Search Again을 클릭합니다.
 

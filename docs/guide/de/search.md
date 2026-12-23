@@ -1,5 +1,5 @@
 <!-- keywords: suchen, finden, weitersuchen, Groß-/Kleinschreibung, ganzes Wort, intelligente Suche, ignorierte Muster, regulärer Ausdruck, Tags, Suchverlauf, letzte Suchen, Abschnitt, Gliederung, Inhaltsverzeichnis, rechte Seite, neben der Gliederung, Suche verschieben, alle Tabs, jeder Tab, andere Tabs, nächster Abschnitt, vorheriger Abschnitt, nur Abschnitte, einklappen, Ergebnisse ausblenden, in allen Tabs suchen, Relevanz, relevanteste, Abschnitte zusammenfassen, gleiche Nummer, fehlende Ergebnisse, keine Ergebnisse, Abschnittspfad, Hierarchie, in Gliederung zeigen, Änderung, Norm, search, find, find next, match case, whole word, smart search, ignored patterns, regular expression, regex, tags, recent searches, search history, section, outline, table of contents, right side, beside the outline, move search, all tabs, every tab, other tabs, next section, previous section, sections only, collapse, hide results, find in all tabs, relevance, ranked, most relevant, combine sections, same number, missing results, no results, section path, breadcrumb, hierarchy, show in outline, amendment, standard, PDF -->
-<!-- source: de39ccb724cb -->
+<!-- source: 2b01b586ba7a -->
 
 # Ein Dokument durchsuchen
 
@@ -61,6 +61,8 @@ Sind alle Tabs durchsucht, werden die Ergebnisse nach Relevanz sortiert. Sie sin
 Innerhalb eines Abschnitts bleiben die Ergebnisse in der Reihenfolge der Seiten. Unter dem Namen jedes Abschnitts steht der Tab, in dem er sich befindet. Bei einem Dokument ohne Gliederung sind die Ergebnisse nach Seite gruppiert.
 
 Die Suche zeigt in jedem Tab des Fensters dieselben Ergebnisse, egal auf welcher Seite sie ist, sodass sie beim Wechseln der Tabs erhalten bleiben. Klicke auf ein Ergebnis, um seinen Tab nach vorne zu holen und zum Ergebnis zu gehen. Return und ⌘G führen zum nächsten Ergebnis in der Liste und ⌥⌘G zum nächsten Abschnitt; dabei wird bei Bedarf der Tab gewechselt. Um die relevantesten Abschnitte der Reihe nach durchzugehen, wähle in der Optionstaste „Show Sections Only“ und drücke ⌥⌘G. Jeder Tab hebt außerdem seine eigenen Ergebnisse hervor, und sein Tab „Search“ listet sie auf.
+
+Wenn du dem Fenster einen Tab hinzufügst oder sich das Dokument eines Tabs ändert, durchsucht VectorPDF alle Tabs erneut. Schließt du einen Tab, werden seine Ergebnisse entfernt.
 
 Auf gescannten Seiten erkannter Text wird ebenfalls durchsucht. Wurden einige gescannte Seiten noch nicht erkannt, gibt die Suche an, wie viele sie ausgelassen hat. Klicke auf „Run OCR“, um sie zu erkennen und erneut zu suchen. Wird das Dokument eines Tabs noch geöffnet, wartet VectorPDF einige Sekunden darauf und teilt dir dann mit, wenn es nicht durchsucht wurde. Klicke auf „Search Again“, sobald es geöffnet ist.
 
