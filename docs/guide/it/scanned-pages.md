@@ -1,16 +1,16 @@
-<!-- keywords: OCR, scansione, scansionato, scansioni, riconoscimento del testo, riconoscere il testo, immagine, selezionare, copiare, evidenziare, scan, scanned, scans, text recognition, recognize text, image, Run OCR, select, copy, highlight, PDF ricercabile, salvare il testo, livello di testo, lingua, searchable PDF, save text, text layer, language -->
-<!-- source: 8b77a345a44e -->
+<!-- keywords: OCR, scansione, scansionato, scansioni, riconoscimento del testo, riconoscere il testo, immagine, selezionare, copiare, evidenziare, scan, scanned, scans, text recognition, recognize text, image, Run OCR, select, copy, highlight, PDF ricercabile, salvare il testo, livello di testo, lingua, searchable PDF, save text, text layer, language, parzialmente scansionata, pagina mista, partly scanned, mixed page, picture of text -->
+<!-- source: 05ef2e14aca0 -->
 
 # Cercare e selezionare il testo nelle pagine scansionate
 
-Una pagina scansionata è un'immagine di testo. VectorPDF può riconoscere il testo sul Mac tramite il riconoscimento ottico dei caratteri (OCR), così puoi eseguire ricerche al suo interno, selezionarlo e annotarlo.
+Una pagina scansionata è un'immagine di testo. VectorPDF può riconoscere il testo sul Mac tramite il riconoscimento ottico dei caratteri (OCR), così puoi eseguire ricerche al suo interno, selezionarlo e annotarlo. Fa lo stesso per una pagina che ha del testo proprio oltre a una parte scansionata, come una pagina dattiloscritta in cui è stata incollata una lettera o una tabella scansionata.
 
 ## Come funziona
 
 Quando apri un documento, VectorPDF cerca le pagine scansionate tra le prime 50 pagine e ne riconosce il testo in background. Quando c'è altro da elaborare, il pannello Search mostra quante pagine scansionate ha trovato.
 
 - **Per riconoscere tutte le pagine scansionate trovate,** fai clic su **Run OCR** nel pannello Search.
-- Anche una ricerca le riconosce, quindi puoi semplicemente iniziare a cercare.
+- Anche una ricerca riconosce le pagine scansionate che incontra, comprese quelle dopo le prime 50, quindi puoi semplicemente iniziare a cercare. I relativi risultati vengono aggiunti man mano che sono trovati.
 
 Le evidenziazioni seguono il testo, anche se la pagina è stata scansionata leggermente inclinata.
 
@@ -33,6 +33,6 @@ Per rendere un PDF scansionato ricercabile anche in altre app, come Anteprima, S
 
 In entrambi i casi, VectorPDF riconosce prima le pagine scansionate non ancora elaborate, mostrando l'avanzamento. Ogni pagina richiede un momento. Puoi fare clic su Cancel e non viene salvato nulla.
 
-Ricevono testo solo le pagine che non ne hanno di proprio. Una volta che il testo è nel file, quelle pagine non vengono più trattate come scansionate: VectorPDF seleziona e cerca il testo salvato, come fanno le altre app.
+In una pagina con testo proprio, viene aggiunto solo il testo della parte scansionata. Una volta che il testo è nel file, quelle pagine non vengono più trattate come scansionate: VectorPDF seleziona e cerca il testo salvato, come fanno le altre app.
 
 > **Importante:** il riconoscimento può commettere errori, e il testo salvato va ovunque vada il file: negli indici di ricerca, nel testo copiato e nei lettori di schermo. Verifica che il testo sia corretto prima di farvi affidamento, oppure salva una copia. Salvare nel documento lo riapre anche dal file, quindi non puoi annullare le modifiche fatte prima del salvataggio.

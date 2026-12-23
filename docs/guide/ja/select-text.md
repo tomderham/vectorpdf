@@ -1,5 +1,5 @@
 <!-- keywords: 選択, コピー, テキスト, スクリーンショット, 画像, 調べる, 辞書, 意味, 翻訳, 読み上げ, 音声, 領域, 投げ縄, select, selection, copy, text, screenshot, image, look up, dictionary, define, translate, translation, speak, speech, read aloud, area, lasso, 広げる, Shift クリック, 複数ページ, 選択中のスクロール, extend, shift-click, several pages, scroll while selecting -->
-<!-- source: 4884a46c5751 -->
+<!-- source: 14a48bc2f306 -->
 
 # テキストの選択、コピー、調べる
 
@@ -23,6 +23,7 @@
 - **Copy Extracted Text** は、領域内のテキストをコピーします。
 - **Copy Screenshot** は、領域を画像としてコピーします。
 - **Save Screenshot As** は、領域を画像ファイルとして保存します。
+- **Crop Page to Area** は、領域に合わせて[ページを切り抜きます](crop-pages.md)。
 
 ## 調べる、翻訳する
 

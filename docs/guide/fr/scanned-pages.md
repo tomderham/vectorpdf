@@ -1,16 +1,16 @@
-<!-- keywords: numérisation, numérisé, numérisée, numérisées, reconnaissance de texte, reconnaître le texte, OCR, sélectionner, copier, surligner, scan, scanned, scans, text recognition, recognize text, image, Run OCR, select, copy, highlight, PDF interrogeable, enregistrer le texte, calque de texte, langue, searchable PDF, save text, text layer, language -->
-<!-- source: 8b77a345a44e -->
+<!-- keywords: numérisation, numérisé, numérisée, numérisées, reconnaissance de texte, reconnaître le texte, OCR, sélectionner, copier, surligner, scan, scanned, scans, text recognition, recognize text, image, Run OCR, select, copy, highlight, PDF interrogeable, enregistrer le texte, calque de texte, langue, searchable PDF, save text, text layer, language, partiellement numérisée, page mixte, partly scanned, mixed page, picture of text -->
+<!-- source: 05ef2e14aca0 -->
 
 # Rechercher et sélectionner du texte dans des pages numérisées
 
-Une page numérisée est une image de texte. VectorPDF peut reconnaître ce texte par reconnaissance optique de caractères (OCR), sur votre Mac, afin que vous puissiez y effectuer des recherches, le sélectionner et l’annoter.
+Une page numérisée est une image de texte. VectorPDF peut reconnaître ce texte par reconnaissance optique de caractères (OCR), sur votre Mac, afin que vous puissiez y effectuer des recherches, le sélectionner et l’annoter. Il fait de même pour une page qui contient à la fois son propre texte et une partie numérisée, comme une page dactylographiée où l’on a collé une lettre ou un tableau numérisé.
 
 ## Fonctionnement
 
 Lorsque vous ouvrez un document, VectorPDF cherche les pages numérisées parmi les 50 premières pages et reconnaît leur texte en arrière-plan. S’il reste des pages à traiter, l’onglet Search indique le nombre de pages numérisées trouvées.
 
 - **Pour reconnaître toutes les pages numérisées trouvées,** cliquez sur **Run OCR** dans l’onglet Search.
-- Une recherche les reconnaît aussi : vous pouvez donc simplement commencer à chercher.
+- Une recherche reconnaît aussi les pages numérisées qu’elle rencontre, y compris après les 50 premières : vous pouvez donc simplement commencer à chercher. Leurs résultats s’ajoutent au fur et à mesure.
 
 Les surlignages suivent le texte, même si la page a été numérisée légèrement de travers.
 
@@ -33,6 +33,6 @@ Pour qu’un PDF numérisé soit aussi consultable par recherche dans d’autres
 
 Dans les deux cas, VectorPDF reconnaît d’abord les pages numérisées qu’il n’a pas encore traitées, en affichant sa progression. Cela prend un moment pour chaque page. Vous pouvez cliquer sur Cancel : rien n’est alors enregistré.
 
-Seules les pages sans texte propre reçoivent du texte. Une fois le texte dans le fichier, ces pages ne sont plus traitées comme numérisées : VectorPDF sélectionne et recherche le texte enregistré, comme les autres apps.
+Sur une page qui a son propre texte, seul le texte de sa partie numérisée est ajouté. Une fois le texte dans le fichier, ces pages ne sont plus traitées comme numérisées : VectorPDF sélectionne et recherche le texte enregistré, comme les autres apps.
 
 > **Important :** La reconnaissance peut faire des erreurs, et le texte enregistré suit le fichier partout : dans les index de recherche, le texte copié et les lecteurs d’écran. Vérifiez que le texte est correct avant de vous y fier, ou enregistrez plutôt une copie. L’enregistrement dans le document le rouvre aussi à partir du fichier : vous ne pouvez donc pas annuler les modifications faites avant l’enregistrement.

@@ -1,5 +1,5 @@
 <!-- keywords:  -->
-<!-- source: 81c3459e629c -->
+<!-- source: 1bdaff6e4ca9 -->
 
 # VectorPDF 使用手册
 
@@ -64,6 +64,8 @@ VectorPDF 是一款快速的 PDF 阅读器，适合阅读技术论文、规范�
 ## 编辑和保护
 
 - [重新排列页面](pages.md)
+- [裁剪页面](crop-pages.md)
+- [将多个文件合并为一个 PDF](combine-files.md)
 - [拆分 PDF](split-pdf.md)
 - [页眉、页脚、Bates 编号和水印](headers-footers-watermarks.md)
 - [涂黑敏感内容](redact.md)

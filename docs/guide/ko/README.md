@@ -1,5 +1,5 @@
 <!-- keywords:  -->
-<!-- source: 81c3459e629c -->
+<!-- source: 1bdaff6e4ca9 -->
 
 # VectorPDF 사용 설명서
 
@@ -64,6 +64,8 @@ VectorPDF는 기술 논문, 사양서, 계약서, 도면을 위한 빠른 PDF �
 ## 편집 및 보호
 
 - [페이지 재배열하기](pages.md)
+- [페이지 자르기](crop-pages.md)
+- [여러 파일을 하나의 PDF로 결합하기](combine-files.md)
 - [PDF 분할하기](split-pdf.md)
 - [머리말, 꼬리말, 베이츠 번호 및 워터마크](headers-footers-watermarks.md)
 - [민감한 내용 가리기](redact.md)

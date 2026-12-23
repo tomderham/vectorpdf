@@ -1,5 +1,5 @@
 <!-- keywords:  -->
-<!-- source: 81c3459e629c -->
+<!-- source: 1bdaff6e4ca9 -->
 
 # VectorPDF उपयोगकर्ता गाइड
 
@@ -64,6 +64,8 @@ VectorPDF तकनीकी शोध-पत्रों, विनिर्द
 ## संपादित करें और सुरक्षित रखें
 
 - [पेजों को फिर से व्यवस्थित करें](pages.md)
+- [पेज क्रॉप करें](crop-pages.md)
+- [फ़ाइलों को एक PDF में जोड़ें](combine-files.md)
 - [PDF को विभाजित करें](split-pdf.md)
 - [हेडर, फ़ुटर, Bates नंबर और वॉटरमार्क](headers-footers-watermarks.md)
 - [संवेदनशील सामग्री रिडैक्ट करें](redact.md)

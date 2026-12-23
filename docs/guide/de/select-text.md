@@ -1,5 +1,5 @@
 <!-- keywords: auswählen, Auswahl, kopieren, Text, Bildschirmfoto, Bild, nachschlagen, Wörterbuch, Definition, übersetzen, Übersetzung, sprechen, Sprachausgabe, vorlesen, Bereich, Lasso, select, selection, copy, text, screenshot, image, look up, dictionary, define, translate, translation, speak, speech, read aloud, area, lasso, erweitern, Umschalt-Klick, mehrere Seiten, beim Auswählen scrollen, extend, shift-click, several pages, scroll while selecting -->
-<!-- source: 4884a46c5751 -->
+<!-- source: 14a48bc2f306 -->
 
 # Text auswählen, kopieren und nachschlagen
 
@@ -23,6 +23,7 @@ Klicke mit der rechten Maustaste auf eine rechteckige Auswahl, um weitere Option
 - **Copy Extracted Text** kopiert den Text im Bereich.
 - **Copy Screenshot** kopiert den Bereich als Bild.
 - **Save Screenshot As** sichert den Bereich als Bilddatei.
+- **Crop Page to Area** [schneidet die Seite](crop-pages.md) auf den Bereich zu.
 
 ## Nachschlagen und übersetzen
 

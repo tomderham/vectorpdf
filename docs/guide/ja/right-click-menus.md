@@ -1,5 +1,5 @@
 <!-- keywords: 右クリック, Control キーを押しながらクリック, コンテキストメニュー, ショートカットメニュー, right-click, right click, Control-click, context menu, context menus, shortcut menu -->
-<!-- source: fb30b6a78c80 -->
+<!-- source: 4b4d9042bc50 -->
 
 # 右クリックメニュー
 
@@ -10,7 +10,7 @@
 | 右クリックする場所 | コマンド |
 | --- | --- |
 | 選択したテキスト | Copy Text、Look Up、Translate Selection、Start Speaking または Stop Speaking、Highlight、Underline、Strikethrough、Create Anchor、Create Anchor and Open in New Window、Open in New Window |
-| 選択した領域 | Highlight Area、Copy Extracted Text、Copy Screenshot、Save Screenshot As、Create Anchor、Create Anchor and Open in New Window、Open in New Window |
+| 選択した領域 | Highlight Area、Copy Extracted Text、Copy Screenshot、Save Screenshot As、Crop Page to Area、Create Anchor、Create Anchor and Open in New Window、Open in New Window |
 | リンク | Create Anchor、Create Anchor and Open in New Window、Open in New Window |
 | ハイライト、下線、取り消し線 | Comments…、および対応する Remove コマンド |
 | テキストボックス | Comments…、Edit Text Box、および削除コマンド |
@@ -34,7 +34,7 @@ SyncTeX を有効にして LaTeX で作成した PDF では、書類内のすべ
 | 右クリックする場所 | コマンド |
 | --- | --- |
 | アウトラインの項目 | Create Anchor、Create Anchor and Open in New Window、Open in New Window、Add Entry After、Add Entry Inside、Rename、Go Here Instead、Move Up、Move Down、Indent、Outdent、Delete Entry、Build Outline from Headings。[アウトラインを編集する](outline-and-thumbnails.md#edit-the-outline)を参照してください。 |
-| サムネール | Rotate Clockwise、Rotate Counterclockwise、Rotate 180°、Duplicate Page、Insert Blank Page、Insert Pages from PDF、Save selected page as a PDF、Export Page as Image、Move Page Up、Move Page Down、Delete Page。複数のページを選択している場合は、Delete 3 Pages のようにコマンドにページ数が示されます。[ページを並べ替える](pages.md)を参照してください。 |
+| サムネール | Rotate Clockwise、Rotate Counterclockwise、Rotate 180°、Crop Page、Duplicate Page、Insert Blank Page、Insert Pages from PDF、Save selected page as a PDF、Export Page as Image、Move Page Up、Move Page Down、Delete Page。複数のページを選択している場合は、Delete 3 Pages のようにコマンドにページ数が示されます。[ページを並べ替える](pages.md)と[ページを切り抜く](crop-pages.md)を参照してください。 |
 | 検索結果 | Create Anchor、Create Anchor and Open in New Window、Open in New Window |
 | 検索結果のセクション名 | そのセクションを含む上位のセクション(選択すると移動します)、Show in Outline、Copy Section Path、Hide Results または Show Results。[セクションの位置を確認する](search.md#see-where-a-section-is)を参照してください。 |
 | アンカー | Open in New Window または Close Window、Copy Text、Copy Screenshot、Delete Anchor |

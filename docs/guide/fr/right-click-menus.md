@@ -1,5 +1,5 @@
 <!-- keywords: clic droit, clic secondaire, Contrôle-clic, menu contextuel, menus contextuels, menu de raccourcis, right-click, right click, Control-click, context menu, context menus, shortcut menu -->
-<!-- source: fb30b6a78c80 -->
+<!-- source: 4b4d9042bc50 -->
 
 # Menus du clic droit
 
@@ -10,7 +10,7 @@ Cliquez avec le bouton droit, ou en maintenant la touche Contrôle enfoncée, po
 | Clic droit sur | Commandes |
 | --- | --- |
 | Du texte sélectionné | Copy Text, Look Up, Translate Selection, Start Speaking ou Stop Speaking, Highlight, Underline, Strikethrough, Create Anchor, Create Anchor and Open in New Window, Open in New Window |
-| Une zone sélectionnée | Highlight Area, Copy Extracted Text, Copy Screenshot, Save Screenshot As, Create Anchor, Create Anchor and Open in New Window, Open in New Window |
+| Une zone sélectionnée | Highlight Area, Copy Extracted Text, Copy Screenshot, Save Screenshot As, Crop Page to Area, Create Anchor, Create Anchor and Open in New Window, Open in New Window |
 | Un lien | Create Anchor, Create Anchor and Open in New Window, Open in New Window |
 | Un surlignage, un soulignement ou un texte barré | Comments… et la commande Remove correspondante |
 | Une zone de texte | Comments…, Edit Text Box et la commande de suppression |
@@ -34,7 +34,7 @@ Dans un document avec des [calques](layers.md), le menu d’une annotation propo
 | Clic droit sur | Commandes |
 | --- | --- |
 | Une entrée du plan | Create Anchor, Create Anchor and Open in New Window, Open in New Window, Add Entry After, Add Entry Inside, Rename, Go Here Instead, Move Up, Move Down, Indent, Outdent, Delete Entry, Build Outline from Headings. Consultez [Modifier le plan](outline-and-thumbnails.md#edit-the-outline). |
-| Une vignette | Rotate Clockwise, Rotate Counterclockwise, Rotate 180°, Duplicate Page, Insert Blank Page, Insert Pages from PDF, Save selected page as a PDF, Export Page as Image, Move Page Up, Move Page Down, Delete Page. Lorsque plusieurs pages sont sélectionnées, les commandes indiquent leur nombre, par exemple Delete 3 Pages. Consultez [Réorganiser les pages](pages.md). |
+| Une vignette | Rotate Clockwise, Rotate Counterclockwise, Rotate 180°, Crop Page, Duplicate Page, Insert Blank Page, Insert Pages from PDF, Save selected page as a PDF, Export Page as Image, Move Page Up, Move Page Down, Delete Page. Lorsque plusieurs pages sont sélectionnées, les commandes indiquent leur nombre, par exemple Delete 3 Pages. Consultez [Réorganiser les pages](pages.md) et [Rogner des pages](crop-pages.md). |
 | Un résultat de recherche | Create Anchor, Create Anchor and Open in New Window, Open in New Window |
 | Le nom d’une section dans les résultats de recherche | Les sections dont elle fait partie, pour aller à l’une d’elles, puis Show in Outline, Copy Section Path, et Hide Results ou Show Results. Consultez [Voir où se trouve une section](search.md#see-where-a-section-is). |
 | Une ancre | Open in New Window ou Close Window, Copy Text, Copy Screenshot, Delete Anchor |

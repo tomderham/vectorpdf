@@ -1,16 +1,16 @@
-<!-- keywords: 扫描, 扫描件, 文字识别, 识别文本, 图像, OCR, 选择, 拷贝, 高亮, scan, scanned, scans, text recognition, recognize text, image, Run OCR, select, copy, highlight, 可搜索的 PDF, 存储文本, 文本图层, 语言, searchable PDF, save text, text layer, language -->
-<!-- source: 8b77a345a44e -->
+<!-- keywords: 扫描, 扫描件, 文字识别, 识别文本, 图像, OCR, 选择, 拷贝, 高亮, scan, scanned, scans, text recognition, recognize text, image, Run OCR, select, copy, highlight, 可搜索的 PDF, 存储文本, 文本图层, 语言, searchable PDF, save text, text layer, language, 部分扫描, 混合页面, partly scanned, mixed page, picture of text -->
+<!-- source: 05ef2e14aca0 -->
 
 # 搜索和选择扫描页面上的文本
 
-扫描页面实际上是文字的图片。VectorPDF 可以在你的 Mac 上使用光学字符识别 (OCR) 来识别其中的文本，以便你进行搜索、选择和标记。
+扫描页面实际上是文字的图片。VectorPDF 可以在你的 Mac 上使用光学字符识别 (OCR) 来识别其中的文本，以便你进行搜索、选择和标记。对于既有自身文本又有扫描部分的页面，例如粘贴了扫描信件或表格的打字页面，它也会这样处理。
 
 ## 工作方式
 
 打开文稿时，VectorPDF 会在前 50 页中查找扫描页面，并在后台识别其中的文本。如果还有更多内容需要处理，Search 标签页会显示找到的扫描页面数量。
 
 - **若要识别已找到的所有扫描页面，**请点按 Search 标签页中的 **Run OCR**。
-- 搜索时也会识别这些页面，因此你可以直接开始搜索。
+- 搜索时也会识别遇到的扫描页面，包括前 50 页之后的页面，因此你可以直接开始搜索。这些页面的结果会在找到时陆续添加。
 
 即使页面扫描时略有倾斜，高亮也会贴合文本。
 
@@ -33,6 +33,6 @@
 
 无论哪种方式，VectorPDF 都会先识别尚未识别的扫描页面，并显示进度。每个页面都需要一点时间。你可以点按 Cancel，这样不会存储任何内容。
 
-只有本身没有文本的页面才会获得文本。文本存入文件后，这些页面不再被视为扫描页面：VectorPDF 会像其他 App 一样选择和搜索存储的文本。
+对于有自身文本的页面，只会添加其扫描部分中的文本。文本存入文件后，这些页面不再被视为扫描页面：VectorPDF 会像其他 App 一样选择和搜索存储的文本。
 
 > **重要：** 识别可能会出错，而存储的文本会随文件去往任何地方：进入搜索索引、拷贝的文本和屏幕阅读器。在依赖这些文本之前，请检查其是否正确，或者改为存储副本。存储到文稿中还会从文件重新打开文稿，因此你无法撤销存储之前所做的更改。

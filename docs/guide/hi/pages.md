@@ -1,5 +1,5 @@
 <!-- keywords: पेज, फिर से व्यवस्थित करें, क्रम बदलें, ले जाएँ, हटाएँ, डुप्लिकेट, सम्मिलित करें, घुमाएँ, निकालें, खाली पेज, जोड़ें, मर्ज, page, pages, rearrange, reorder, move, delete, duplicate, insert, rotate, extract, blank page, combine, merge, PDF -->
-<!-- source: 9916cddb614e -->
+<!-- source: 09f0b7969eee -->
 
 # पेजों को फिर से व्यवस्थित करें
 
@@ -13,14 +13,15 @@
 
 चुने गए थंबनेल को नई जगह पर ड्रैग करें। एक लाइन दिखाती है कि वे कहाँ जाएँगे। आप किसी पेज पर राइट-क्लिक करके Move Page Up या Move Page Down भी चुन सकते हैं।
 
-## पेज के अन्य कमांड
+## पेज के अन्य कमांड {#other-page-commands}
 
 किसी थंबनेल या चुने गए थंबनेल पर राइट-क्लिक करें, फिर चुनें:
 
 - **Rotate Clockwise, Rotate Counterclockwise या Rotate 180°:** PDF में ही पेजों को घुमाता है, [टूलबार के Rotate बटन](zoom-and-layout.md#rotate-the-view) के विपरीत।
+- **Crop Page:** मार्जिन काट देता है। [पेज क्रॉप करें](crop-pages.md) देखें।
 - **Duplicate Page:** चुने गए पेजों के ठीक बाद उनकी कॉपियाँ जोड़ता है। आप File > Duplicate Pages (⇧⌘D) भी चुन सकते हैं। अगर चुने गए थंबनेल में वह पेज शामिल है जिस पर आप हैं, तो यह उन थंबनेल की कॉपी बनाता है, नहीं तो केवल उसी पेज की।
 - **Insert Blank Page।**
-- **Insert Pages from PDF:** किसी दूसरे PDF से पेज जोड़ता है। आप File > Insert Pages from PDF (⌥⌘I) भी चुन सकते हैं।
+- **Insert Pages from PDF:** किसी दूसरे PDF से पेज जोड़ता है। आप File > Insert Pages from PDF (⌥⌘I) भी चुन सकते हैं। कई फ़ाइलों या इमेज से नई PDF बनाने के लिए [फ़ाइलों को एक PDF में जोड़ें](combine-files.md) देखें।
 - **Save selected page as a PDF:** पेजों को निकालकर एक नई फ़ाइल में रखता है।
 - **Export Page as Image:** पेजों को PNG, JPEG या TIFF इमेज के रूप में सेव करता है। [इमेज](export.md#images) देखें।
 - **Delete Page।**

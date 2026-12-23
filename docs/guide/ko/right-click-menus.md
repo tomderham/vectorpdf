@@ -1,5 +1,5 @@
 <!-- keywords: 오른쪽 클릭, 우클릭, Control-클릭, 컨텍스트 메뉴, 단축 메뉴, right-click, right click, Control-click, context menu, context menus, shortcut menu -->
-<!-- source: fb30b6a78c80 -->
+<!-- source: 4b4d9042bc50 -->
 
 # 오른쪽 클릭 메뉴
 
@@ -10,7 +10,7 @@
 | 오른쪽 클릭 대상 | 명령 |
 | --- | --- |
 | 선택한 텍스트 | Copy Text, Look Up, Translate Selection, Start Speaking 또는 Stop Speaking, Highlight, Underline, Strikethrough, Create Anchor, Create Anchor and Open in New Window, Open in New Window |
-| 선택한 영역 | Highlight Area, Copy Extracted Text, Copy Screenshot, Save Screenshot As, Create Anchor, Create Anchor and Open in New Window, Open in New Window |
+| 선택한 영역 | Highlight Area, Copy Extracted Text, Copy Screenshot, Save Screenshot As, Crop Page to Area, Create Anchor, Create Anchor and Open in New Window, Open in New Window |
 | 링크 | Create Anchor, Create Anchor and Open in New Window, Open in New Window |
 | 하이라이트, 밑줄 또는 취소선 | Comments… 및 해당하는 Remove 명령 |
 | 텍스트 상자 | Comments…, Edit Text Box 및 삭제 명령 |
@@ -34,7 +34,7 @@ SyncTeX를 켜고 LaTeX로 만든 PDF에서는 문서 안의 모든 메뉴가 **
 | 오른쪽 클릭 대상 | 명령 |
 | --- | --- |
 | 개요 항목 | Create Anchor, Create Anchor and Open in New Window, Open in New Window, Add Entry After, Add Entry Inside, Rename, Go Here Instead, Move Up, Move Down, Indent, Outdent, Delete Entry, Build Outline from Headings. [개요 편집하기](outline-and-thumbnails.md#edit-the-outline)를 참조하십시오. |
-| 축소판 | Rotate Clockwise, Rotate Counterclockwise, Rotate 180°, Duplicate Page, Insert Blank Page, Insert Pages from PDF, Save selected page as a PDF, Export Page as Image, Move Page Up, Move Page Down, Delete Page. 여러 페이지를 선택하면 Delete 3 Pages와 같이 명령에 페이지 수가 표시됩니다. [페이지 재배열하기](pages.md)를 참조하십시오. |
+| 축소판 | Rotate Clockwise, Rotate Counterclockwise, Rotate 180°, Crop Page, Duplicate Page, Insert Blank Page, Insert Pages from PDF, Save selected page as a PDF, Export Page as Image, Move Page Up, Move Page Down, Delete Page. 여러 페이지를 선택하면 Delete 3 Pages와 같이 명령에 페이지 수가 표시됩니다. [페이지 재배열하기](pages.md) 및 [페이지 자르기](crop-pages.md)를 참조하십시오. |
 | 검색 결과 | Create Anchor, Create Anchor and Open in New Window, Open in New Window |
 | 검색 결과의 섹션 이름 | 해당 섹션이 속한 상위 섹션(선택하면 이동), Show in Outline, Copy Section Path, Hide Results 또는 Show Results. [섹션의 위치 보기](search.md#see-where-a-section-is)를 참조하십시오. |
 | 앵커 | Open in New Window 또는 Close Window, Copy Text, Copy Screenshot, Delete Anchor |

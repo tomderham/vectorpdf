@@ -1,16 +1,16 @@
-<!-- keywords: digitalizar, digitalizado, digitalizada, digitalização, reconhecimento de texto, reconhecer texto, imagem, OCR, selecionar, copiar, realçar, scan, scanned, scans, text recognition, recognize text, image, Run OCR, select, copy, highlight, PDF pesquisável, salvar texto, camada de texto, idioma, searchable PDF, save text, text layer, language -->
-<!-- source: 8b77a345a44e -->
+<!-- keywords: digitalizar, digitalizado, digitalizada, digitalização, reconhecimento de texto, reconhecer texto, imagem, OCR, selecionar, copiar, realçar, scan, scanned, scans, text recognition, recognize text, image, Run OCR, select, copy, highlight, PDF pesquisável, salvar texto, camada de texto, idioma, searchable PDF, save text, text layer, language, parcialmente digitalizada, página mista, partly scanned, mixed page, picture of text -->
+<!-- source: 05ef2e14aca0 -->
 
 # Buscar e selecionar texto em páginas digitalizadas
 
-Uma página digitalizada é uma imagem de um texto. O VectorPDF pode reconhecer o texto com o reconhecimento óptico de caracteres (OCR), no seu Mac, para que você possa fazer buscas nele, selecioná-lo e marcá-lo.
+Uma página digitalizada é uma imagem de um texto. O VectorPDF pode reconhecer o texto com o reconhecimento óptico de caracteres (OCR), no seu Mac, para que você possa fazer buscas nele, selecioná-lo e marcá-lo. Ele faz o mesmo com uma página que tem texto próprio além de uma parte digitalizada, como uma página digitada com uma carta ou tabela digitalizada colada nela.
 
 ## Como funciona
 
 Quando você abre um documento, o VectorPDF procura páginas digitalizadas entre as 50 primeiras páginas e reconhece o texto delas em segundo plano. Quando há mais trabalho a fazer, a aba Search mostra quantas páginas digitalizadas foram encontradas.
 
 - **Para reconhecer todas as páginas digitalizadas encontradas,** clique em **Run OCR** na aba Search.
-- Uma busca também as reconhece, portanto você pode simplesmente começar a buscar.
+- Uma busca também reconhece as páginas digitalizadas que encontra, incluindo as que vêm depois das 50 primeiras, portanto você pode simplesmente começar a buscar. Os resultados delas são adicionados à medida que são encontrados.
 
 Os realces acompanham o texto, mesmo que a página tenha sido digitalizada levemente inclinada.
 
@@ -33,6 +33,6 @@ Para que um PDF digitalizado também possa ser pesquisado em outros apps, como P
 
 Em ambos os casos, o VectorPDF primeiro reconhece as páginas digitalizadas que ainda não reconheceu, mostrando o progresso. Cada página leva um momento. Você pode clicar em Cancel, e nada é salvo.
 
-Só recebem texto as páginas que não têm texto próprio. Quando o texto está no arquivo, essas páginas deixam de ser tratadas como digitalizadas: o VectorPDF seleciona e busca o texto salvo, como fazem outros apps.
+Em uma página com texto próprio, só é adicionado o texto da parte digitalizada. Quando o texto está no arquivo, essas páginas deixam de ser tratadas como digitalizadas: o VectorPDF seleciona e busca o texto salvo, como fazem outros apps.
 
 > **Importante:** O reconhecimento pode cometer erros, e o texto salvo vai para onde o arquivo for: índices de busca, texto copiado e leitores de tela. Verifique se o texto está correto antes de confiar nele, ou salve uma cópia. Salvar no documento também o reabre a partir do arquivo, então não é possível desfazer as alterações feitas antes de salvar.

@@ -1,5 +1,5 @@
 <!-- keywords: clic destro, tasto destro, clic con il tasto destro, menu di scelta rapida, menu contestuale, menu contestuali, Ctrl-clic, right-click, right click, Control-click, context menu, context menus, shortcut menu -->
-<!-- source: fb30b6a78c80 -->
+<!-- source: 4b4d9042bc50 -->
 
 # Menu di scelta rapida
 
@@ -10,7 +10,7 @@ Fai clic con il tasto destro, o fai clic tenendo premuto Ctrl, per vedere i coma
 | Clic con il tasto destro su | Comandi |
 | --- | --- |
 | Testo selezionato | Copy Text, Look Up, Translate Selection, Start Speaking o Stop Speaking, Highlight, Underline, Strikethrough, Create Anchor, Create Anchor and Open in New Window, Open in New Window |
-| Un'area selezionata | Highlight Area, Copy Extracted Text, Copy Screenshot, Save Screenshot As, Create Anchor, Create Anchor and Open in New Window, Open in New Window |
+| Un'area selezionata | Highlight Area, Copy Extracted Text, Copy Screenshot, Save Screenshot As, Crop Page to Area, Create Anchor, Create Anchor and Open in New Window, Open in New Window |
 | Un link | Create Anchor, Create Anchor and Open in New Window, Open in New Window |
 | Un'evidenziazione, una sottolineatura o una barratura | Comments… e il comando Remove corrispondente |
 | Una casella di testo | Comments…, Edit Text Box e il comando di eliminazione |
@@ -34,7 +34,7 @@ In un documento con [livelli](layers.md), il menu di un'annotazione contiene anc
 | Clic con il tasto destro su | Comandi |
 | --- | --- |
 | Una voce della struttura | Create Anchor, Create Anchor and Open in New Window, Open in New Window, Add Entry After, Add Entry Inside, Rename, Go Here Instead, Move Up, Move Down, Indent, Outdent, Delete Entry, Build Outline from Headings. Consulta [Modificare la struttura](outline-and-thumbnails.md#edit-the-outline). |
-| Una miniatura | Rotate Clockwise, Rotate Counterclockwise, Rotate 180°, Duplicate Page, Insert Blank Page, Insert Pages from PDF, Save selected page as a PDF, Export Page as Image, Move Page Up, Move Page Down, Delete Page. Con più pagine selezionate, i comandi ne indicano il numero, ad esempio Delete 3 Pages. Consulta [Riordinare le pagine](pages.md). |
+| Una miniatura | Rotate Clockwise, Rotate Counterclockwise, Rotate 180°, Crop Page, Duplicate Page, Insert Blank Page, Insert Pages from PDF, Save selected page as a PDF, Export Page as Image, Move Page Up, Move Page Down, Delete Page. Con più pagine selezionate, i comandi ne indicano il numero, ad esempio Delete 3 Pages. Consulta [Riordinare le pagine](pages.md) e [Ritagliare le pagine](crop-pages.md). |
 | Un risultato di ricerca | Create Anchor, Create Anchor and Open in New Window, Open in New Window |
 | Il nome di una sezione nei risultati di ricerca | Le sezioni di cui fa parte, per andare a una qualsiasi di esse, poi Show in Outline, Copy Section Path e Hide Results o Show Results. Consulta [Vedere dove si trova una sezione](search.md#see-where-a-section-is). |
 | Un ancoraggio | Open in New Window o Close Window, Copy Text, Copy Screenshot, Delete Anchor |

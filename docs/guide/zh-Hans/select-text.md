@@ -1,5 +1,5 @@
 <!-- keywords: 选择, 所选内容, 拷贝, 复制, 文本, 截屏, 图像, 查询, 词典, 定义, 翻译, 朗读, 语音, 区域, 套索, select, selection, copy, text, screenshot, image, look up, dictionary, define, translate, translation, speak, speech, read aloud, area, lasso, 扩展, Shift-点按, 多个页面, 选择时滚动, extend, shift-click, several pages, scroll while selecting -->
-<!-- source: 4884a46c5751 -->
+<!-- source: 14a48bc2f306 -->
 
 # 选择、拷贝和查询文本
 
@@ -23,6 +23,7 @@
 - **Copy Extracted Text** 拷贝该区域内的所有文本。
 - **Copy Screenshot** 将该区域拷贝为图像。
 - **Save Screenshot As** 将该区域存储为图像文件。
+- **Crop Page to Area** 将[页面裁剪](crop-pages.md)到该区域。
 
 ## 查询和翻译
 

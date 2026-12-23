@@ -1,5 +1,5 @@
 <!-- keywords: seleccionar, selección, copiar, texto, captura de pantalla, imagen, consultar, diccionario, definir, traducir, traducción, hablar, voz, leer en voz alta, área, lazo, select, selection, copy, text, screenshot, image, look up, dictionary, define, translate, translation, speak, speech, read aloud, area, lasso, ampliar, clic con Mayúsculas, varias páginas, desplazarse al seleccionar, extend, shift-click, several pages, scroll while selecting -->
-<!-- source: 4884a46c5751 -->
+<!-- source: 14a48bc2f306 -->
 
 # Seleccionar, copiar y consultar texto
 
@@ -23,6 +23,7 @@ Haz clic con el botón derecho en una selección rectangular para ver más opcio
 - **Copy Extracted Text** copia el texto que haya en el área.
 - **Copy Screenshot** copia el área como imagen.
 - **Save Screenshot As** guarda el área como archivo de imagen.
+- **Crop Page to Area** [recorta la página](crop-pages.md) al área.
 
 ## Consultar y traducir
 

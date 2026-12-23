@@ -1,5 +1,5 @@
 <!-- keywords:  -->
-<!-- source: 81c3459e629c -->
+<!-- source: 1bdaff6e4ca9 -->
 
 # VectorPDF ユーザガイド
 
@@ -64,6 +64,8 @@ VectorPDF は、技術論文、仕様書、契約書、図面のための高速�
 ## 編集と保護
 
 - [ページを並べ替える](pages.md)
+- [ページを切り抜く](crop-pages.md)
+- [複数のファイルを 1 つの PDF にまとめる](combine-files.md)
 - [PDF を分割する](split-pdf.md)
 - [ヘッダ、フッタ、ベイツ番号、透かし](headers-footers-watermarks.md)
 - [機密情報を墨消しする](redact.md)

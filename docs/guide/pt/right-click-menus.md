@@ -1,5 +1,5 @@
 <!-- keywords: botão direito, clicar com o botão direito, clique com a tecla Control, menu de contexto, menus de contexto, menu de atalho, right-click, right click, Control-click, context menu, context menus, shortcut menu -->
-<!-- source: fb30b6a78c80 -->
+<!-- source: 4b4d9042bc50 -->
 
 # Menus do botão direito
 
@@ -10,7 +10,7 @@ Clique com o botão direito, ou com a tecla Control pressionada, para ver comand
 | Onde clicar com o botão direito | Comandos |
 | --- | --- |
 | Texto selecionado | Copy Text, Look Up, Translate Selection, Start Speaking ou Stop Speaking, Highlight, Underline, Strikethrough, Create Anchor, Create Anchor and Open in New Window, Open in New Window |
-| Uma área selecionada | Highlight Area, Copy Extracted Text, Copy Screenshot, Save Screenshot As, Create Anchor, Create Anchor and Open in New Window, Open in New Window |
+| Uma área selecionada | Highlight Area, Copy Extracted Text, Copy Screenshot, Save Screenshot As, Crop Page to Area, Create Anchor, Create Anchor and Open in New Window, Open in New Window |
 | Um link | Create Anchor, Create Anchor and Open in New Window, Open in New Window |
 | Um realce, sublinhado ou tachado | Comments… e o comando Remove correspondente |
 | Uma caixa de texto | Comments…, Edit Text Box e o comando de apagar |
@@ -34,7 +34,7 @@ Em um documento com [camadas](layers.md), o menu de uma anotação também tem *
 | Onde clicar com o botão direito | Comandos |
 | --- | --- |
 | Uma entrada do sumário | Create Anchor, Create Anchor and Open in New Window, Open in New Window, Add Entry After, Add Entry Inside, Rename, Go Here Instead, Move Up, Move Down, Indent, Outdent, Delete Entry, Build Outline from Headings. Consulte [Editar o sumário](outline-and-thumbnails.md#edit-the-outline). |
-| Uma miniatura | Rotate Clockwise, Rotate Counterclockwise, Rotate 180°, Duplicate Page, Insert Blank Page, Insert Pages from PDF, Save selected page as a PDF, Export Page as Image, Move Page Up, Move Page Down, Delete Page. Com várias páginas selecionadas, os comandos indicam quantas, como Delete 3 Pages. Consulte [Reorganizar páginas](pages.md). |
+| Uma miniatura | Rotate Clockwise, Rotate Counterclockwise, Rotate 180°, Crop Page, Duplicate Page, Insert Blank Page, Insert Pages from PDF, Save selected page as a PDF, Export Page as Image, Move Page Up, Move Page Down, Delete Page. Com várias páginas selecionadas, os comandos indicam quantas, como Delete 3 Pages. Consulte [Reorganizar páginas](pages.md) e [Recortar páginas](crop-pages.md). |
 | Um resultado de busca | Create Anchor, Create Anchor and Open in New Window, Open in New Window |
 | O nome de uma seção nos resultados de busca | As seções de que ela faz parte, para ir a qualquer uma delas, depois Show in Outline, Copy Section Path e Hide Results ou Show Results. Consulte [Ver onde uma seção está](search.md#see-where-a-section-is). |
 | Uma âncora | Open in New Window ou Close Window, Copy Text, Copy Screenshot, Delete Anchor |

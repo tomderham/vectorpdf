@@ -1,5 +1,5 @@
 <!-- keywords: 선택, 복사, 텍스트, 스크린샷, 이미지, 찾아보기, 사전, 정의, 번역, 말하기, 소리 내어 읽기, 영역, select, selection, copy, text, screenshot, image, look up, dictionary, define, translate, translation, speak, speech, read aloud, area, lasso, 확장, Shift-클릭, 여러 페이지, 선택 중 스크롤, extend, shift-click, several pages, scroll while selecting -->
-<!-- source: 4884a46c5751 -->
+<!-- source: 14a48bc2f306 -->
 
 # 텍스트 선택, 복사 및 찾아보기
 
@@ -23,6 +23,7 @@
 - **Copy Extracted Text**는 영역 안의 텍스트를 복사합니다.
 - **Copy Screenshot**은 영역을 이미지로 복사합니다.
 - **Save Screenshot As**는 영역을 이미지 파일로 저장합니다.
+- **Crop Page to Area**는 영역에 맞춰 [페이지를 자릅니다](crop-pages.md).
 
 ## 찾아보기 및 번역하기
 

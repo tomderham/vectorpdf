@@ -1,5 +1,5 @@
 <!-- keywords:  -->
-<!-- source: 81c3459e629c -->
+<!-- source: 1bdaff6e4ca9 -->
 
 # Guide d’utilisation de VectorPDF
 
@@ -64,6 +64,8 @@ VectorPDF est un lecteur de PDF rapide, conçu pour les articles techniques, les
 ## Modifier et protéger
 
 - [Réorganiser les pages](pages.md)
+- [Rogner des pages](crop-pages.md)
+- [Combiner des fichiers en un seul PDF](combine-files.md)
 - [Scinder un PDF](split-pdf.md)
 - [En-têtes, pieds de page, numéros Bates et filigranes](headers-footers-watermarks.md)
 - [Caviarder des informations sensibles](redact.md)

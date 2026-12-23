@@ -1,5 +1,5 @@
 <!-- keywords: चुनें, चयन, कॉपी, टेक्स्ट, स्क्रीनशॉट, इमेज, देखें, शब्दकोश, परिभाषा, अनुवाद, बोलना, ज़ोर से पढ़ें, क्षेत्र, select, selection, copy, text, screenshot, image, look up, dictionary, define, translate, translation, speak, speech, read aloud, area, lasso, बढ़ाएँ, शिफ़्ट-क्लिक, कई पेज, चुनते समय स्क्रॉल, extend, shift-click, several pages, scroll while selecting -->
-<!-- source: 4884a46c5751 -->
+<!-- source: 14a48bc2f306 -->
 
 # टेक्स्ट चुनें, कॉपी करें और उसका अर्थ देखें
 
@@ -23,6 +23,7 @@
 - **Copy Extracted Text** क्षेत्र का पूरा टेक्स्ट कॉपी करता है।
 - **Copy Screenshot** क्षेत्र को इमेज के रूप में कॉपी करता है।
 - **Save Screenshot As** क्षेत्र को इमेज फ़ाइल के रूप में सहेजता है।
+- **Crop Page to Area** [पेज को क्रॉप करके](crop-pages.md) उस क्षेत्र तक सीमित करता है।
 
 ## अर्थ देखें और अनुवाद करें
 

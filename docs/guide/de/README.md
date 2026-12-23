@@ -1,5 +1,5 @@
 <!-- keywords:  -->
-<!-- source: 81c3459e629c -->
+<!-- source: 1bdaff6e4ca9 -->
 
 # VectorPDF-Benutzerhandbuch
 
@@ -64,6 +64,8 @@ VectorPDF ist ein schneller PDF-Reader für Fachartikel, Spezifikationen, Vertr�
 ## Bearbeiten und schützen
 
 - [Seiten neu anordnen](pages.md)
+- [Seiten zuschneiden](crop-pages.md)
+- [Dateien zu einem PDF zusammenfügen](combine-files.md)
 - [Ein PDF teilen](split-pdf.md)
 - [Kopfzeilen, Fußzeilen, Bates-Nummern und Wasserzeichen](headers-footers-watermarks.md)
 - [Vertrauliche Inhalte schwärzen](redact.md)

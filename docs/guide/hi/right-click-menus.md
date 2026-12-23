@@ -1,5 +1,5 @@
 <!-- keywords: राइट-क्लिक, राइट क्लिक, कंट्रोल-क्लिक, संदर्भ मेनू, शॉर्टकट मेनू, right-click, right click, Control-click, context menu, context menus, shortcut menu -->
-<!-- source: fb30b6a78c80 -->
+<!-- source: 4b4d9042bc50 -->
 
 # राइट-क्लिक मेनू
 
@@ -10,7 +10,7 @@
 | राइट-क्लिक | कमांड |
 | --- | --- |
 | चयनित टेक्स्ट | Copy Text, Look Up, Translate Selection, Start Speaking या Stop Speaking, Highlight, Underline, Strikethrough, Create Anchor, Create Anchor and Open in New Window, Open in New Window |
-| चयनित क्षेत्र | Highlight Area, Copy Extracted Text, Copy Screenshot, Save Screenshot As, Create Anchor, Create Anchor and Open in New Window, Open in New Window |
+| चयनित क्षेत्र | Highlight Area, Copy Extracted Text, Copy Screenshot, Save Screenshot As, Crop Page to Area, Create Anchor, Create Anchor and Open in New Window, Open in New Window |
 | लिंक | Create Anchor, Create Anchor and Open in New Window, Open in New Window |
 | हाइलाइट, अंडरलाइन या स्ट्राइकथ्रू | Comments…, और उससे मेल खाता Remove कमांड |
 | टेक्स्ट बॉक्स | Comments…, Edit Text Box, और हटाने का कमांड |
@@ -34,7 +34,7 @@ SyncTeX चालू करके LaTeX से बने PDF में, दस�
 | राइट-क्लिक | कमांड |
 | --- | --- |
 | आउटलाइन प्रविष्टि | Create Anchor, Create Anchor and Open in New Window, Open in New Window, Add Entry After, Add Entry Inside, Rename, Go Here Instead, Move Up, Move Down, Indent, Outdent, Delete Entry, Build Outline from Headings। [आउटलाइन संपादित करें](outline-and-thumbnails.md#edit-the-outline) देखें। |
-| थंबनेल | Rotate Clockwise, Rotate Counterclockwise, Rotate 180°, Duplicate Page, Insert Blank Page, Insert Pages from PDF, Save selected page as a PDF, Export Page as Image, Move Page Up, Move Page Down, Delete Page। कई पेज चुने होने पर कमांड में उनकी संख्या दिखती है, जैसे Delete 3 Pages। [पेजों को फिर से व्यवस्थित करें](pages.md) देखें। |
+| थंबनेल | Rotate Clockwise, Rotate Counterclockwise, Rotate 180°, Crop Page, Duplicate Page, Insert Blank Page, Insert Pages from PDF, Save selected page as a PDF, Export Page as Image, Move Page Up, Move Page Down, Delete Page। कई पेज चुने होने पर कमांड में उनकी संख्या दिखती है, जैसे Delete 3 Pages। [पेजों को फिर से व्यवस्थित करें](pages.md) और [पेज क्रॉप करें](crop-pages.md) देखें। |
 | खोज परिणाम | Create Anchor, Create Anchor and Open in New Window, Open in New Window |
 | खोज परिणामों में सेक्शन का नाम | वे सेक्शन जिनका वह हिस्सा है, ताकि आप उनमें से किसी पर जा सकें, फिर Show in Outline, Copy Section Path, और Hide Results या Show Results। [देखें कि सेक्शन कहाँ है](search.md#see-where-a-section-is) देखें। |
 | ऐंकर | Open in New Window या Close Window, Copy Text, Copy Screenshot, Delete Anchor |

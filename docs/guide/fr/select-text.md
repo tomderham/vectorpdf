@@ -1,5 +1,5 @@
 <!-- keywords: sélectionner, sélection, copier, texte, capture d’écran, rechercher, dictionnaire, définition, traduire, traduction, énoncer, parole, lecture à voix haute, zone, select, selection, copy, text, screenshot, image, look up, dictionary, define, translate, translation, speak, speech, read aloud, area, lasso, étendre, Maj-clic, plusieurs pages, défiler pendant la sélection, extend, shift-click, several pages, scroll while selecting -->
-<!-- source: 4884a46c5751 -->
+<!-- source: 14a48bc2f306 -->
 
 # Sélectionner, copier et consulter du texte
 
@@ -23,6 +23,7 @@ Cliquez avec le bouton droit sur une sélection rectangulaire pour obtenir plus 
 - **Copy Extracted Text** copie le texte éventuel de la zone.
 - **Copy Screenshot** copie la zone sous forme d’image.
 - **Save Screenshot As** enregistre la zone dans un fichier image.
+- **Crop Page to Area** [rogne la page](crop-pages.md) selon la zone.
 
 ## Consulter et traduire
 
