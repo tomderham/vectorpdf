@@ -30,7 +30,7 @@ Vendor/.build-tmp/
 prepare_publish.sh
 *.dmg
 Scripts/release.env
-dmg_staging/
+dSYMs/
 
 
 FUTURE_FEATURES.md

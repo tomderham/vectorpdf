@@ -85,6 +85,21 @@ else
     fi
 fi
 
+# After the App Intents metadata, which is read from the binary. The symbols are in the .dSYM that
+# swift build puts beside it (Scripts/build_dmg.sh keeps a release's); left in, they add about
+# 14 MB, and the paths of the folder it was built in.
+if [ "$CONFIG" = release ]; then
+    echo "Stripping symbols..."
+    for BINARY in "$APP_BUNDLE/Contents/MacOS/$EXECUTABLE_NAME" "$APP_BUNDLE/Contents/Helpers/displayline"; do
+        # It warns that this invalidates the linker's signature; the app is signed below.
+        strip -S -x "$BINARY" 2> >(grep -v "invalidate the code signature" >&2)
+        if grep -aqF "$HOME/" "$BINARY"; then
+            echo "error: $BINARY has paths in your home folder in it" >&2
+            exit 1
+        fi
+    done
+fi
+
 echo "Building the help book..."
 HELP_BOOK_ID="$BUNDLE_ID.help"
 python3 Scripts/build_help.py --guide docs/guide --resources "$APP_BUNDLE/Contents/Resources" \

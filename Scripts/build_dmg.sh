@@ -27,7 +27,6 @@ APP_NAME="VectorPDF"
 VERSION="$(cat VERSION | tr -d '[:space:]')"
 # A fixed name, because the website links to releases/latest/download/VectorPDF.dmg.
 DMG_NAME="${APP_NAME}.dmg"
-STAGING_DIR="dmg_staging"
 if [ -f Scripts/release.env ]; then
     # shellcheck disable=SC1091
     source Scripts/release.env
@@ -61,15 +60,14 @@ codesign --force --options runtime --timestamp --entitlements "$ENTITLEMENTS" -s
 codesign --verify --deep --strict "${APP_NAME}.app"
 codesign -d --entitlements - "${APP_NAME}.app"
 
-echo "=== 2. Preparing DMG staging ==="
-rm -rf "$STAGING_DIR" "$DMG_NAME"
-mkdir -p "$STAGING_DIR"
-cp -R "${APP_NAME}.app" "$STAGING_DIR/"
-ln -s /Applications "$STAGING_DIR/Applications"
+echo "=== 2. Keeping the debug symbols ==="
+# To read crash reports from this release: the app itself has none.
+mkdir -p dSYMs
+rm -rf "dSYMs/${APP_NAME}-${VERSION}.dSYM"
+cp -R ".build/release/${APP_NAME}.dSYM" "dSYMs/${APP_NAME}-${VERSION}.dSYM"
 
 echo "=== 3. Creating DMG ==="
-hdiutil create -volname "${APP_NAME} ${VERSION}" -srcfolder "$STAGING_DIR" -ov -format UDZO "$DMG_NAME"
-rm -rf "$STAGING_DIR"
+./Scripts/make_dmg.sh "${APP_NAME}.app" "$DMG_NAME" "${APP_NAME} ${VERSION}"
 
 echo "=== 4. Signing DMG with Developer ID ==="
 codesign --force --timestamp -s "$SIGNING_IDENTITY" "$DMG_NAME"
