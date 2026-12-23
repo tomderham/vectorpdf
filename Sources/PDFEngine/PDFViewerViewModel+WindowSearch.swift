@@ -35,9 +35,13 @@ extension PDFViewerViewModel {
     /// windows: a tab moved to another window takes that window's side and scope.
     public func attachWindowSearch() {
         let search = WindowSearchRegistry.search(for: self)
+        let previous = windowSearch
         // Coming to the front, the tab's copy of the list shows where the last tab left it.
         if currentWindow?.isKeyWindow == true { search?.alignList() }
         attach(to: search)
+        // Moved from another window, that one has a tab fewer.
+        if previous !== search { previous?.tabsChanged() }
+        updateHasOtherDocumentTabs()
         if currentWindow?.isKeyWindow == true {
             searchIfLeftUnsearched()
             search?.tabsChanged()
@@ -113,11 +117,11 @@ extension PDFViewerViewModel {
         search.searchThisDocument()
     }
 
-    /// Whether this window has other tabs with documents, so searching all of them means more than
-    /// searching this one.
-    public var hasOtherDocumentTabs: Bool {
-        guard !isTransientWindow else { return false }
-        return PDFViewerAppCoordinator.shared.tabGroupViewModels(of: self).contains { $0 !== self && $0.document != nil }
+    /// Brings `hasOtherDocumentTabs` up to date, when tabs may have opened, closed or moved.
+    func updateHasOtherDocumentTabs() {
+        let hasOthers = !isTransientWindow
+            && PDFViewerAppCoordinator.shared.tabGroupViewModels(of: self).contains { $0 !== self && $0.document != nil }
+        if hasOthers != hasOtherDocumentTabs { hasOtherDocumentTabs = hasOthers }
     }
 
     /// Shows `results` as this tab's search for `query`, as found by a search of all tabs: the
@@ -154,13 +158,15 @@ extension PDFViewerViewModel {
 
     /// The document's section graph, for ranking search results by relevance: built the first time
     /// (reading every page's text, about as long as a search takes) and kept until the outline or
-    /// pages change. Nil for a document with no outline.
-    func sectionGraph() async -> DocumentSectionGraph? {
-        guard isRenderActorReady, let doc = document, !doc.outlineSections.isEmpty else { return nil }
-        let key = SectionGraphKey(document: ObjectIdentifier(doc), outlineRevision: outlineRevision, pagesVersion: thumbnailVersion)
+    /// pages change. Nil for a document with no outline. A search passes the sections it grouped its
+    /// results by, and the revision they're from: the outline can have been edited since.
+    func sectionGraph(of searched: OutlineSections? = nil, outlineRevision revision: Int? = nil) async -> DocumentSectionGraph? {
+        guard isRenderActorReady, let doc = document else { return nil }
+        let sections = searched ?? doc.outlineSections
+        guard !sections.isEmpty else { return nil }
+        let key = SectionGraphKey(document: ObjectIdentifier(doc), outlineRevision: revision ?? outlineRevision, pagesVersion: thumbnailVersion)
         if let cached = sectionGraphCache, cached.key == key { return cached.graph }
         guard let pages = await searchActor.sectionTextLines(), !Task.isCancelled else { return nil }
-        let sections = doc.outlineSections
         let graph = await Task.detached(priority: .userInitiated) {
             DocumentSectionGraph.build(outlineSections: sections, pages: pages)
         }.value

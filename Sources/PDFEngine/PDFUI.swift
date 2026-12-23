@@ -641,7 +641,11 @@ public struct PDFViewerMainView: View {
                 viewModel.compareSession?.end()
                 // Once the window has left its tab group.
                 let search = viewModel.windowSearch
-                DispatchQueue.main.async { search?.tabsChanged() }
+                let tabs = PDFViewerAppCoordinator.shared.tabGroupViewModels(of: viewModel).filter { $0 !== viewModel }
+                DispatchQueue.main.async {
+                    search?.tabsChanged()
+                    for tab in tabs { tab.updateHasOtherDocumentTabs() }
+                }
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { notif in

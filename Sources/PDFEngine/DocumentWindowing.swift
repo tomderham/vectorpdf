@@ -36,6 +36,7 @@ final class PDFViewerWindow: NSWindow {
     }
 
     private var tabGroupObservation: NSKeyValueObservation?
+    private weak var lastTabGroup: NSWindowTabGroup?
 
     override init(contentRect: NSRect, styleMask style: NSWindow.StyleMask, backing backingStoreType: NSWindow.BackingStoreType, defer flag: Bool) {
         super.init(contentRect: contentRect, styleMask: style, backing: backingStoreType, defer: flag)
@@ -45,6 +46,12 @@ final class PDFViewerWindow: NSWindow {
             DispatchQueue.main.async { [weak window] in
                 guard let window, let viewModel = PDFViewerAppCoordinator.shared.viewModel(for: window) else { return }
                 viewModel.groupOrigin = DocumentWindowing.savedGroupID(for: window)
+                // The tabs it left, and those it's with now, have one fewer or one more beside them.
+                let left = window.lastTabGroup?.windows ?? [], joined = window.tabGroup?.windows ?? [window]
+                window.lastTabGroup = window.tabGroup
+                for tab in left + joined {
+                    PDFViewerAppCoordinator.shared.viewModel(for: tab)?.updateHasOtherDocumentTabs()
+                }
             }
         }
     }

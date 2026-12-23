@@ -205,7 +205,8 @@ enum SectionReferences {
                     // "9.4" alone is as likely a value as a section; take it after a lead-in word.
                     let start = match.range.location
                     var before = ns.substring(with: NSRange(location: max(0, start - 12), length: min(12, start)))
-                    if start == 0 { before = String(previousLine.suffix(12)) }
+                    // First on its line, indented or not: the word is at the end of the line before.
+                    if ns.substring(to: start).allSatisfy(\.isWhitespace) { before = String(previousLine.suffix(12)) }
                     guard leadIn.firstMatch(in: before, range: NSRange(location: 0, length: (before as NSString).length)) != nil else { continue }
                 }
                 // A section's own heading at the start of the line.

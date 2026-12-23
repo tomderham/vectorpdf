@@ -42,6 +42,9 @@ struct SectionReferenceTests {
             SectionReferences.references(in: line, previousLine: previous, ownNumber: own)
         }
         #expect(refs("as defined in 9.4.2.1 (General)") == [.number("9.4.2.1")])
+        #expect(refs("9.4 applies", previous: "as described in") == [.number("9.4")])
+        #expect(refs("    9.4 applies", previous: "as described in ") == [.number("9.4")])
+        #expect(refs("    9.4 applies", previous: "a value").isEmpty)
         #expect(refs("(see 11.3.5)") == [.number("11.3.5")])
         #expect(refs("described in Clause 17 and Annex E") == [.number("17"), .number("E")])
         #expect(refs("as given in Section 3.1 and Appendix B.") == [.number("3.1"), .number("B")])

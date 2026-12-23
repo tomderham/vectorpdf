@@ -447,6 +447,9 @@ public final class PDFViewerViewModel: ObservableObject {
     /// sidebar's outline or thumbnails can show beside it. The same in all of a window's tabs
     /// (see `WindowSearch.isSearchOnRight`).
     @Published public internal(set) var isSearchOnRight = false
+    /// Whether this window has other tabs with documents, so searching all of them means more than
+    /// searching this one (see `updateHasOtherDocumentTabs`).
+    @Published public internal(set) var hasOtherDocumentTabs = false
     /// Whether Search shows on the right, while the document keeps it there: the column can be
     /// closed, and Find opens it again.
     @Published public var isRightSearchShown = false

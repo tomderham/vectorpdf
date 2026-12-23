@@ -217,8 +217,9 @@ struct SearchSidebarView: View {
                             RecentSearchesListView(viewModel: viewModel)
                                 .padding(.horizontal, 6)
                         }
-                        let activeSection = viewModel.activeSearchSectionGroupId
-                        ForEach(viewModel.searchSectionGroups) { sectionGroup in
+                        let sectionGroups = viewModel.searchSectionGroups
+                        let activeSection = viewModel.activeSearchSectionGroupId(in: sectionGroups)
+                        ForEach(sectionGroups) { sectionGroup in
                             let isCollapsed = sectionGroup.section != nil && viewModel.isSearchSectionCollapsed(sectionGroup)
                             Section {
                                 ForEach(isCollapsed ? [] : sectionGroup.pages) { group in

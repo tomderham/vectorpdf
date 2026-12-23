@@ -51,7 +51,7 @@ public final class WindowSearch: ObservableObject {
 
     /// A group's results in one tab.
     public struct Part: Identifiable {
-        public var id: String { "\(ObjectIdentifier(document).hashValue)-\(pages.first?.id.uuidString ?? "")" }
+        public var id: String { "\(UInt(bitPattern: ObjectIdentifier(document)))-\(pages.first?.id.uuidString ?? "")" }
         public let document: Document
         /// Nil for results on a page outside any section.
         public let section: OutlineSections.Section?
@@ -69,6 +69,8 @@ public final class WindowSearch: ObservableObject {
         let places: [RelevanceRanker.Place]
         let resultsByPlace: [RelevanceRanker.Place: [SearchResult]]
         let sections: OutlineSections
+        /// The tab's `outlineRevision` those sections are from.
+        let outlineRevision: Int
         /// Where the tab comes among those searched.
         let tabIndex: Int
         /// The tab's `searchContentVersion` when it was searched: its results are for that content.
@@ -87,6 +89,7 @@ public final class WindowSearch: ObservableObject {
             let doc = viewModel.document
             let sections = doc?.outlineSections ?? OutlineSections(outline: [])
             self.sections = sections
+            self.outlineRevision = viewModel.outlineRevision
             // Worked out once: a long standard has thousands of results in hundreds of sections.
             var places: [RelevanceRanker.Place] = []
             var byPlace: [RelevanceRanker.Place: [SearchResult]] = [:]
@@ -249,6 +252,7 @@ public final class WindowSearch: ObservableObject {
     /// the results don't cover the tabs as they are, and drops those of tabs no longer in the window.
     /// While each tab searches its own document that waits until all tabs are searched again.
     func tabsChanged() {
+        for viewModel in members() { viewModel.updateHasOtherDocumentTabs() }
         guard isAllTabs || isSearching else { return }
         guard isUpToDate else {
             let goesToFirstResult = self.goesToFirstResult
@@ -388,7 +392,7 @@ public final class WindowSearch: ObservableObject {
         }
         status = "Ranking by relevance…"
         for document in documents where document.graph == nil && !document.results.isEmpty {
-            document.graph = await document.viewModel?.sectionGraph()
+            document.graph = await document.viewModel?.sectionGraph(of: document.sections, outlineRevision: document.outlineRevision)
             guard !Task.isCancelled else { return }
         }
         canRank = true
@@ -406,7 +410,8 @@ public final class WindowSearch: ObservableObject {
         let ranked = await Task.detached(priority: .userInitiated) {
             RelevanceRanker.rank(input, combiningNumbers: combine)
         }.value
-        guard !Task.isCancelled, canRank, documents.map(ObjectIdentifier.init) == self.documents.map(ObjectIdentifier.init) else { return }
+        // Combine Sections changed meanwhile ranks again itself, and may already have.
+        guard !Task.isCancelled, canRank, combine == combinesSectionNumbers, documents.map(ObjectIdentifier.init) == self.documents.map(ObjectIdentifier.init) else { return }
         isRanked = true
         publish(ranked.map { group in
             makeGroup(group.members.map { (documents[$0.document], $0.place) })
@@ -472,7 +477,7 @@ public final class WindowSearch: ObservableObject {
             title = "Page \(first.pageLabel(page))"
             path = [first.title, title]
         }
-        let id = members.map { "\(ObjectIdentifier($0.0).hashValue):\($0.1)" }.joined(separator: "|")
+        let id = members.map { "\(UInt(bitPattern: ObjectIdentifier($0.0))):\($0.1)" }.joined(separator: "|")
         return Group(id: id, title: title, path: path, parts: parts)
     }
 

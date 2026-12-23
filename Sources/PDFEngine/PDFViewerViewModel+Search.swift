@@ -179,10 +179,13 @@ extension PDFViewerViewModel {
     }
 
     /// The results section holding the current result.
-    public var activeSearchSectionGroupId: UUID? {
+    public var activeSearchSectionGroupId: UUID? { activeSearchSectionGroupId(in: searchSectionGroups) }
+
+    /// The same, given `searchSectionGroups`, which are worked out each time they're asked for.
+    func activeSearchSectionGroupId(in groups: [SearchSectionGroup]) -> UUID? {
         guard activeSearchMatchIndex < searchResults.count else { return nil }
         let active = searchResults[activeSearchMatchIndex].id
-        return searchSectionGroups.first { $0.pages.contains { $0.matches.contains { $0.id == active } } }?.id
+        return groups.first { $0.pages.contains { $0.matches.contains { $0.id == active } } }?.id
     }
 
     /// ⌥⌘G, or ⌥Return in the search field: the first result of the next section, or of the
@@ -198,7 +201,7 @@ extension PDFViewerViewModel {
     private func stepSearchSection(by offset: Int) {
         let groups = searchSectionGroups
         guard !groups.isEmpty else { return }
-        let current = activeSearchSectionGroupId.flatMap { id in groups.firstIndex { $0.id == id } }
+        let current = activeSearchSectionGroupId(in: groups).flatMap { id in groups.firstIndex { $0.id == id } }
         let target: Int
         if hasNavigatedToActiveSearchMatch, let current {
             target = (current + offset + groups.count) % groups.count

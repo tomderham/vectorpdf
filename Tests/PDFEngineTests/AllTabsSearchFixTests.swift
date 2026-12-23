@@ -315,6 +315,50 @@ struct AllTabsSearchFixTests {
         #expect(search.groups.map(\.title) == ["4 Installation"])
     }
 
+    /// Whichever ranking finishes last, the list is the one for the setting as it is.
+    @MainActor
+    @Test func combiningTurnedOnAndOffQuicklyEndsAsSet() async throws {
+        let directory = try makeScratchDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        var tabs: [PDFViewerViewModel] = []
+        for name in ["a", "b"] {
+            let url = directory.appendingPathComponent("\(name).pdf")
+            makeLabelledPDF(at: url, labels: ["Beacon here"])
+            let vm = PDFViewerViewModel()
+            await vm.loadDocument(from: url.path)
+            vm.document?.outline = [PDFOutlineNode(title: "4 Beacons", targetPage: 0, targetY: 0)]
+            tabs.append(vm)
+        }
+        let search = WindowSearch(members: { tabs })
+        search.query = "beacon"
+        search.search(debounce: .zero)
+        await waitUntil { !search.isSearching }
+        #expect(search.groups.count == 2)
+        for round in 1...40 {
+            for _ in 0..<(round % 2 + 2) {
+                search.combinesSectionNumbers.toggle()
+                await Task.yield()
+            }
+            try await Task.sleep(for: .milliseconds(30))
+            await waitUntil { search.groups.count == (search.combinesSectionNumbers ? 1 : 2) }
+            #expect(search.groups.count == (search.combinesSectionNumbers ? 1 : 2), "round \(round)")
+        }
+    }
+
+    /// Results grouped by one outline are ranked by it too, if it's edited before they're ranked.
+    @MainActor
+    @Test func rankingUsesTheOutlineTheResultsAreGroupedBy() async throws {
+        let rfc = await open("rfc9457.pdf")
+        let doc = try #require(rfc.document)
+        let sections = doc.outlineSections, revision = rfc.outlineRevision
+        doc.outline = [PDFOutlineNode(title: "9 Other", targetPage: 0, targetY: 0)]
+        rfc.outlineRevision += 1
+        let searched = try #require(await rfc.sectionGraph(of: sections, outlineRevision: revision))
+        #expect(searched.sections.count == sections.sections.count)
+        // And it isn't kept as the edited outline's.
+        #expect(await rfc.sectionGraph()?.sections.count == 1)
+    }
+
     /// Ignored patterns changed in Settings apply to a search of all tabs already showing results.
     @MainActor
     @Test func changingIgnoredPatternsSearchesAllTabsAgain() async {

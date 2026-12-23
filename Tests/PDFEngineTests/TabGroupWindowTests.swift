@@ -85,6 +85,35 @@ struct TabGroupWindowTests {
         }
     }
 
+    /// Search offers All Tabs as soon as there's another document's tab, and no longer than that,
+    /// whichever tab is in front.
+    @Test(.showsWindows) func searchKnowsWhenTabsOpenMoveAndClose() async throws {
+        _ = NSApplication.shared
+        func viewModel(_ window: NSWindow) -> PDFViewerViewModel? {
+            (window.contentViewController as? NSHostingController<PDFViewerMainView>)?.rootView.viewModel
+        }
+        func wait(for windows: [NSWindow], _ expected: Bool, _ comment: Comment) async {
+            for _ in 0..<60 where !windows.allSatisfy({ viewModel($0)?.hasOtherDocumentTabs == expected }) {
+                try? await Task.sleep(for: .milliseconds(50))
+            }
+            #expect(windows.allSatisfy { viewModel($0)?.hasOtherDocumentTabs == expected }, comment)
+        }
+        let windows = ["rfc9457.pdf", "nist-tn-2255.pdf"].map { DocumentWindowing.makeWindow(for: URL(fileURLWithPath: testFile($0))) }
+        let (first, second) = (windows[0], windows[1])
+        defer { for window in windows { window.close() } }
+        first.makeKeyAndOrderFront(nil)
+        for _ in 0..<60 where viewModel(first)?.document == nil { try await Task.sleep(for: .milliseconds(50)) }
+        await wait(for: [first], false, "one tab")
+        first.addTabbedWindow(second, ordered: .above)
+        await wait(for: windows, true, "opened behind")
+        second.moveTabToNewWindow(nil)
+        await wait(for: windows, false, "moved out")
+        first.addTabbedWindow(second, ordered: .above)
+        await wait(for: windows, true, "moved back")
+        second.close()
+        await wait(for: [first], false, "closed")
+    }
+
     /// A saved group's tabs share other windows' tab-bar identity once open, so tabs can be
     /// dragged in and out, and a tab joins or leaves the group as it moves.
     @Test(.showsWindows) func tabsMoveIntoAndOutOfASavedGroup() async throws {
