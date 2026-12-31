@@ -234,7 +234,7 @@ public final class WindowSearch: ObservableObject {
 
     // MARK: Scope and side
 
-    private static let lastSideKey = "SearchOnRight"
+    static let lastSideKey = "SearchOnRight"
 
     /// The side Search was last moved to, in any window: where a new window puts it.
     static var lastSearchOnRight: Bool {

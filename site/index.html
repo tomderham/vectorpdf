@@ -4,131 +4,211 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VectorPDF: a fast, native PDF reader for technical documents</title>
-<meta name="description" content="Hold Command over a reference to see what it points to, without losing your page. A free, open-source PDF reader for the Mac, built for papers, specifications, contracts and drawings.">
+<meta name="description" content="Hold Command over a reference to see what it points to, without losing your page. A free, open-source PDF app for the Mac: read, search, compare, mark up, sign, measure and redact.">
 <meta property="og:title" content="VectorPDF">
 <meta property="og:description" content="A fast, native Mac PDF reader for technical documents. Free and open source.">
 <meta property="og:url" content="https://tomderham.github.io/vectorpdf/">
-<meta property="og:image" content="https://tomderham.github.io/vectorpdf/images/link-peek.png">
+<meta property="og:image" content="https://tomderham.github.io/vectorpdf/images/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="google-site-verification" content="U_kyzQIQbXGRUtsFIapcFXOg931TqrCYWAGfByrRuhM">
 <link rel="icon" href="images/icon.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="hero">
-  <img class="icon" src="images/icon.png" alt="" width="96" height="96">
-  <h1>VectorPDF</h1>
-  <p class="lead">Read technical documents without losing your place.</p>
-  <p class="sub">Hold Command over a reference to an equation, figure, table or citation, and see it right where you are. A fast, native PDF reader for papers, specifications, contracts and drawings.</p>
+<!-- The pictures and animation are made by Scripts/make_site_pictures.sh. -->
+<nav aria-label="Main">
+  <a class="name" href="#top"><img src="images/icon.png" alt="" width="28" height="28">VectorPDF</a>
+  <a href="#references">Features</a>
+  <a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/README.md">User Guide</a>
+  <a href="https://github.com/tomderham/vectorpdf">GitHub</a>
+</nav>
+
+<header class="hero" id="top">
+  <h1>Read technical documents without losing your place</h1>
+  <p class="sub">Hold <kbd>⌘</kbd> over a reference to an equation, figure, table or section, and see it right where you are. Let go and it’s gone. VectorPDF is a fast, native PDF app for papers, specifications, contracts and drawings.</p>
   <p class="actions">
     <a class="button" href="https://github.com/tomderham/vectorpdf/releases/latest/download/VectorPDF.dmg">Download for Mac</a>
   </p>
-  <p class="note">Free and open source. Requires macOS 15 or later on Apple silicon. Open the downloaded file and drag VectorPDF to Applications.</p>
+  <p class="note">Free and open source. Requires macOS 15 or later on Apple silicon.</p>
 </header>
 
-<figure class="shot">
-  <!-- When docs/demo has produced link-peek.mp4, put it in site/images and replace the picture with:
-  <video autoplay muted loop playsinline poster="images/link-peek.png" width="1800" height="1129" aria-label="Holding Command over references in FIPS 197 previews each target in place">
-    <source src="images/link-peek.mp4" type="video/mp4">
-  </video>
-  -->
+<figure class="figure hero-figure">
   <picture>
-    <source srcset="images/window-dark.png" media="(prefers-color-scheme: dark)">
-    <img src="images/window-light.png" alt="VectorPDF showing RFC 9110, with its outline in the sidebar" width="1800" height="1120">
+    <source srcset="images/link-peek-dark.webp" media="(prefers-color-scheme: dark)">
+    <img src="images/link-peek-light.webp" alt="Holding Command over a link to Equation 4.5 in FIPS 197 previews the equation over the page" width="2240" height="1400">
+  </picture>
+  <!-- Covers the picture, except for people who ask for less motion. -->
+  <video autoplay muted loop playsinline width="2240" height="1400" aria-hidden="true">
+    <source src="images/link-peek-dark.mp4" type="video/mp4" media="(prefers-reduced-motion: no-preference) and (prefers-color-scheme: dark)">
+    <source src="images/link-peek-light.mp4" type="video/mp4" media="(prefers-reduced-motion: no-preference) and (prefers-color-scheme: light)">
+  </video>
+  <button type="button" hidden>Pause</button>
+</figure>
+<script>
+  (() => {
+    const video = document.querySelector(".hero-figure video"), button = document.querySelector(".hero-figure button");
+    video.addEventListener("playing", () => { button.hidden = false; button.textContent = "Pause"; });
+    video.addEventListener("pause", () => { button.textContent = "Play"; });
+    button.addEventListener("click", () => video.paused ? video.play() : video.pause());
+  })();
+</script>
+
+<main>
+<section class="feature" id="references">
+  <h2>References that cross documents</h2>
+  <p>Standards cite other standards, and contracts refer to their schedules, often in plain text with no link at all. Open the related documents as tabs, then right-click “Section 8.8.3 of [HTTP]” or “Clause 4.2 of the Master Agreement”. VectorPDF finds that section in the other tab, shows it to you, and takes you there.</p>
+  <p>If a web link points to a document you have open, such as one RFC citing another, hold <kbd>⌘</kbd> to preview it there instead of opening your browser.</p>
+  <p class="more"><a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/link-peek.md">Link Peek</a> · <a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/cross-document-references.md">References across documents</a></p>
+</section>
+<figure class="figure">
+  <picture>
+    <source srcset="images/cross-document-dark.webp" media="(prefers-color-scheme: dark)">
+    <img src="images/cross-document-light.webp" alt="A reference in RFC 9111 to Section 5.6.1 of HTTP previews that section of RFC 9110, which is open in the next tab" width="2240" height="1400" loading="lazy">
   </picture>
 </figure>
 
-<main>
-<section class="feature">
-  <h2>Follow a reference, and stay on your page</h2>
-  <p>Technical documents send you elsewhere constantly: “see Equation 3”, “as shown in Figure 2”, “[14]”. With Link Peek, hold <kbd>⌘</kbd> over a link and its target appears beside the pointer. Let go and it's gone.</p>
-  <p>The preview fits what you're looking at: a few lines for an equation, the opening paragraph for a section, the top of a table or figure.</p>
+<section class="feature" id="search">
+  <h2>Search that finds what’s really there</h2>
+  <p>Phrases break across lines, and hyphens, dashes and quotes come in several styles. Smart Search treats them all as the same, so “end-to-end” also finds “end to end”, even across a line break. It can also read past markers that interrupt a sentence, such as citation numbers or comment tags.</p>
+  <p>Press <kbd>⇧⌘F</kbd> to search every tab at once, with the most relevant sections first. Keep the results beside the outline to see which sections they’re in. Scanned pages are searched too, with text recognition on your Mac.</p>
+  <p class="more"><a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/search.md">Search</a> · <a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/scanned-pages.md">Scanned pages</a></p>
 </section>
 <figure class="figure">
-  <img src="images/link-peek.png" alt="Holding Command over a link to Equation 4.5 in FIPS 197 previews the equation over the page" width="1800" height="1129" loading="lazy">
+  <picture>
+    <source srcset="images/search-dark.webp" media="(prefers-color-scheme: dark)">
+    <img src="images/search-light.webp" alt="Results for “strong validator” from two open documents, grouped by section in order of relevance, beside the page and its outline" width="2720" height="1700" loading="lazy">
+  </picture>
 </figure>
 
-<section class="feature">
-  <h2>References that cross documents</h2>
-  <p>Standards cite other standards, and contracts refer to their schedules, usually in plain text with no link at all. Open the related documents as tabs, then right-click “Section 8.8.3 of [HTTP]” or “Clause 4.2 of the Master Agreement”. VectorPDF finds that section in the other tab, shows it to you, and takes you there.</p>
-  <p>Web links work too: if a link points to a document you have open, such as one RFC citing another, it previews there instead of opening your browser.</p>
+<section class="feature" id="anchors">
+  <h2>Anchors keep your place in several places</h2>
+  <p>Save a passage, an area of a page, a link’s target, a search result or an outline entry as an anchor, and it becomes a card in the sidebar. Choose <strong>All Tabs</strong> to see the anchors from every document in the window, and click one to go straight to it.</p>
+  <p>Need a definition in view while you read? Open its anchor in a window of its own. It closes along with the document it came from.</p>
+  <p class="more"><a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/anchors.md">Anchors</a> · <a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/tabs-and-windows.md">Tabs and windows</a></p>
 </section>
 <figure class="figure">
-  <img src="images/cross-document.png" alt="A reference in RFC 9111 to Section 5.6.7 of HTTP previews that section from RFC 9110, open in the next tab" width="1800" height="1070" loading="lazy">
+  <picture>
+    <source srcset="images/anchors-dark.webp" media="(prefers-color-scheme: dark)">
+    <img src="images/anchors-light.webp" alt="Anchors from two documents in the sidebar, and a definition from one of them in a small window over the other" width="2240" height="1400" loading="lazy">
+  </picture>
 </figure>
 
-<section class="split" id="search">
-  <div>
-  <h2>Search that finds what's really there</h2>
-  <p>PDF text is messy. Phrases break across lines, hyphens and dashes vary, and quotes come in several styles. Smart Search treats all of these as the same, so “end-to-end” also finds “end to end”, even across a line break. Results stream into the sidebar as they're found, starting from where you're reading.</p>
-  <p>Some documents go further and scatter markers through their sentences, so the phrase you want isn't literally on the page: citation numbers like [12], trademark symbols, star paging in court opinions, or comment tags like (#1234) in standards drafts. Tell VectorPDF what to ignore, with a ready-made pattern or your own regular expression, and search reads straight past them while still highlighting the right words on the page.</p>
-  <p>Scanned pages are covered too: on-device OCR makes them searchable, and you can select and copy their text. When a result matters, right-click it to keep it as an anchor.</p>
-  </div>
-  <img src="images/search.png" alt="The Search tab listing 232 results for MSCS, grouped by page, with the current match highlighted in the document" width="858" height="1200" loading="lazy">
-</section>
-
-<section class="split" id="anchors">
-  <div>
-  <h2>Anchors: your working set, across every document</h2>
-  <p>Reading a specification means holding several places in your head. Anchors hold them for you. Save a passage, an area of a page, a link's target, a search result or an outline entry, and it becomes a card with a preview in the sidebar. Click it to jump straight back.</p>
-  <p>Choose <strong>All Tabs</strong> and you see the anchors from every document in the window together, grouped by document. Click one and VectorPDF switches to that tab and takes you to the place, so you can move between a standard, the draft that amends it and the contract that cites them without losing your thread.</p>
-  </div>
-  <img src="images/anchors.png" alt="The Anchors tab set to All Tabs, listing anchors grouped by document with their pages and previews" width="648" height="1200" loading="lazy">
-</section>
-
-<section class="feature">
-  <p>Need a figure or definition in view while you read? Open any anchor in a window of its own. Those windows close along with the document they came from, so there's nothing left to tidy up.</p>
+<section class="feature" id="compare">
+  <h2>See what changed between two versions</h2>
+  <p>Compare Documents puts two versions side by side and highlights the words that were removed and added. Both sides scroll to the same text, even where pages were inserted, and the sidebar lists every change so you can step through them.</p>
+  <p>Text that only moved isn’t counted as a change, and neither are clause numbers and cross-references that were only renumbered.</p>
+  <p class="more"><a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/compare-documents.md">Compare two documents</a></p>
 </section>
 <figure class="figure">
-  <img src="images/anchor-windows.png" alt="Two small anchor windows beside a document window, each showing a saved place in RFC 9110" width="1800" height="1057" loading="lazy">
+  <picture>
+    <source srcset="images/compare-dark.webp" media="(prefers-color-scheme: dark)">
+    <img src="images/compare-light.webp" alt="Two versions of a supply agreement side by side, with removed words in red, added words in green, and a list of the changes" width="2560" height="1600" loading="lazy">
+  </picture>
 </figure>
 
-<section class="feature">
-  <h2>Mark up, review, sign and fill in</h2>
-  <p>Highlight, underline, draw, and add text boxes, callouts and stamps. Reviewing with others? Add sticky notes and revision clouds, reply to comments, and mark each one with a status. Fill in PDF forms and add a visual signature. Markups are standard PDF annotations, so they appear in other PDF apps too.</p>
+<section class="feature" id="review">
+  <h2>Mark up, review and sign</h2>
+  <p>Highlight, draw, and add notes, callouts, shapes, stamps and revision clouds. Reply to comments and mark each one with a status. Markups are standard PDF annotations, so they appear in other PDF apps too.</p>
+  <p>Fill in forms, add a handwritten signature, or sign with a certificate, which shows who signed and that nothing has changed since. VectorPDF also checks the digital signatures in documents you receive.</p>
+  <p class="more"><a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/draw-and-notes.md">Markup</a> · <a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/stamps.md">Signing</a> · <a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/digital-signatures.md">Digital signatures</a> · <a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/forms.md">Forms</a></p>
 </section>
 <figure class="figure">
-  <img src="images/markup.png" alt="The Markup toolbar over RFC 9110, with a freehand circle, a callout and a highlight on the page" width="1800" height="850" loading="lazy">
+  <picture>
+    <source srcset="images/review-dark.webp" media="(prefers-color-scheme: dark)">
+    <img src="images/review-light.webp" alt="A supply agreement with highlights, a callout and a revision cloud, and the comments and a reply listed in the sidebar" width="2240" height="1400" loading="lazy">
+  </picture>
 </figure>
 
-<section class="grid">
+<section class="feature" id="measure">
+  <h2>Measure drawings and count what’s on them</h2>
+  <p>Set the scale, or calibrate it from a known length. Then measure lengths, perimeters, areas, arcs and angles, with snapping to the drawing’s own corners. Count doors or outlets by clicking them, and export the totals as a takeoff table.</p>
+  <p>Show or hide a drawing’s layers, and put your markups on layers of their own. Rulers, guides, a grid and a status bar are there when you want them.</p>
+  <p class="more"><a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/measure.md">Measure and count</a> · <a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/takeoff.md">Takeoff table</a> · <a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/layers.md">Layers</a></p>
+</section>
+<figure class="figure">
+  <picture>
+    <source srcset="images/measure-dark.webp" media="(prefers-color-scheme: dark)">
+    <img src="images/measure-light.webp" alt="A floor plan with room areas and widths measured, its outlets counted, and its layers listed in the sidebar" width="2560" height="1600" loading="lazy">
+  </picture>
+</figure>
+
+<section class="feature" id="redact">
+  <h2>Redaction that removes, not covers</h2>
+  <p>Redacting deletes the text, image pixels and line art from the file, along with any comments and form fields that touch it. Find names, email addresses, card numbers or your own patterns throughout a document, and check each match before you remove it.</p>
+  <p class="more"><a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/redact.md">Redaction</a> · <a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/passwords.md">Passwords and encryption</a></p>
+</section>
+<figure class="figure">
+  <picture>
+    <source srcset="images/redact-dark.webp" media="(prefers-color-scheme: dark)">
+    <img src="images/redact-light.webp" alt="Find &amp; Redact listing six email addresses found in a letter, each with a checkbox" width="2240" height="1400" loading="lazy">
+  </picture>
+</figure>
+
+<section class="grid" id="more">
   <h2>And the rest of what you need from a PDF app</h2>
   <div class="cards">
     <article>
-      <h3>Reads the way you do</h3>
-      <p>Selections stay in one column and skip margin line numbers. Open very long documents without waiting, and carry on where you left off.</p>
+      <h3>Read</h3>
+      <ul>
+        <li><a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/select-text.md">Selection that stays in its column</a>, and skips margin line numbers</li>
+        <li><a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/pdf-colors.md">Dark and sepia pages</a></li>
+        <li><a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/open-documents.md">E-books, comics and XPS</a>, as well as PDF</li>
+        <li><a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/attachments.md">Attachments</a>, including e-invoice data</li>
+        <li><a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/reading-positions.md">Reading positions</a> that sync between your Macs</li>
+      </ul>
     </article>
     <article>
-      <h3>Tabs and Tab Groups</h3>
-      <p>Keep related documents together, save them as a named group, and reopen the whole set in one step.</p>
+      <h3>Organize</h3>
+      <ul>
+        <li><a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/favorites-and-tab-groups.md">Tab Groups</a> that reopen a set of documents together</li>
+        <li><a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/outline-and-thumbnails.md">Outlines</a> you can edit, or build from a document’s headings</li>
+        <li><a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/rulers-and-inspector.md">Inspector</a> for sizes, positions and colors</li>
+      </ul>
     </article>
     <article>
-      <h3>Measure drawings</h3>
-      <p>Set a scale, calibrate from a known length, then measure lengths, perimeters, areas and angles, and export a takeoff table.</p>
+      <h3>Edit pages</h3>
+      <ul>
+        <li><a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/pages.md">Rearrange</a>, rotate, insert and extract pages</li>
+        <li><a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/combine-files.md">Combine</a> PDFs and pictures into one file</li>
+        <li><a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/split-pdf.md">Split</a> by pages, or by section</li>
+        <li><a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/crop-pages.md">Crop</a> wide margins</li>
+        <li><a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/headers-footers-watermarks.md">Headers, watermarks and Bates numbers</a>, on one file or many</li>
+      </ul>
     </article>
     <article>
-      <h3>Real redaction</h3>
-      <p>Redaction removes the text, image pixels and line art from the file, rather than covering them. Find names, numbers and patterns, then review each match.</p>
+      <h3>Export</h3>
+      <ul>
+        <li><a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/export.md">Word, text, SVG and images</a></li>
+        <li><a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/export.md">Smaller files</a>, with fonts and images reduced</li>
+        <li><a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/scanned-pages.md">Searchable PDFs</a> from scans</li>
+        <li><a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/export.md">Flattened</a> or <a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/passwords.md">encrypted</a> copies</li>
+      </ul>
     </article>
     <article>
-      <h3>Rearrange and export</h3>
-      <p>Reorder, rotate, insert, extract and split pages. Encrypt with AES-256, and export to text, Word, SVG or a flattened PDF.</p>
+      <h3>Write in LaTeX</h3>
+      <ul>
+        <li><a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/latex.md">SyncTeX</a> takes you from the page to the line of source, and back</li>
+        <li><a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/open-documents.md">Live reload</a> after each build, without losing your place</li>
+      </ul>
     </article>
     <article>
-      <h3>Ask about a document</h3>
-      <p>Ask a question and get an answer with its sources. The Agent is optional, and finds relevant passages on your Mac. It needs macOS 26 or later.</p>
+      <h3>Ask and automate</h3>
+      <ul>
+        <li><a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/agent.md">Ask about a document</a> and get an answer with its sources. Optional; needs macOS 26 or later</li>
+        <li><a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/shortcuts-and-siri.md">Shortcuts and Siri</a> actions to search, ask and extract pages</li>
+      </ul>
     </article>
   </div>
 </section>
 
-<section class="privacy">
+<section class="feature" id="privacy">
   <h2>Your documents stay yours</h2>
-  <p>VectorPDF has no accounts, analytics, telemetry or crash reporting. Your documents are processed on your Mac, and nothing from them is sent to the developer. The few things that use the network, such as update checks and the Agent's optional online engines, are <a href="https://github.com/tomderham/vectorpdf/blob/main/PRIVACY.md">listed in full</a>.</p>
+  <p>VectorPDF has no accounts, analytics, telemetry or crash reporting. Your documents are processed on your Mac, and nothing from them is sent to the developer. The few things that use the network, such as update checks and the Agent’s optional online engines, are <a href="https://github.com/tomderham/vectorpdf/blob/main/PRIVACY.md">listed in full</a>.</p>
 </section>
 
-<section class="native">
+<section class="feature">
   <h2>Built for the Mac</h2>
-  <p>VectorPDF is a native app written in Swift, using AppKit and SwiftUI, on Artifex's MuPDF rendering engine. It's free software under the GNU AGPL, so you can read every line.</p>
+  <p>VectorPDF is a native app written in Swift, using AppKit and SwiftUI, on Artifex’s MuPDF rendering engine. It’s free software under the GNU AGPL, so you can read every line.</p>
 </section>
 </main>
 
@@ -136,8 +216,9 @@
   <p class="actions">
     <a class="button" href="https://github.com/tomderham/vectorpdf/releases/latest/download/VectorPDF.dmg">Download for Mac</a>
   </p>
+  <p class="note">Open the downloaded file and drag VectorPDF to Applications.</p>
   <p><a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/README.md">User Guide</a> · <a href="https://github.com/tomderham/vectorpdf/blob/main/PRIVACY.md">Privacy</a> · <a href="https://github.com/tomderham/vectorpdf/issues">Report a bug</a> · <a href="https://github.com/tomderham/vectorpdf">Source code</a> · <a href="https://github.com/tomderham/vectorpdf/blob/main/LICENSE">License</a></p>
-  <p class="note">PDF rendering by MuPDF, © Artifex Software, Inc. Documents shown are FIPS 197 (NIST), RFC 9110 and RFC 9111 (© IETF Trust), and IEEE 802.11 drafts.</p>
+  <p class="note">PDF rendering by MuPDF, © Artifex Software, Inc. Documents shown are FIPS 197 (NIST), and RFC 9110 and RFC 9111 (© IETF Trust). The agreement, letter and floor plan are made up, as are the people in them.</p>
 </footer>
 </body>
 </html>

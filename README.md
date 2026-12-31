@@ -2,16 +2,16 @@
 
 A fast, native macOS PDF reader for technical papers, specifications, and drawings. Hold Command over a reference to an equation, figure, table, or citation and see it in place, without losing your page. Built on Artifex's **MuPDF (Fitz)** rendering engine, Swift 6, AppKit, and SwiftUI.
 
-<!-- Demo GIFs (record with docs/demo/README.md):
-![Hold Command over a reference to preview it](docs/link-peek.gif)
-![Right-click a reference to another document open in a tab](docs/cross-doc.gif)
--->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="site/images/link-peek-dark.webp">
+  <img src="site/images/link-peek-light.webp" alt="Holding Command over a link to Equation 4.5 in FIPS 197 previews the equation over the page">
+</picture>
 
 **Status:** public beta. Free and open source ([AGPL-3.0](LICENSE)). Requires macOS 15 or later on Apple Silicon.
 
 **Download:** the latest signed and notarized DMG is on the [Releases page](https://github.com/tomderham/vectorpdf/releases). The app checks GitHub for new releases (you can turn this off in Settings).
 
-[User Guide](docs/guide/README.md) · [Privacy](PRIVACY.md) · [Contributing](CONTRIBUTING.md) · [Report a bug](https://github.com/tomderham/vectorpdf/issues)
+[Website](https://tomderham.github.io/vectorpdf/) · [User Guide](docs/guide/README.md) · [Privacy](PRIVACY.md) · [Contributing](CONTRIBUTING.md) · [Report a bug](https://github.com/tomderham/vectorpdf/issues)
 
 ---
 
@@ -20,40 +20,54 @@ A fast, native macOS PDF reader for technical papers, specifications, and drawin
 **Reading & navigation**
 - **Virtualized scrolling:** Only pages near the viewport are rendered; very long documents open without laying out every page up front. Single-page, two-page, and book (cover-offset) layouts, page rotation, and fit-width / fit-window zoom.
 - **Display-list caching:** Compiled page display lists (`fz_display_list`) are replayed when re-rendering at a new zoom instead of re-parsing content streams.
-- **Search:** Streaming full-text search with match case and whole word options. Smart Search matches across spaces, hyphens, dashes, line breaks, and quote styles, and can look past text you set as ignored patterns (regular expressions in Settings), such as comment tags inside technical documents.
-- **Outline, thumbnails & history:** Table-of-contents tree, thumbnail grid (with drag-and-drop page reordering), and Back/Forward navigation history.
+- **Outline, thumbnails & history:** Table-of-contents tree, thumbnail grid (with drag-and-drop page reordering), and Back/Forward navigation history. Edit the outline, or build one from the document's headings.
+- **Column-aware text selection** using structured text geometry (`fz_stext_page`), so selections in multi-column layouts don't pick up adjacent columns or margin line numbers.
 - **Reading themes:** Light, dark (luminance inversion that preserves hues), and sepia, using MuPDF pixmap operations.
-- **Resume where you left off:** Last page and zoom are remembered per document.
-- **Live reload:** Open documents reload when the file changes on disk.
+- **What a document holds:** Show and hide layers and choose layer configurations, open and save attachments (including e-invoice data), and list form fields, links, and named destinations.
+- **Rulers, guides, grid, status bar & Inspector:** Show positions and sizes on the page in real units, and what the things on it are made of.
+- **Resume where you left off:** Last page and zoom are remembered per document, and can sync through iCloud.
+- **Live reload:** Open documents reload when the file changes on disk, keeping your place.
+- **Other formats:** Reads EPUB and FB2 e-books, CBZ comics, and XPS documents.
 - **Cloud-aware opening:** Detects iCloud Drive and third-party cloud-storage files (Google Drive, Dropbox, OneDrive, Box) and downloads evicted files before opening.
 - **Text-to-speech and translation** of selected text, and Handoff of the current reading position.
 
+**Search**
+- **Smart Search:** Streaming full-text search that matches across spaces, hyphens, dashes, line breaks, and quote styles, and can look past text you set as ignored patterns (regular expressions in Settings), such as comment tags inside technical documents. Match case and whole word options.
+- **Find in All Tabs:** Searches every document in the window, grouped by section with the most relevant first. Results can sit on the right, beside the outline.
+- **On-device OCR** of scanned pages, and of scans on pages with other text, using Apple Vision, making them searchable; highlights follow slanted text on skewed scans. The recognized text can be saved in the PDF for other apps.
+
 **Cross-references**
-- **Column-aware text selection** using structured text geometry (`fz_stext_page`), so selections in multi-column layouts don't pick up adjacent columns or margin line numbers.
 - **Link peek:** Hold Command over an internal link (or Force Click it) to preview its target in a chrome-less popup that closes when you let go. The preview shows context suited to the target — a few lines for equations, the opening paragraph for sections, the top of a table or figure — identified from LaTeX (hyperref) destination names and the document outline.
 - **References across documents:** Open related documents as tabs in one window, such as a standard and the specification it builds on, or a contract and its schedules. Right-click a plain-text reference like “Section 8.8.3 of [HTTP]” or “Clause 4.2 of the Master Agreement” to preview that section in the other tab and jump to it, matched against that document's outline (or its headings if it has none). Web links into an open document, such as IETF RFC links to rfc-editor.org, preview it there on Command-hover or Force Click.
 - **Open in New Window:** Command-click a link, citation, equation, table, or figure reference (or choose Open in New Window from its context menu) to open its target in a separate window without losing your place.
-- **Anchors:** Save text or area selections as named anchors and jump back to them from the Anchors menu.
+- **Anchors:** Save text, areas, link targets, search results, or outline entries, see those from every open tab together in the sidebar, and open one in a window of its own.
+
+**Comparing**
+- **Compare Documents:** Two versions side by side, scrolling together, with removed and added words highlighted and every change listed. Text that only moved, and clause numbers and cross-references that were only renumbered, aren't counted as changes.
 
 **Workspace**
 - **Native tabs and saved Tab Groups:** macOS window tabs, session restoration, and named groups that reopen several documents together. Favorites and recent documents.
+- **LaTeX:** SyncTeX in both directions: Shift-Command-click the page to open the source line in your editor, or have the editor show a line in the PDF with the included `displayline` tool.
+- **Shortcuts and Siri:** Actions to open and search documents, extract pages, and ask the Agent.
+- **Crash recovery:** Unsaved changes are offered back if the app quits unexpectedly.
 
-**Markup & forms**
-- **Annotations:** Highlight, underline, strikethrough, freehand ink, text boxes, callouts, and stamps, with an eraser and a color palette.
-- **AcroForms & signatures:** Fill text fields, checkboxes, and comboboxes; place visual signature stamps.
+**Markup, forms & signatures**
+- **Annotations:** Highlight, underline, strikethrough, freehand ink, shapes, arrows, polygons, revision clouds, text boxes, callouts, sticky notes, and stamps, optionally on layers of their own. Replies and review statuses, and an annotations summary you can export.
+- **Forms:** Fill in AcroForm text fields, checkboxes, and comboboxes.
+- **Digital signatures:** Sign or certify with a certificate from your keychain or a file, with an optional timestamp, and check the signatures in documents you receive. Or place a handwritten signature as a picture.
 
 **Engineering tools**
-- **Measurement & takeoff:** Scale calibration, length, perimeter, area, and angle measurements stored in the PDF (ISO 32000 viewport), and a takeoff summary table.
+- **Measurement & takeoff:** Scale presets and calibration; length, perimeter, area, circle, arc, and angle measurements stored in the PDF (ISO 32000 viewport); snapping to the drawing; counting by group; and a takeoff table that exports to CSV.
 
 **Editing & security**
-- **Page management:** Rotate, crop, delete, reorder, duplicate, insert blank or imported pages, extract pages, and split a PDF.
+- **Page management:** Rotate, crop, delete, reorder, duplicate, insert blank or imported pages, extract pages, and split a PDF by page count, page ranges, or outline sections.
 - **Combine files:** Make one PDF from several PDFs and pictures (JPEG, PNG, HEIC, TIFF), keeping their outlines, links and form fields.
+- **Headers, footers, Bates numbers & watermarks:** On one document, or on many files with the numbering running on.
 - **Redaction:** Region and find-and-redact (text, regex, SSN, credit card, email, phone, date) with true content removal: text, image pixels, and line art under the region are deleted from the file, along with any annotations and form fields that touch it, and earlier revisions are not kept on save.
 - **Encryption:** Open password-protected PDFs and save copies encrypted with AES-256.
-- **On-device OCR** of scanned pages, and of scans on pages with other text, using Apple Vision, making them searchable; highlights follow slanted text on skewed scans.
 
 **Export & print**
-- **Export:** Plain text, Word (.docx), SVG (one file per page, text as vector paths), and flattened PDF; annotation summary export; printing through MuPDF so output matches the on-screen rendering.
+- **Export:** Plain text, Word (.docx), SVG (one file per page, text as vector paths), images (PNG, JPEG, TIFF), and flattened, optimized (smaller), or searchable PDF. Printing goes through MuPDF, so output matches the on-screen rendering.
 
 **Agent (optional)**
 - **Document Q&A:** On-device semantic search over the open document using Apple's NaturalLanguage embeddings. Answer synthesis uses Apple Intelligence on-device (macOS 26 or later), Private Cloud Compute (macOS 27, selectable in Settings, in builds signed with Apple's Private Cloud Compute entitlement), or an online model from OpenAI, Google Gemini, or OpenRouter with your own API key (macOS 27); without any of these, the best-matching passages are shown instead. See [PRIVACY.md](PRIVACY.md) for what leaves your Mac.
@@ -88,7 +102,7 @@ A fast, native macOS PDF reader for technical papers, specifications, and drawin
 +---------------------------------------------------------------------------------+
 |                          MuPDF C-Bridge (Fitz Core)                             |
 |  - Vendored libmupdf (Self-contained static library / XCFramework)              |
-|  - fz_context & fz_clone_context (One cloned context per background actor)   |
+|  - fz_context (Cloned for background actors; independent ones for search)       |
 |  - fz_display_list (Pre-parsed vector display list replay for fast re-rendering)   |
 |  - fz_stext_page (Structured text hierarchy: blocks, lines, chars, quads)       |
 |  - pdf_annot & pdf_widget (AcroForms & standard PDF annotations)                |
@@ -185,7 +199,7 @@ See [Vendor/README.md](Vendor/README.md) for details on build options, version b
 
 ## Privacy
 
-VectorPDF has no accounts, analytics, or telemetry. Documents are processed on your Mac. The exceptions (update checks, iCloud sync of reading positions, and Private Cloud Compute or an online model if you choose one) are described in [PRIVACY.md](PRIVACY.md).
+VectorPDF has no accounts, analytics, or telemetry. Documents are processed on your Mac. The exceptions (such as update checks, iCloud sync of reading positions, a timestamp server if you name one when signing, and Private Cloud Compute or an online model if you choose one) are described in [PRIVACY.md](PRIVACY.md).
 
 ---
 

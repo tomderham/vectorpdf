@@ -87,7 +87,7 @@ extension PDFCanvasView {
         }
     }
 
-    private func linkPeekContent(for link: SnapshotTarget) async -> LinkPeekContent? {
+    func linkPeekContent(for link: SnapshotTarget) async -> LinkPeekContent? {
         guard let sourceRect = link.sourceRect, screenRect(forPageRect: sourceRect, pageIndex: link.sourcePage) != nil else { return nil }
         let targetRect = viewModel.linkPeekRect(for: link)
         guard let rendered = await viewModel.renderRegionAtCurrentZoom(pageIndex: link.targetPage, rect: targetRect) else {
@@ -113,7 +113,7 @@ extension PDFCanvasView {
 
     /// Peek of a web link's target from the other tab that has its document open, rendered at
     /// this canvas's zoom and captioned with that document's name.
-    private func crossDocLinkPeekContent(for link: SnapshotTarget) async -> LinkPeekContent? {
+    func crossDocLinkPeekContent(for link: SnapshotTarget) async -> LinkPeekContent? {
         guard let sourceRect = link.sourceRect, screenRect(forPageRect: sourceRect, pageIndex: link.sourcePage) != nil,
               let (other, target) = crossDocLinkTarget(for: link) else { return nil }
         // The peek widens to the target's text column, which needs that page's text.

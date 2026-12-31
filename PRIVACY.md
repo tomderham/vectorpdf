@@ -24,6 +24,10 @@ Choose the engine in **Settings → AI Synthesis Engine**, or turn the Agent tab
 
 The document, its full text, and anchor thumbnails are not uploaded. The data goes only to your own iCloud account, under Apple's [iCloud terms](https://www.apple.com/legal/internet-services/icloud/), and is not accessible to the developer. To keep it on your Mac, turn off **Settings → Sync reading positions with iCloud**. That also deletes VectorPDF's entries from your iCloud.
 
+**Digital signatures.** Signatures are made and checked on your Mac. Your certificate's private key stays in your keychain or its file. If you turn on *Add a timestamp* when you sign, VectorPDF sends the timestamp server you name a fingerprint (hash) of the signature, and nothing of the document. Like any web request, it reveals your IP address to that server. VectorPDF doesn't go online to check whether a signer's certificate was revoked.
+
+**Shortcuts and Siri.** Asking about a document through Shortcuts or Siri sends the same as asking in the Agent tab. The answer, and what the other actions return, go to Shortcuts or Siri, and to whatever your shortcut does with them.
+
 **Links you click.** Opening a web link in a PDF hands it to your default browser.
 
 **Apple system services.** Translation, Look Up, text-to-speech, and OCR (making scanned pages searchable) are provided by Apple's frameworks (Translation, Dictionary, speech synthesis, and Vision), under Apple's terms. These frameworks may download language assets from Apple. Handoff advertises the document you're reading, and your page in it, to your other devices signed in to the same Apple Account, through Apple's Handoff service.
@@ -35,7 +39,7 @@ The document, its full text, and anchor thumbnails are not uploaded. The data go
 - **Saved signature image**: in the app's preferences.
 - **Agent search index**: `~/Library/Application Support/VectorPDF/SemanticIndex/`. Text embeddings of documents you've used the Agent tab with, and the text they were made from, so they don't need re-indexing. A document's index is deleted when you redact or save it, or once the document is gone. The folder is kept under 500 MB by deleting the least recently used indexes first.
 - **The tour's copy**: `~/Library/Application Support/VectorPDF/VectorPDF Tour.pdf`, made when you first open the tour so your markups on it can be saved.
-- **Recovery copies**: `~/Library/Application Support/VectorPDF/Recovery/`. While a document has unsaved changes, a copy of it as edited (`<id>.pdf`) and the path of the file it's a copy of (`<id>.json`), updated about every 30 seconds, so the changes can be recovered if VectorPDF quits unexpectedly. Deleted when you save, revert or close the document without saving, and when you quit. Password-protected documents aren't copied.
+- **Recovery copies**: `~/Library/Application Support/VectorPDF/Recovery/`. While a document has unsaved changes, a copy of it as edited (`<id>.pdf`) and the path of the file it's a copy of (`<id>.json`), updated about every 30 seconds, so the changes can be recovered if VectorPDF quits unexpectedly. Deleted when you save, revert or close the document without saving, and when you quit. Password-protected and digitally signed documents aren't copied.
 - **Anchor thumbnails**: `~/Library/Caches/VectorPDFSnapshotThumbnails/`.
 - **Temporary files**: in your user account's temporary folder. Open it with `open "$TMPDIR"` in Terminal; it's under `/var/folders/`, not `/tmp`. Every name starts with `VectorPDF`:
   - `VectorPDF-working-<id>.pdf`: a working copy of a document with unsaved page edits or redactions. It holds the whole document as edited so far.

@@ -43,3 +43,7 @@
    - The help book is built from the Markdown in `docs/guide/` by `Scripts/build_help.py`, which `Scripts/build_app_bundle.sh` runs. When a feature, menu item, shortcut or setting changes, update the guide in the same commit. When a command is on a context menu, say so in the guide as well as giving its keyboard shortcut, and keep `right-click-menus.md` up to date. New pages must be listed in `docs/guide/README.md`, which sets the sidebar; the build fails on broken links. Each page starts with a `<!-- keywords: ... -->` comment for Tips search.
    - Translations live in `docs/guide/<language>/`; see `docs/translating-the-guide.md`. Interface labels stay in English in them until the app is localized.
    - Tips only shows the book when the app is in `/Applications`; running elsewhere isn't supported for Help. Test with a separate `BUNDLE_ID` copy rather than replacing an installed app.
+
+6. **Website:**
+   - The site is `site/index.html`, published when a push to `main` changes `site/`. Its pictures, some of which the README shows too, are drawn from the real app by `Scripts/make_site_pictures.sh`; don't take them by hand. Rerun it when a change shows in a scene, and look at the results. Scenes are in `Tests/PDFEngineTests/SitePictures.swift`.
+   - When a feature worth telling people about is added, update the README's feature list and the site along with the guide.
