@@ -23,6 +23,7 @@ public enum SplitMode: String, CaseIterable, Identifiable {
     case everyNPages = "Every N Pages"
     case singlePages = "Single Pages"
     case customRanges = "Page Ranges"
+    case sections = "Sections"
 
     public var id: String { rawValue }
 }
@@ -30,6 +31,8 @@ public enum SplitMode: String, CaseIterable, Identifiable {
 public enum NamingPattern: String, CaseIterable, Identifiable {
     case partNumber = "Part Number (e.g. _Part_1)"
     case pageRange = "Page Range (e.g. _Pages_1-5)"
+    /// Only for `SplitMode.sections`.
+    case sectionTitle = "Section Title (e.g. _Introduction)"
 
     public var id: String { rawValue }
 }
@@ -41,6 +44,8 @@ public struct PDFSplitPDFView: View {
     @State private var splitMode: SplitMode = .everyNPages
     @State private var pagesPerFile: Int = 5
     @State private var customRangesText: String = ""
+    /// The document's top-level sections; nil until they've been worked out.
+    @State private var sections: [SplitSection]?
     @State private var namingPattern: NamingPattern = .partNumber
     @State private var filePrefix: String = ""
     @State private var outputDirectoryURL: URL?
@@ -83,6 +88,9 @@ public struct PDFSplitPDFView: View {
 
         case .customRanges:
             return parseCustomRanges(customRangesText, maxPage: totalPages)
+
+        case .sections:
+            return (sections ?? []).map(\.pages)
         }
     }
 
@@ -106,19 +114,30 @@ public struct PDFSplitPDFView: View {
         return result
     }
 
-    private func generateFileName(index: Int, range: [Int]) -> String {
-        let prefix = filePrefix.trimmingCharacters(in: .whitespaces).isEmpty ? defaultBaseName : filePrefix.trimmingCharacters(in: .whitespaces)
-        let ext = "pdf"
-        switch namingPattern {
-        case .partNumber:
-            return "\(prefix)_Part_\(index + 1).\(ext)"
-        case .pageRange:
-            if range.count == 1 {
-                return "\(prefix)_Page_\(range[0] + 1).\(ext)"
-            } else {
-                return "\(prefix)_Pages_\(range.first! + 1)-\(range.last! + 1).\(ext)"
+    private func fileNames(for ranges: [[Int]]) -> [String] {
+        let trimmed = filePrefix.trimmingCharacters(in: .whitespaces)
+        let prefix = trimmed.isEmpty ? defaultBaseName : trimmed
+        let names = ranges.enumerated().map { index, range in
+            switch namingPattern {
+            case .partNumber:
+                return "\(prefix)_Part_\(index + 1)"
+            case .pageRange:
+                return range.count == 1
+                    ? "\(prefix)_Page_\(range[0] + 1)"
+                    : "\(prefix)_Pages_\(range.first! + 1)-\(range.last! + 1)"
+            case .sectionTitle:
+                guard let sections, sections.indices.contains(index) else { return "\(prefix)_Part_\(index + 1)" }
+                return "\(prefix)_\(SplitSection.fileNamePart(for: sections[index].title))"
             }
         }
+        return SplitSection.uniqueNames(names).map { "\($0).pdf" }
+    }
+
+    private var emptyPreviewMessage: String {
+        guard splitMode == .sections else { return "No valid pages specified." }
+        return viewModel.document?.outline.isEmpty == false
+            ? "None of the outline’s entries lead to a page."
+            : "This document has no outline to split by. To make one, choose Edit > Build Outline from Headings."
     }
 
     public var body: some View {
@@ -260,6 +279,12 @@ public struct PDFSplitPDFView: View {
                                         .foregroundColor(.secondary)
                                 }
                                 .padding(.top, 4)
+                            } else if splitMode == .sections {
+                                Text("One file for each top-level entry in the outline. A page where one section ends and the next begins goes in both files.")
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .padding(.top, 4)
                             }
                         }
 
@@ -302,7 +327,7 @@ public struct PDFSplitPDFView: View {
                             }
 
                             Picker("Naming Style", selection: $namingPattern) {
-                                ForEach(NamingPattern.allCases) { pattern in
+                                ForEach(NamingPattern.allCases.filter { $0 != .sectionTitle || splitMode == .sections }) { pattern in
                                     Text(pattern.rawValue).tag(pattern)
                                 }
                             }
@@ -314,17 +339,28 @@ public struct PDFSplitPDFView: View {
                         // Live Preview Summary
                         VStack(alignment: .leading, spacing: 8) {
                             let ranges = computedRanges
+                            let names = fileNames(for: ranges)
+                            let isFindingSections = splitMode == .sections && sections == nil
                             HStack {
                                 Text("Output Preview")
                                     .font(.subheadline.bold())
                                 Spacer()
-                                Text("\(ranges.count) files will be created")
-                                    .font(.caption.bold())
-                                    .foregroundColor(.accentColor)
+                                if !isFindingSections {
+                                    Text(ranges.count == 1 ? "1 file will be created" : "\(ranges.count) files will be created")
+                                        .font(.caption.bold())
+                                        .foregroundColor(.accentColor)
+                                }
                             }
 
-                            if ranges.isEmpty {
-                                Text("No valid pages specified.")
+                            if isFindingSections {
+                                HStack(spacing: 6) {
+                                    ProgressView().controlSize(.small)
+                                    Text("Finding sections…")
+                                        .font(.caption)
+                                        .foregroundColor(.secondary)
+                                }
+                            } else if ranges.isEmpty {
+                                Text(emptyPreviewMessage)
                                     .font(.caption)
                                     .foregroundColor(.red)
                             } else {
@@ -334,12 +370,16 @@ public struct PDFSplitPDFView: View {
                                             Image(systemName: "doc")
                                                 .font(.caption)
                                                 .foregroundColor(.secondary)
-                                            Text(generateFileName(index: idx, range: r))
+                                            Text(names[idx])
                                                 .font(.system(size: 11, design: .monospaced))
+                                                .lineLimit(1)
+                                                .truncationMode(.middle)
+                                                .help(names[idx])
                                             Spacer()
                                             Text("Pages \(r.first! + 1)–\(r.last! + 1) (\(r.count) p.)")
                                                 .font(.caption)
                                                 .foregroundColor(.secondary)
+                                                .fixedSize()
                                         }
                                     }
                                     if ranges.count > 4 {
@@ -389,6 +429,18 @@ public struct PDFSplitPDFView: View {
         .onAppear {
             initializeDefaults()
         }
+        .onChange(of: splitMode) { _, mode in
+            if mode == .sections {
+                namingPattern = .sectionTitle
+            } else if namingPattern == .sectionTitle {
+                namingPattern = .partNumber
+            }
+        }
+        .task(id: splitMode) {
+            guard splitMode == .sections, sections == nil, let doc = viewModel.document else { return }
+            let outline = doc.outline
+            sections = await Task.detached(priority: .userInitiated) { doc.splitSections(outline: outline) }.value
+        }
     }
 
     private func initializeDefaults() {
@@ -422,7 +474,7 @@ public struct PDFSplitPDFView: View {
         let ranges = computedRanges
         guard !ranges.isEmpty else { return }
 
-        let fileNames = ranges.enumerated().map { generateFileName(index: $0.offset, range: $0.element) }
+        let fileNames = fileNames(for: ranges)
 
         let existing = Set(fileNames).filter { FileManager.default.fileExists(atPath: outDir.appendingPathComponent($0).path) }
         if !existing.isEmpty && !PDFViewerViewModel.isRunningTests {

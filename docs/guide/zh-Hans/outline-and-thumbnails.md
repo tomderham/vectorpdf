@@ -34,7 +34,7 @@
 
 你也可以拖移条目来移动它，或将它拖放到另一个条目上以放入其中。其中的条目会随之移动。在用“Search outline”栏过滤大纲时，条目无法移动：菜单中没有 Move Up、Move Down、Indent 和 Outdent，条目也不能拖移；其他命令可以使用。Edit > Undo (⌘Z) 可以逐个撤销对大纲的更改。
 
-### 根据标题创建大纲
+### 根据标题创建大纲 {#build-an-outline-from-headings}
 
 选取 Edit > Build Outline from Headings，即可用文稿的标题创建大纲。大纲条目的右键菜单中也有此命令。首先会打开找到的标题列表：取消勾选不是标题的项，点按标题可以更改它，使用缩进按钮可以将标题上移或下移一级。点按标题旁的箭头可以在页面上查看它。然后点按 **Create Outline**，如果文稿已有大纲，则点按 **Replace Outline**；Edit > Undo 可以恢复原来的大纲。
 

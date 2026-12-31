@@ -34,7 +34,7 @@ Für alles Weitere klicke mit der rechten Maustaste auf einen Eintrag:
 
 Du kannst einen Eintrag auch ziehen, um ihn zu verschieben, oder ihn auf einem anderen Eintrag ablegen, um ihn hineinzusetzen. Die Einträge darin werden mit verschoben. Solange die Gliederung über das Feld „Search outline“ gefiltert ist, lassen sich Einträge nicht verschieben: Move Up, Move Down, Indent und Outdent stehen nicht im Menü, und Einträge lassen sich nicht ziehen; die anderen Befehle funktionieren. Mit Edit > Undo (⌘Z) nimmst du Änderungen an der Gliederung einzeln zurück.
 
-### Eine Gliederung aus Überschriften erstellen
+### Eine Gliederung aus Überschriften erstellen {#build-an-outline-from-headings}
 
 Wähle Edit > Build Outline from Headings, um eine Gliederung aus den Überschriften des Dokuments zu erstellen. Der Befehl steht auch im Kontextmenü eines Gliederungseintrags. Zuerst öffnet sich eine Liste der gefundenen Überschriften: Deaktiviere alle, die keine Überschriften sind, klicke auf einen Titel, um ihn zu ändern, und verschiebe eine Überschrift mit den Einzugstasten eine Ebene nach oben oder unten. Klicke auf den Pfeil neben einer Überschrift, um sie auf der Seite zu sehen. Klicke dann auf **Create Outline** oder, wenn das Dokument eine Gliederung hat, auf **Replace Outline**; mit Edit > Undo bekommst du die alte Gliederung zurück.
 

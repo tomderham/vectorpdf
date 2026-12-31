@@ -34,7 +34,7 @@ Para todo o resto, clique com o botão direito em uma entrada:
 
 Você também pode arrastar uma entrada para movê-la, ou soltá-la sobre outra entrada para colocá-la dentro. As entradas dentro dela se movem junto. Enquanto o sumário está filtrado pelo campo “Search outline”, as entradas não podem ser movidas: Move Up, Move Down, Indent e Outdent não aparecem no menu e as entradas não podem ser arrastadas; os outros comandos funcionam. Edit > Undo (⌘Z) desfaz as alterações no sumário, uma de cada vez.
 
-### Criar um sumário a partir dos títulos
+### Criar um sumário a partir dos títulos {#build-an-outline-from-headings}
 
 Escolha Edit > Build Outline from Headings para criar um sumário com os títulos do documento. O comando também está no menu de contexto de uma entrada do sumário. Primeiro abre uma lista dos títulos encontrados: desmarque os que não forem títulos, clique em um título para alterá-lo e use os botões de recuo para subir ou descer um título de nível. Clique na seta ao lado de um título para vê-lo na página. Depois clique em **Create Outline**, ou em **Replace Outline** se o documento já tiver um; Edit > Undo traz de volta o sumário anterior.
 

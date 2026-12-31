@@ -34,7 +34,7 @@ Per tutto il resto, fai clic con il tasto destro su una voce:
 
 Puoi anche trascinare una voce per spostarla, o rilasciarla su un’altra voce per metterla al suo interno. Le voci che contiene si spostano con lei. Mentre la struttura è filtrata dal campo “Search outline”, le voci non possono essere spostate: Move Up, Move Down, Indent e Outdent non sono nel menu e le voci non si possono trascinare; gli altri comandi funzionano. Edit > Undo (⌘Z) annulla le modifiche alla struttura, una alla volta.
 
-### Creare una struttura dai titoli
+### Creare una struttura dai titoli {#build-an-outline-from-headings}
 
 Scegli Edit > Build Outline from Headings per creare una struttura con i titoli del documento. Il comando si trova anche nel menu contestuale di una voce della struttura. Prima si apre un elenco dei titoli trovati: deseleziona quelli che non lo sono, fai clic su un titolo per cambiarlo e usa i pulsanti di rientro per spostare un titolo su o giù di un livello. Fai clic sulla freccia accanto a un titolo per vederlo nella pagina. Poi fai clic su **Create Outline**, o su **Replace Outline** se il documento ne ha già una; Edit > Undo ripristina la struttura precedente.
 

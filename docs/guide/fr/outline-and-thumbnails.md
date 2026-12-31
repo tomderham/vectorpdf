@@ -34,7 +34,7 @@ Pour le reste, cliquez avec le bouton droit sur une entrée :
 
 Vous pouvez aussi faire glisser une entrée pour la déplacer, ou la déposer sur une autre entrée pour la placer à l’intérieur. Les entrées qu’elle contient se déplacent avec elle. Tant que le plan est filtré par le champ « Search outline », les entrées ne peuvent pas être déplacées : Move Up, Move Down, Indent et Outdent ne figurent pas dans le menu et les entrées ne peuvent pas être glissées ; les autres commandes fonctionnent. Edit > Undo (⌘Z) annule les modifications du plan, une à une.
 
-### Créer un plan à partir des titres
+### Créer un plan à partir des titres {#build-an-outline-from-headings}
 
 Choisissez Edit > Build Outline from Headings pour créer un plan à partir des titres du document. La commande se trouve aussi dans le menu contextuel d’une entrée du plan. Une liste des titres trouvés s’ouvre d’abord : décochez ceux qui n’en sont pas, cliquez sur un titre pour le modifier, et utilisez les boutons de retrait pour monter ou descendre un titre d’un niveau. Cliquez sur la flèche à côté d’un titre pour le voir sur la page. Cliquez ensuite sur **Create Outline**, ou sur **Replace Outline** si le document a déjà un plan ; Edit > Undo rétablit l’ancien plan.
 

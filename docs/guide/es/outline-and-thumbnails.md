@@ -34,7 +34,7 @@ Para todo lo demás, haz clic con el botón derecho en una entrada:
 
 También puedes arrastrar una entrada para moverla, o soltarla sobre otra entrada para ponerla dentro. Las entradas que contiene se mueven con ella. Mientras el esquema está filtrado con el campo “Search outline”, las entradas no se pueden mover: Move Up, Move Down, Indent y Outdent no aparecen en el menú y no se pueden arrastrar; los demás comandos funcionan. Edit > Undo (⌘Z) deshace los cambios del esquema de uno en uno.
 
-### Crear un esquema a partir de los encabezados
+### Crear un esquema a partir de los encabezados {#build-an-outline-from-headings}
 
 Elige Edit > Build Outline from Headings para crear un esquema con los encabezados del documento. También está en el menú contextual de una entrada del esquema. Primero se abre una lista de los encabezados encontrados: desmarca los que no lo sean, haz clic en un título para cambiarlo y usa los botones de sangría para subir o bajar un encabezado de nivel. Haz clic en la flecha junto a un encabezado para verlo en la página. Después haz clic en **Create Outline**, o en **Replace Outline** si el documento ya tiene uno; Edit > Undo recupera el esquema anterior.
 
