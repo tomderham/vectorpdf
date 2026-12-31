@@ -219,12 +219,38 @@ int mupdf_pdf_list_named_dests(fz_context *ctx, fz_document *doc, mupdf_named_de
 // signature, as its field is a new widget on a page. Acrobat also accepts signatures being
 // added, and comments being added, changed or deleted, unless a certification allows less.
 // These tell whether a save (`version`, as xref sections count: 0 the latest) changed only
-// comments and added only signatures.
+// comments, added only signatures and filled in only fields that aren't locked. MuPDF judges a
+// save as a whole, so one with a comment as well as a field filled in needs all of these.
+
+/* As pdf_objcmp, but a number is the same however it's written: saving a page writes 612.0 as 612. */
+static int objects_differ(fz_context *ctx, pdf_obj *a, pdf_obj *b) {
+    if (!a || !b || pdf_is_indirect(ctx, a) || pdf_is_indirect(ctx, b)) return a != b && pdf_objcmp(ctx, a, b);
+    if (pdf_is_number(ctx, a) && pdf_is_number(ctx, b))
+        return pdf_is_int(ctx, a) && pdf_is_int(ctx, b) ? pdf_objcmp(ctx, a, b) : pdf_to_real(ctx, a) != pdf_to_real(ctx, b);
+    if (pdf_is_array(ctx, a) && pdf_is_array(ctx, b)) {
+        int n = pdf_array_len(ctx, a);
+        if (n != pdf_array_len(ctx, b)) return 1;
+        for (int i = 0; i < n; i++)
+            if (objects_differ(ctx, pdf_array_get(ctx, a, i), pdf_array_get(ctx, b, i))) return 1;
+        return 0;
+    }
+    if (pdf_is_dict(ctx, a) && pdf_is_dict(ctx, b)) {
+        int n = pdf_dict_len(ctx, a);
+        if (n != pdf_dict_len(ctx, b)) return 1;
+        for (int i = 0; i < n; i++) {
+            pdf_obj *other = pdf_dict_get(ctx, b, pdf_dict_get_key(ctx, a, i));
+            if (!other || objects_differ(ctx, pdf_dict_get_val(ctx, a, i), other)) return 1;
+        }
+        return 0;
+    }
+    return pdf_objcmp(ctx, a, b);
+}
 
 /* What a save changed besides what MuPDF accepts. */
 typedef struct {
     int comments;    /* comments added, changed or deleted */
     int signatures;  /* signature fields added, signed */
+    int fields;      /* form fields filled in */
 } later_change_kinds;
 
 static pdf_obj *object_in_version(fz_context *ctx, pdf_document *doc, int num, int version) {
@@ -293,7 +319,7 @@ static int same_widgets_or_signatures_added(fz_context *ctx, pdf_document *doc, 
         while (widgets_only && o < n_old && !is_widget_in(ctx, doc, pdf_array_get(ctx, old, o), version + 1)) o++;
         // The same object, or for one written in the array itself, the same contents.
         if (o < n_old && pdf_is_indirect(ctx, pdf_array_get(ctx, old, o)) == pdf_is_indirect(ctx, item)
-            && !pdf_objcmp(ctx, pdf_array_get(ctx, old, o), item)) { o++; continue; }
+            && !objects_differ(ctx, pdf_array_get(ctx, old, o), item)) { o++; continue; }
         if (!is_added_signature(ctx, doc, item, version)) return 0;
         kinds->signatures = 1;
     }
@@ -309,7 +335,7 @@ static int comments_differ(fz_context *ctx, pdf_document *doc, pdf_obj *old, pdf
         while (i < n_old && is_widget_in(ctx, doc, pdf_array_get(ctx, old, i), version + 1)) i++;
         while (j < n_new && is_widget_in(ctx, doc, pdf_array_get(ctx, new, j), version)) j++;
         if (i == n_old || j == n_new) return i != n_old || j != n_new;
-        if (pdf_objcmp(ctx, pdf_array_get(ctx, old, i++), pdf_array_get(ctx, new, j++))) return 1;
+        if (objects_differ(ctx, pdf_array_get(ctx, old, i++), pdf_array_get(ctx, new, j++))) return 1;
     }
 }
 
@@ -321,7 +347,7 @@ static int same_except(fz_context *ctx, pdf_obj *old, pdf_obj *new, pdf_obj *ski
             pdf_obj *key = pdf_dict_get_key(ctx, a, i);
             if (pdf_name_eq(ctx, key, skip1) || (skip2 && pdf_name_eq(ctx, key, skip2))) continue;
             pdf_obj *va = pdf_dict_get_val(ctx, a, i), *vb = pdf_dict_get(ctx, b, key);
-            if (!vb || pdf_objcmp(ctx, va, vb)) return 0;
+            if (!vb || objects_differ(ctx, va, vb)) return 0;
             // An indirect value must be the same object, not just the same number.
             if (pdf_is_indirect(ctx, va) != pdf_is_indirect(ctx, vb)) return 0;
         }
@@ -346,6 +372,13 @@ static int catalog_changed_only_by_signatures(fz_context *ctx, pdf_document *doc
     return form_changed_only_by_signatures(ctx, doc, old_form, new_form, version, kinds);
 }
 
+/* The /Annots of `page` as save `version` has it, to be dropped. One kept apart from the page is
+   looked up in that save: a later one can write the array in the page, and delete it. */
+static pdf_obj *annots_in(fz_context *ctx, pdf_document *doc, pdf_obj *page, int version) {
+    pdf_obj *annots = pdf_dict_get(ctx, page, PDF_NAME(Annots));  // still a reference, if it's one
+    return pdf_is_indirect(ctx, annots) ? object_in_version(ctx, doc, pdf_to_num(ctx, annots), version) : pdf_keep_obj(ctx, annots);
+}
+
 /* A page whose only change is in its comments, or signatures added: everything but /Annots
    the same, and the same widgets (form fields) in /Annots, but for signature fields added. */
 static int page_changed_only_in_comments(fz_context *ctx, pdf_document *doc, pdf_obj *old, pdf_obj *new, int version, later_change_kinds *kinds) {
@@ -357,16 +390,25 @@ static int page_changed_only_in_comments(fz_context *ctx, pdf_document *doc, pdf
             pdf_obj *key = pdf_dict_get_key(ctx, a, i);
             if (pdf_name_eq(ctx, key, PDF_NAME(Annots))) continue;
             pdf_obj *va = pdf_dict_get_val(ctx, a, i), *vb = pdf_dict_get(ctx, b, key);
-            if (!vb || pdf_objcmp(ctx, va, vb)) return 0;
+            if (!vb || objects_differ(ctx, va, vb)) return 0;
             // An indirect value must be the same object, not just the same number.
             if (pdf_is_indirect(ctx, va) != pdf_is_indirect(ctx, vb)) return 0;
         }
     }
-    if (!same_widgets_or_signatures_added(ctx, doc, pdf_dict_get(ctx, old, PDF_NAME(Annots)), pdf_dict_get(ctx, new, PDF_NAME(Annots)), version, 1, kinds))
-        return 0;
-    // Anything else changed in /Annots is comments.
-    if (comments_differ(ctx, doc, pdf_dict_get(ctx, old, PDF_NAME(Annots)), pdf_dict_get(ctx, new, PDF_NAME(Annots)), version)) kinds->comments = 1;
-    return 1;
+    pdf_obj *old_annots = annots_in(ctx, doc, old, version + 1), *new_annots = annots_in(ctx, doc, new, version);
+    int ok = 0;
+    fz_var(ok);
+    fz_try(ctx) {
+        ok = same_widgets_or_signatures_added(ctx, doc, old_annots, new_annots, version, 1, kinds);
+        // Anything else changed in /Annots is comments.
+        if (ok && comments_differ(ctx, doc, old_annots, new_annots, version)) kinds->comments = 1;
+    } fz_always(ctx) {
+        pdf_drop_obj(ctx, old_annots);
+        pdf_drop_obj(ctx, new_annots);
+    } fz_catch(ctx) {
+        fz_rethrow(ctx);
+    }
+    return ok;
 }
 
 /* Whether stream `num` is an appearance of a comment, and not something a page draws: the
@@ -481,7 +523,93 @@ static int was_referred_to(fz_context *ctx, pdf_document *doc, const unsigned ch
     return found;
 }
 
-static int version_changed_only_comments(fz_context *ctx, pdf_document *doc, int version, later_change_kinds *kinds) {
+/* Whether a widget draws stream `num`: its appearance, or one for a state of it. */
+static int draws_as(fz_context *ctx, pdf_obj *widget, int num) {
+    pdf_obj *ap = pdf_dict_get(ctx, widget, PDF_NAME(AP));
+    for (int i = 0, n = pdf_dict_len(ctx, ap); i < n; i++) {
+        pdf_obj *entry = pdf_dict_get_val(ctx, ap, i);
+        if (pdf_to_num(ctx, entry) == num) return 1;
+        if (!pdf_is_dict(ctx, entry) || pdf_is_stream(ctx, entry)) continue;
+        for (int k = 0, m = pdf_dict_len(ctx, entry); k < m; k++)
+            if (pdf_to_num(ctx, pdf_dict_get_val(ctx, entry, k)) == num) return 1;
+    }
+    return 0;
+}
+
+/* Looks in `field` and its kids for object `num`: a field or widget, or with `as_appearance`, what
+   one draws. `locked` is whether a field it's in is. Counts those found that can be filled in,
+   and those that can't: locked, or a signature. */
+static void find_fillable(fz_context *ctx, pdf_obj *field, int num, int as_appearance, pdf_locked_fields *locks, int locked,
+                          int depth, int *fillable, int *fixed) {
+    if (depth > 32 || !pdf_is_dict(ctx, field) || pdf_mark_obj(ctx, field)) return;
+    char *name = NULL;
+    fz_var(name);
+    fz_try(ctx) {
+        name = pdf_load_field_name(ctx, field);
+        locked = locked || pdf_is_field_locked(ctx, locks, name)
+            || pdf_name_eq(ctx, pdf_dict_get_inheritable(ctx, field, PDF_NAME(FT)), PDF_NAME(Sig));
+        if (as_appearance ? draws_as(ctx, field, num) : pdf_to_num(ctx, field) == num) (*(locked ? fixed : fillable))++;
+        pdf_obj *kids = pdf_dict_get(ctx, field, PDF_NAME(Kids));
+        for (int i = 0, n = pdf_array_len(ctx, kids); i < n; i++)
+            find_fillable(ctx, pdf_array_get(ctx, kids, i), num, as_appearance, locks, locked, depth + 1, fillable, fixed);
+    } fz_always(ctx) {
+        fz_free(ctx, name);
+        pdf_unmark_obj(ctx, field);
+    } fz_catch(ctx) {
+        fz_rethrow(ctx);
+    }
+}
+
+/* Whether object `num` is, in `version`, a field of the form that can be filled in, or with
+   `as_appearance`, drawn by such fields and no others. */
+static int is_fillable(fz_context *ctx, pdf_document *doc, int num, int as_appearance, pdf_locked_fields *locks, int version) {
+    int base = doc->xref_base, fillable = 0, fixed = 0;
+    fz_var(fillable);
+    fz_var(fixed);
+    doc->xref_base = version;
+    fz_try(ctx) {
+        pdf_obj *fields = pdf_dict_getp(ctx, pdf_trailer(ctx, doc), "Root/AcroForm/Fields");
+        for (int i = 0, n = pdf_array_len(ctx, fields); i < n; i++)
+            find_fillable(ctx, pdf_array_get(ctx, fields, i), num, as_appearance, locks, 0, 0, &fillable, &fixed);
+    } fz_always(ctx) {
+        doc->xref_base = base;
+    } fz_catch(ctx) {
+        fillable = 0;
+    }
+    return fillable > 0 && fixed == 0;
+}
+
+/* Whether field `num` was only filled in: its value and how that's drawn changed, and nothing
+   else, such as where it is or what it's called. */
+static int field_only_filled(fz_context *ctx, pdf_document *doc, int num, pdf_obj *old, pdf_obj *new, pdf_locked_fields *locks, int version) {
+    static const char *const filled[] = { "V", "RV", "I", "AP", "AS", NULL };
+    for (int pass = 0; pass < 2; pass++) {
+        pdf_obj *a = pass ? new : old, *b = pass ? old : new;
+        for (int i = 0, n = pdf_dict_len(ctx, a); i < n; i++) {
+            pdf_obj *key = pdf_dict_get_key(ctx, a, i), *va = pdf_dict_get_val(ctx, a, i), *vb = pdf_dict_get(ctx, b, key);
+            int can_change = 0;
+            for (int k = 0; filled[k] && !can_change; k++) can_change = strcmp(pdf_to_name(ctx, key), filled[k]) == 0;
+            if (can_change) continue;
+            if (!vb || pdf_is_indirect(ctx, va) != pdf_is_indirect(ctx, vb) || objects_differ(ctx, va, vb)) return 0;
+        }
+    }
+    // Fields within it could take its value as theirs, and be locked themselves.
+    int base = doc->xref_base, has_fields = 0;
+    doc->xref_base = version + 1;
+    fz_try(ctx) {
+        pdf_obj *kids = pdf_dict_get(ctx, old, PDF_NAME(Kids));
+        for (int i = 0, n = pdf_array_len(ctx, kids); i < n && !has_fields; i++)
+            has_fields = pdf_dict_get(ctx, pdf_array_get(ctx, kids, i), PDF_NAME(T)) != NULL;
+    } fz_always(ctx) {
+        doc->xref_base = base;
+    } fz_catch(ctx) {
+        has_fields = 1;
+    }
+    return !has_fields && is_fillable(ctx, doc, num, 0, locks, version + 1);
+}
+
+/* `locks`: the fields the signature says can't be filled in. */
+static int version_changed_only_what_is_allowed(fz_context *ctx, pdf_document *doc, int version, pdf_locked_fields *locks, later_change_kinds *kinds) {
     if (version < 0 || version + 1 >= doc->num_xref_sections) return 0;
     pdf_xref *xref = &doc->xref_sections[version];
     pdf_obj *before = doc->xref_sections[version + 1].trailer;
@@ -527,12 +655,20 @@ static int version_changed_only_comments(fz_context *ctx, pdf_document *doc, int
                     ok = !new || is_comment(ctx, new);
                     kinds->comments = 1;
                 } else if (pdf_is_stream(ctx, old)) {
-                    ok = is_comment_appearance(ctx, doc, num, version + 1) && (!new || is_comment_appearance(ctx, doc, num, version));
-                    kinds->comments = 1;
+                    if (is_comment_appearance(ctx, doc, num, version + 1)) {
+                        ok = !new || is_comment_appearance(ctx, doc, num, version);
+                        kinds->comments = 1;
+                    } else {
+                        // What else might draw it is checked by `version_kept_pages`.
+                        ok = (!new || pdf_is_stream(ctx, new)) && is_fillable(ctx, doc, num, 1, locks, version + 1);
+                        kinds->fields = 1;
+                    }
                 } else if (new && pdf_is_dict(ctx, old) && num == root_num) {
                     ok = catalog_changed_only_by_signatures(ctx, doc, old, new, version, kinds);
                 } else if (new && pdf_is_dict(ctx, old) && num == form_num) {
                     ok = form_changed_only_by_signatures(ctx, doc, old, new, version, kinds);
+                } else if (new && pdf_is_dict(ctx, old) && field_only_filled(ctx, doc, num, old, new, locks, version)) {
+                    kinds->fields = 1;
                 } else if (new && pdf_is_dict(ctx, old)) {
                     ok = page_changed_only_in_comments(ctx, doc, old, new, version, kinds);
                 } else if (new && pdf_is_array(ctx, old) && pdf_is_array(ctx, new)) {
@@ -541,6 +677,9 @@ static int version_changed_only_comments(fz_context *ctx, pdf_document *doc, int
                     ok = is_page_annots(ctx, doc, num, version) && is_page_annots(ctx, doc, num, version + 1)
                         && same_widgets_or_signatures_added(ctx, doc, old, new, version, 1, kinds);
                     if (ok && comments_differ(ctx, doc, old, new, version)) kinds->comments = 1;
+                } else if (!new && pdf_is_array(ctx, old)) {
+                    // Deleted, as the page now holds its own: that change is checked with the page.
+                    ok = is_page_annots(ctx, doc, num, version + 1) && !is_page_annots(ctx, doc, num, version);
                 } else {
                     ok = 0;
                 }
@@ -597,7 +736,7 @@ static void mark_shown(fz_context *ctx, shown_objects *shown, pdf_obj *obj, int 
 /* The same value: an object referred to must be the same one, not just alike. */
 static int same_value(fz_context *ctx, pdf_obj *a, pdf_obj *b) {
     if (!a || !b) return a == b;
-    return pdf_is_indirect(ctx, a) == pdf_is_indirect(ctx, b) && !pdf_objcmp(ctx, a, b);
+    return pdf_is_indirect(ctx, a) == pdf_is_indirect(ctx, b) && !objects_differ(ctx, a, b);
 }
 
 /* Page or page tree node `new` draws as `old` did. */
@@ -713,13 +852,14 @@ static int version_signed(fz_context *ctx, pdf_document *doc, int64_t signed_end
 }
 
 /* Whether every save after the signature was one MuPDF accepted (before the one `broken` saves
-   ago that it didn't) or one that changed only comments and added only signatures. */
-static int later_changes_only_comments(fz_context *ctx, pdf_document *doc, pdf_obj *field, int broken, later_change_kinds *kinds) {
+   ago that it didn't) or one that changed only comments, added only signatures and filled in
+   only fields it doesn't lock. */
+static int later_changes_only_what_is_allowed(fz_context *ctx, pdf_document *doc, pdf_obj *field, int broken, pdf_locked_fields *locks, later_change_kinds *kinds) {
     int signed_in = pdf_find_version_for_obj(ctx, doc, field);
     int unsaved = pdf_count_unsaved_versions(ctx, doc);
     for (int v = signed_in - 1; v >= unsaved; v--) {
         if (v - unsaved >= broken) continue;  // MuPDF passed it
-        if (!version_changed_only_comments(ctx, doc, v, kinds)) return 0;
+        if (!version_changed_only_what_is_allowed(ctx, doc, v, locks, kinds)) return 0;
     }
     return 1;
 }
@@ -774,9 +914,11 @@ int mupdf_pdf_signature_data(fz_context *ctx, fz_document *doc, int objnum, mupd
     pdf_obj *field = NULL;
     fz_range *ranges = NULL;
     char *name = NULL;
+    pdf_locked_fields *locks = NULL;
     fz_var(field);
     fz_var(ranges);
     fz_var(name);
+    fz_var(locks);
     fz_try(ctx) {
         pdf_document *pdoc = pdf_document_from_fz_document(ctx, doc);
         if (!pdoc) fz_throw(ctx, FZ_ERROR_ARGUMENT, "Document is not a PDF");
@@ -824,26 +966,36 @@ int mupdf_pdf_signature_data(fz_context *ctx, fz_document *doc, int objnum, mupd
             // A repaired file has lost which save made what.
             if (pdoc->repair_attempted) fz_throw(ctx, FZ_ERROR_FORMAT, "can't tell the saves of a repaired file apart");
             out->later_changes = pdf_validate_signature(ctx, pdoc, field);
+            int64_t signed_end = 0;
+            for (int i = 0; i < n; i++)
+                if (ranges[i].offset + (int64_t)ranges[i].length > signed_end) signed_end = ranges[i].offset + (int64_t)ranges[i].length;
+            int signed_in = version_signed(ctx, pdoc, signed_end);
+            // What it locked when it was made, whatever a later save says.
+            int base = pdoc->xref_base;
+            pdoc->xref_base = signed_in;
+            fz_try(ctx)
+                locks = pdf_find_locked_fields_for_sig(ctx, pdoc, field);
+            fz_always(ctx)
+                pdoc->xref_base = base;
+            fz_catch(ctx)
+                fz_rethrow(ctx);
             int level = certification_level(ctx, sig);
             // Signatures can be added unless a certification allows no changes; comments only if
             // it allows them, and no field lock says otherwise.
             if (out->later_changes > 0 && level != 1) {
-                later_change_kinds kinds = { 0, 0 };
+                later_change_kinds kinds = { 0, 0, 0 };
                 int comments_allowed = level != 2 && !pdf_dict_get(ctx, sig, PDF_NAME(Lock)) && !pdf_dict_get(ctx, field, PDF_NAME(Lock));
-                if (later_changes_only_comments(ctx, pdoc, field, out->later_changes, &kinds) && (comments_allowed || !kinds.comments)) {
+                if (later_changes_only_what_is_allowed(ctx, pdoc, field, out->later_changes, locks, &kinds) && (comments_allowed || !kinds.comments)) {
                     out->later_changes_only_comments = kinds.comments;
                     out->later_changes_added_signatures = kinds.signatures;
                     out->later_changes_allowed = 1;
                 }
             }
-            int64_t signed_end = 0;
-            for (int i = 0; i < n; i++)
-                if (ranges[i].offset + (int64_t)ranges[i].length > signed_end) signed_end = ranges[i].offset + (int64_t)ranges[i].length;
             int unsaved = pdf_count_unsaved_versions(ctx, pdoc), field_from = pdf_find_version_for_obj(ctx, pdoc, field);
-            for (int v = version_signed(ctx, pdoc, signed_end) - 1; v >= unsaved; v--) {
-                later_change_kinds kinds = { 0, 0 };
+            for (int v = signed_in - 1; v >= unsaved; v--) {
+                later_change_kinds kinds = { 0, 0, 0 };
                 // MuPDF looked only at saves after the one the field is from.
-                if (version_kept_pages(ctx, pdoc, v) && (v < field_from || version_changed_only_comments(ctx, pdoc, v, &kinds))) continue;
+                if (version_kept_pages(ctx, pdoc, v) && (v < field_from || version_changed_only_what_is_allowed(ctx, pdoc, v, locks, &kinds))) continue;
                 out->later_changes = v - unsaved + 1;
                 out->later_changes_allowed = out->later_changes_only_comments = out->later_changes_added_signatures = 0;
                 break;
@@ -854,6 +1006,7 @@ int mupdf_pdf_signature_data(fz_context *ctx, fz_document *doc, int objnum, mupd
     } fz_always(ctx) {
         fz_free(ctx, ranges);
         fz_free(ctx, name);
+        pdf_drop_locked_fields(ctx, locks);
         pdf_drop_obj(ctx, field);
     } fz_catch(ctx) {
         if (out->contents) { fz_free(ctx, out->contents); out->contents = NULL; }

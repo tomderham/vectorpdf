@@ -284,6 +284,119 @@ struct TestSigner {
     }
 }
 
+/// Filling in a form after it's signed, along with what else a signature allows: MuPDF judges a
+/// save as a whole and accepts only fields filled in, so a comment in the same save needs our check.
+@Suite(.serialized) struct FormFilledAfterSigningTests {
+    /// A form signed as `Signature1`, and how to change it after.
+    private final class SignedForm {
+        let directory: URL, url: URL, signer: TestSigner
+        let fields: [String]
+
+        init(_ permissions: PDFDocumentCore.SigningPermissions = .init()) throws {
+            directory = try makeScratchDirectory()
+            url = directory.appendingPathComponent("Form.pdf")
+            signer = try TestSigner(in: directory)
+            try FileManager.default.copyItem(at: Fixture.form1040, to: url)
+            let doc = try PDFDocumentCore(filePath: url.path)
+            fields = doc.formFieldEntries(pageIndex: 0).filter { $0.type == .text && !$0.isReadOnly }.map(\.name)
+            try doc.sign(page: 0, rect: CGRect(x: 400, y: 20, width: 150, height: 40), with: signer.identity(), permissions: permissions)
+            try doc.save(to: url.path)
+        }
+
+        deinit { try? FileManager.default.removeItem(at: directory) }
+
+        func save(_ change: (PDFDocumentCore) throws -> Void) throws {
+            let doc = try PDFDocumentCore(filePath: url.path)
+            try change(doc)
+            try doc.save(to: url.path)
+        }
+
+        func fill(_ field: Int, _ value: String, in doc: PDFDocumentCore) throws {
+            let widgets = doc.loadFormWidgets(for: 0)
+            let index = try #require(widgets.firstIndex { $0.name == fields[field] })
+            try doc.setFormWidgetValue(pageIndex: 0, widgetIndex: index, value: value)
+        }
+
+        func comment(in doc: PDFDocumentCore) throws {
+            try doc.addNote(pageIndex: 0, rect: CGRect(x: 300, y: 300, width: 20, height: 20), text: "Checked", red: 1, green: 1, blue: 0)
+        }
+
+        func sign(_ doc: PDFDocumentCore) throws {
+            try doc.sign(page: 1, rect: CGRect(x: 72, y: 100, width: 200, height: 60), with: signer.identity())
+        }
+
+        /// What the first signature's check says of the saves after it.
+        var changes: PDFSignatureValidation.Changes {
+            get throws {
+                let results = try PDFDocumentCore(filePath: url.path).validateSignatures(extraAnchors: [signer.authority])
+                return try #require(results.first { $0.fieldName == "Signature1" }).changes
+            }
+        }
+    }
+
+    @Test func aFieldFilledInWithACommentInOneSaveIsAllowed() throws {
+        let form = try SignedForm()
+        try form.save { try form.fill(0, "Maya", in: $0); try form.comment(in: $0) }
+        #expect(try form.changes == .commentsChanged)
+        // Filled in again, which replaces how it was drawn, and in a save of its own.
+        try form.save { try form.fill(0, "Inês", in: $0); try form.fill(1, "Ferreira", in: $0); try form.comment(in: $0) }
+        #expect(try form.changes == .commentsChanged)
+        try form.save { try form.fill(1, "Lindqvist", in: $0) }
+        #expect(try form.changes == .commentsChanged)
+    }
+
+    @Test func aFieldFilledInAfterACommentIsAllowed() throws {
+        let form = try SignedForm()
+        try form.save { try form.comment(in: $0) }
+        #expect(try form.changes == .commentsChanged)
+        try form.save { try form.fill(0, "Maya", in: $0) }
+        #expect(try form.changes == .commentsChanged)
+    }
+
+    /// This form's second page keeps its list of annotations apart from the page, and saving a
+    /// comment on it moves them into the page.
+    @Test func aCommentOnAPageThatKeepsItsAnnotationsApartIsAllowed() throws {
+        let form = try SignedForm()
+        try form.save { try $0.addNote(pageIndex: 1, rect: CGRect(x: 300, y: 300, width: 20, height: 20), text: "Checked", red: 1, green: 1, blue: 0) }
+        #expect(try form.changes == .commentsChanged)
+    }
+
+    @Test func aCertificationForFormFillingStillRefusesComments() throws {
+        let form = try SignedForm(.init(certification: .formFillingAndSigning))
+        try form.save { try form.fill(0, "Maya", in: $0); try form.sign($0) }
+        #expect(try form.changes == .allowed)
+        try form.save { try form.fill(1, "Lindqvist", in: $0); try form.comment(in: $0) }
+        #expect(try form.changes == .notAllowed)
+    }
+
+    @Test func aLockedFieldStillCantBeFilledIn() throws {
+        let names = try SignedForm().fields
+        let form = try SignedForm(.init(lock: .fields([names[0]])))
+        try form.save { try form.fill(1, "Lindqvist", in: $0); try form.sign($0) }
+        #expect(try form.changes == .allowed)
+        try form.save { try form.fill(0, "Maya", in: $0); try form.sign($0) }
+        #expect(try form.changes == .notAllowed)
+    }
+
+    /// Moving a field, or anything but filling it in, isn't.
+    @Test func aFieldMovedWithACommentIsNotAllowed() throws {
+        let form = try SignedForm()
+        let signedLength = try Data(contentsOf: form.url).count
+        try form.save { try form.fill(0, "Maya", in: $0); try form.comment(in: $0) }
+        #expect(try form.changes == .commentsChanged)
+        // In what the save added: the signed part stays as it was.
+        var file = try Data(contentsOf: form.url)
+        let value = try #require(file.range(of: Data("(Maya)".utf8), in: signedLength..<file.count))
+        let start = try #require(file.range(of: Data(" obj".utf8), options: .backwards, in: signedLength..<value.lowerBound)).upperBound
+        let end = try #require(file.range(of: Data("endobj".utf8), in: value.upperBound..<file.count)).lowerBound
+        let rect = try #require(file.range(of: Data("/Rect[".utf8), in: start..<end))
+        let digit = try #require(file[rect.upperBound..<end].firstIndex { (0x31...0x38).contains($0) })
+        file[digit] += 1
+        try file.write(to: form.url)
+        #expect(try form.changes == .notAllowed)
+    }
+}
+
 /// Signing in the window: placing the field, signing and saving, and opening the result.
 @MainActor
 @Suite(.serialized) struct DigitalSigningViewModelTests {
