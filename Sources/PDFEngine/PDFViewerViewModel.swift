@@ -157,6 +157,10 @@ public final class PDFViewerViewModel: ObservableObject {
     /// What a Compare Documents pane highlights: the words that differ, a marker where the other
     /// document has text this one doesn't, and the change chosen with Next/Previous Change.
     @Published public internal(set) var compareMarks = CompareMarks()
+    /// Compare Documents' overlay: the original's pages, drawn over this document's.
+    private(set) var pageOverlay: PageOverlay?
+    /// Changed whenever pages would be drawn with a different overlay.
+    private var pageOverlayGeneration = 0
 
     /// The comparison when this is a Compare Documents tab, whose document is the revision.
     public internal(set) var compareSession: DocumentCompareSession?
@@ -1258,7 +1262,7 @@ public final class PDFViewerViewModel: ObservableObject {
         // rendered for, not whatever is current by the time it comes back.
         let startDocument = document
         let startZoom = effectiveZoom
-        let startLayers = layerGeneration
+        let startLayers = layerGeneration, startOverlay = pageOverlayGeneration, overlay = pageOverlay
         var isStale = false
         do {
             let window = currentWindow ?? NSApplication.shared.keyWindow
@@ -1270,12 +1274,17 @@ public final class PDFViewerViewModel: ObservableObject {
             // averaging preserves high-contrast, razor-sharp glyph outlines.
             let renderScale = max(targetScale, 1.5)
             let rendered = try await renderActor.renderPage(pageIndex: pageIndex, scale: renderScale)
-            if document === startDocument, effectiveZoom == startZoom, layerGeneration == startLayers {
+            var image = rendered.image
+            if let overlay {
+                let scale = PDFRenderActor.renderScale(renderScale, pageBounds: rendered.nativeBounds)
+                image = await overlay.overlaid(image, page: pageIndex, rect: rendered.nativeBounds, scale: scale)
+            }
+            if document === startDocument, effectiveZoom == startZoom, layerGeneration == startLayers, pageOverlayGeneration == startOverlay {
                 // Sized from the page's native bounds, not from the bitmap: the actor may have
                 // clamped the render scale (see PDFRenderActor.maxRenderDimension), which would
                 // otherwise shrink the image's point size at high zoom.
                 let nsImage = NSImage(
-                    cgImage: rendered.image,
+                    cgImage: image,
                     size: NSSize(width: rendered.nativeBounds.width * startZoom, height: rendered.nativeBounds.height * startZoom)
                 )
                 renderedPages[pageIndex] = nsImage
@@ -1295,8 +1304,25 @@ public final class PDFViewerViewModel: ObservableObject {
         pagesCurrentlyRendering.remove(pageIndex)
         // A request that arrived while this one was in flight was dropped by the guard above, so a
         // discarded result has to be redone here or the page would stay blank.
+        // The page can still have a picture from before, at this zoom, so ask to replace it.
         if isStale && !isLiveZooming {
-            await renderPage(pageIndex)
+            await renderPage(pageIndex, replacing: true)
+        }
+    }
+
+    /// Draws pages from now on with another document's over them (nil: on their own), and those on
+    /// screen again. Also call it again when `overlay` itself has changed.
+    func setPageOverlay(_ overlay: PageOverlay?) {
+        guard overlay != nil || pageOverlay != nil else { return }
+        pageOverlay = overlay
+        pageOverlayGeneration += 1
+        let generation = pageOverlayGeneration
+        let pages = renderedPages.keys.sorted { abs($0 - currentPageIndex) < abs($1 - currentPageIndex) }
+        Task {
+            for page in pages {
+                guard pageOverlayGeneration == generation else { return }
+                await renderPage(page, replacing: true)
+            }
         }
     }
 

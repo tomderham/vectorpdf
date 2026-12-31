@@ -38,6 +38,8 @@ public struct CompareMarks: Equatable {
     public var active: Active?
     /// The revision's side, shown in green; the original's is red.
     public var isRevised = false
+    /// Over an overlay, which shows what differs itself, only the change chosen is highlighted.
+    public var showsOnlyActive = false
 
     public struct Active: Equatable {
         public let pageIndex: Int
@@ -97,6 +99,22 @@ public final class DocumentCompareSession: ObservableObject {
         didSet { if options != oldValue { compareText() } }
     }
 
+    /// How the two documents are shown.
+    public enum Layout: Sendable {
+        case sideBySide
+        /// Each page of the revision with the original's drawn over it.
+        case overlay
+    }
+
+    @Published public var layout: Layout = .sideBySide {
+        didSet { if layout != oldValue { layoutChanged() } }
+    }
+    /// For each of the revision's pages, the original's page over it in the overlay, if any.
+    @Published public private(set) var overlayPairs: [Int?] = []
+    /// How far the user has moved the original on each of the revision's pages, in points.
+    @Published public private(set) var overlayNudges: [Int: CGVector] = [:]
+    private var overlay: PageOverlay?
+
     /// The share of the pane's height, from the top, where the line that's kept level in both
     /// documents is: about where one reads.
     static let readingLine: CGFloat = 1.0 / 3.0
@@ -151,6 +169,7 @@ public final class DocumentCompareSession: ObservableObject {
         cancellables.removeAll()
         resources.observers.forEach(NotificationCenter.default.removeObserver)
         resources.observers.removeAll()
+        revised.setPageOverlay(nil)
         revised.compareSession = nil
     }
 
@@ -308,10 +327,71 @@ public final class DocumentCompareSession: ObservableObject {
                 changed: comparison.highlights(on: side),
                 gaps: comparison.gapMarkers(on: side),
                 moved: comparison.highlights(on: side, for: comparison.moves),
-                isRevised: side == .revised
+                isRevised: side == .revised,
+                showsOnlyActive: layout == .overlay
             )
         }
+        if layout == .overlay { makeOverlay() }
         follow(from: lastScrolled)
+    }
+
+    // MARK: Overlay
+
+    private func layoutChanged() {
+        revised.compareMarks.showsOnlyActive = layout == .overlay
+        if layout == .overlay {
+            makeOverlay()
+        } else {
+            overlay = nil
+            revised.setPageOverlay(nil)
+        }
+        // The revision's pane is now the window's width, or half of it, once it's laid out.
+        lastScrolled = .revised
+        DispatchQueue.main.async { [weak self] in self?.revised.zoomToFitWidth() }
+    }
+
+    /// Pairs the documents' pages by the text they share, so a sheet added or taken out leaves the
+    /// others with their own; until the text is compared, by number.
+    private func makeOverlay() {
+        guard let originalDoc = original.document, let revisedDoc = revised.document else { return }
+        overlayPairs = PageOverlay.pairs(anchors: comparison?.anchors ?? [], originalCount: originalDoc.pageCount, revisedCount: revisedDoc.pageCount)
+        overlayNudges = [:]
+        let overlay = PageOverlay(original: original.renderActor, revised: revised.renderActor,
+                                  originalBounds: originalDoc.pageBounds, revisedBounds: revisedDoc.pageBounds,
+                                  pairs: overlayPairs, comparison: comparison)
+        self.overlay = overlay
+        revised.setPageOverlay(overlay)
+    }
+
+    /// Draws the original's page `page` over the revision's `revisedPage`; none if nil.
+    public func setOriginalPage(_ page: Int?, over revisedPage: Int) {
+        guard let overlay, overlayPairs.indices.contains(revisedPage) else { return }
+        overlayPairs[revisedPage] = page
+        overlayNudges[revisedPage] = nil
+        Task {
+            await overlay.setOriginalPage(page, over: revisedPage)
+            if self.overlay === overlay { revised.setPageOverlay(overlay) }
+        }
+    }
+
+    /// Moves the original on the revision's page `page`, in points, from where it was put; back there
+    /// if `by` is nil.
+    public func nudgeOverlay(on page: Int, by move: CGVector?) {
+        guard let overlay else { return }
+        let old = overlayNudges[page] ?? .zero
+        let nudge = move.map { CGVector(dx: old.dx + $0.dx, dy: old.dy + $0.dy) }
+        overlayNudges[page] = nudge
+        Task {
+            // The latest, if it was moved again meanwhile.
+            await overlay.setNudge(overlayNudges[page] ?? .zero, on: page)
+            if self.overlay === overlay { revised.setPageOverlay(overlay) }
+        }
+    }
+
+    /// The original's pages that aren't over any of the revision's.
+    public var originalPagesLeftOut: [Int] {
+        let shown = Set(overlayPairs.compactMap { $0 })
+        return (0..<(original.document?.pageCount ?? 0)).filter { !shown.contains($0) }
     }
 
     // MARK: Moving between changes
@@ -554,6 +634,97 @@ struct ComparePaneHeader: View {
     }
 }
 
+/// The line over the overlay: what each color is.
+struct CompareOverlayHeader: View {
+    @ObservedObject var session: DocumentCompareSession
+
+    var body: some View {
+        HStack(spacing: 14) {
+            key("Only in the original", .systemRed, help: session.originalName)
+            key("Only in the revision", .systemGreen, help: session.revisedName)
+            key("In both", .systemGray, help: "The same in both documents")
+            Spacer(minLength: 0)
+        }
+        .font(.caption)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
+    }
+
+    private func key(_ name: String, _ color: NSColor, help: String) -> some View {
+        HStack(spacing: 6) {
+            Circle().fill(Color(nsColor: color)).frame(width: 8, height: 8)
+            Text(name).lineLimit(1)
+        }
+        .help(help)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// The overlay's controls, in the Changes tab: which of the original's pages is over the page
+/// being read, and moving it.
+struct CompareOverlayControls: View {
+    @ObservedObject var session: DocumentCompareSession
+    @ObservedObject var revised: PDFViewerViewModel
+
+    private var page: Int { revised.currentPageIndex }
+    private var originalPage: Int? { session.overlayPairs.indices.contains(page) ? session.overlayPairs[page] : nil }
+    private var originalCount: Int { session.original.document?.pageCount ?? 0 }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                Text(originalPage.map { "Page \(page + 1) with original page \($0 + 1)" } ?? "Page \(page + 1) isn't in the original")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Spacer(minLength: 0)
+                Stepper("Original Page", onIncrement: { choose(1) }, onDecrement: { choose(-1) })
+                    .labelsHidden()
+                    .help("Choose which page of the original is drawn over this one")
+            }
+            HStack(spacing: 2) {
+                Text("Move Original")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Spacer(minLength: 4)
+                nudge("arrow.left", "Left", dx: -1, dy: 0)
+                nudge("arrow.right", "Right", dx: 1, dy: 0)
+                nudge("arrow.up", "Up", dx: 0, dy: -1)
+                nudge("arrow.down", "Down", dx: 0, dy: 1)
+                Button("Reset") { session.nudgeOverlay(on: page, by: nil) }
+                    .disabled(session.overlayNudges[page] == nil)
+                    .help("Put the original back where VectorPDF lined it up")
+            }
+            .disabled(originalPage == nil)
+            let leftOut = session.originalPagesLeftOut
+            if !leftOut.isEmpty {
+                Text(leftOut.count == 1 ? "Page \(leftOut[0] + 1) of the original isn't shown." : "\(leftOut.count) pages of the original aren't shown.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .help("Pages of the original not drawn over any of the revision's: " + leftOut.prefix(50).map { String($0 + 1) }.joined(separator: ", "))
+            }
+        }
+        .controlSize(.small)
+    }
+
+    private func choose(_ step: Int) {
+        guard originalCount > 0 else { return }
+        let new = originalPage.map { $0 + step } ?? min(page, originalCount - 1)
+        guard (0..<originalCount).contains(new) else { return }
+        session.setOriginalPage(new, over: page)
+    }
+
+    private func nudge(_ symbol: String, _ name: String, dx: CGFloat, dy: CGFloat) -> some View {
+        Button {
+            let step: CGFloat = NSEvent.modifierFlags.contains(.shift) ? 10 : NSEvent.modifierFlags.contains(.option) ? 0.1 : 1
+            session.nudgeOverlay(on: page, by: CGVector(dx: dx * step, dy: dy * step))
+        } label: {
+            Image(systemName: symbol)
+        }
+        .accessibilityLabel("Move Original \(name)")
+        .help("Move the original \(name.lowercased()) by 1 point; 10 with Shift, a tenth with Option")
+    }
+}
+
 /// The original's side of a Compare Documents tab, beside the tab's own document.
 struct CompareOriginalPane: View {
     @ObservedObject var session: DocumentCompareSession
@@ -579,6 +750,35 @@ struct CompareOriginalPane: View {
     }
 }
 
+/// The two documents of a Compare Documents tab, side by side or as an overlay. `canvas` is the
+/// tab's own document, the revision, which the overlay is drawn in.
+struct ComparePanes<Canvas: View>: View {
+    @ObservedObject var session: DocumentCompareSession
+    @ViewBuilder let canvas: Canvas
+
+    var body: some View {
+        // Not a split view: the tab bar and the title bar's drag area take a window's first split
+        // view's left pane for the sidebar.
+        HStack(spacing: 0) {
+            if session.layout == .sideBySide {
+                CompareOriginalPane(session: session)
+                    .frame(maxWidth: .infinity)
+                Divider()
+            }
+            VStack(spacing: 0) {
+                if session.layout == .sideBySide {
+                    ComparePaneHeader(side: .revised, name: session.revisedName)
+                } else {
+                    CompareOverlayHeader(session: session)
+                }
+                Divider()
+                canvas
+            }
+            .frame(maxWidth: .infinity)
+        }
+    }
+}
+
 /// The Changes tab of a Compare Documents tab's sidebar: each change, with what was taken out
 /// and what was put in, and the comparison's options.
 struct CompareChangesSidebar: View {
@@ -594,6 +794,16 @@ struct CompareChangesSidebar: View {
     var body: some View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 8) {
+                Picker("Layout", selection: $session.layout) {
+                    Text("Side by Side").tag(DocumentCompareSession.Layout.sideBySide)
+                    Text("Overlay").tag(DocumentCompareSession.Layout.overlay)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .help("Show the documents side by side, or each page of one drawn over the other's, for drawings")
+                if session.layout == .overlay {
+                    CompareOverlayControls(session: session, revised: session.revised)
+                }
                 status
                 VStack(alignment: .leading, spacing: 4) {
                     Toggle("Ignore Case", isOn: $session.options.ignoresCase)

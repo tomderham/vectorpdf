@@ -135,10 +135,14 @@ extension PDFCanvasView {
             for (page, rect) in wanted {
                 guard let self, let viewModel = self.liveViewModel, let base = viewModel.renderedPages[page] else { continue }
                 guard let rendered = try? await viewModel.renderActor.renderPageDetail(pageIndex: page, rect: rect, scale: scale) else { continue }
+                var image = rendered.image
+                if let overlay = viewModel.pageOverlay {
+                    image = await overlay.overlaid(image, page: page, rect: rendered.rect, scale: scale)
+                }
                 // Kept even if a scroll cancelled this task meanwhile, as long as it still fits.
                 if viewModel.effectiveZoom == zoom, viewModel.renderedPages[page] === base {
                     let size = NSSize(width: rendered.rect.width * zoom, height: rendered.rect.height * zoom)
-                    self.pageDetails[page] = PageDetail(zoom: zoom, base: base, rect: rendered.rect, image: NSImage(cgImage: rendered.image, size: size))
+                    self.pageDetails[page] = PageDetail(zoom: zoom, base: base, rect: rendered.rect, image: NSImage(cgImage: image, size: size))
                     if let pFrame = self.pageFrame(for: page) { self.setNeedsDisplay(pFrame) }
                 }
                 if Task.isCancelled { return }

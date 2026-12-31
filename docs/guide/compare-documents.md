@@ -1,8 +1,8 @@
-<!-- keywords: compare, comparison, diff, difference, differences, revision, revisions, redline, changes, versions, side by side, synchronized scrolling, scroll together, renumbering, page numbers, cross-references, table of contents -->
+<!-- keywords: compare, comparison, diff, difference, differences, revision, revisions, redline, changes, versions, side by side, synchronized scrolling, scroll together, renumbering, page numbers, overlay, overlay drawings, drawing revisions, plans, superimpose, line up, align, cross-references, table of contents -->
 
 # Compare two documents
 
-Compare Documents shows two versions of a document side by side, with the text that changed highlighted in both. As you scroll, the other version scrolls to the same text, even where pages were added or removed between the versions.
+Compare Documents shows two versions of a document side by side, with the text that changed highlighted in both. As you scroll, the other version scrolls to the same text, even where pages were added or removed between the versions. For drawings, it can also [draw one version over the other](#overlay-two-versions-of-a-drawing).
 
 ## Open a comparison
 
@@ -27,7 +27,28 @@ The Changes tab in the sidebar lists every change: removed words struck through 
 
 To step through the changes, click the up or down arrow at the top of the Changes tab, choose Go > Previous Change or Go > Next Change, or press ⌥⌘Up Arrow or ⌥⌘Down Arrow. The tab shows which change you're on, such as 3 of 12. That change is highlighted more strongly, and selected in the list.
 
-Only the text is compared. Changes to formatting, images or drawings aren't shown. Running headers, footers and page numbers are left out, so they don't show up as changes when pages move.
+The list and the highlights compare only the text. To see changes to drawings, images or formatting, use the [overlay](#overlay-two-versions-of-a-drawing). Running headers, footers and page numbers are left out, so they don't show up as changes when pages move.
+
+## Overlay two versions of a drawing
+
+To see what changed on a plan or another drawing, choose Overlay at the top of the Changes tab. Each page of the revision is shown with the same page of the original drawn over it:
+
+- What's only in the original is red.
+- What's only in the revision is green.
+- What's the same in both is grey.
+
+The pages are drawn in these colors only, whatever colors they have. Something that changed color but not place or darkness shows as the same.
+
+VectorPDF pairs the pages by the text they share, so a sheet added or removed doesn't put the ones after it out of step. It also lines the pages up, by their words or, on a drawing without text, by its lines. A drawing plotted a little to one side, or at another paper size, still falls into place.
+
+If a page isn't over the right one, or isn't lined up:
+
+- **To choose another page of the original,** click the arrows beside "Page 3 with original page 3" in the Changes tab.
+- **To move the original,** click the Move Original arrows. Each click moves it by 1 point. Hold Shift to move it by 10 points, or Option to move it by a tenth of a point. Click Reset to put it back.
+
+These apply to the page you're on, and aren't kept when you close the comparison. If some pages of the original aren't over any page of the revision, the Changes tab says so.
+
+Moving between changes works as it does side by side, with only the change you're on highlighted. To go back, choose Side by Side.
 
 ## Find a section or a word
 
@@ -59,4 +80,4 @@ To see every number that changed, turn off Ignore Renumbering.
 ## If the comparison isn't useful
 
 - **A document has no text to compare:** scanned pages have no text until they're recognized. See [Search and select text on scanned pages](scanned-pages.md).
-- **These documents have little text in common:** they may not be versions of the same document.
+- **These documents have little text in common:** they may not be versions of the same document. Drawings often have little text; choose Overlay to compare them.

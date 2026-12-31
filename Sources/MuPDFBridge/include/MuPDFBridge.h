@@ -821,6 +821,15 @@ int mupdf_page_export_svg(fz_context *ctx, fz_document *doc, int pageno, const c
 // Reading theme (dark/sepia) applied in place to an RGB(A) buffer
 int mupdf_apply_color_appearance(fz_context *ctx, unsigned char *samples, int width, int height, int stride, int n, int appearance_mode);
 
+// Compare Documents' overlay (PageOverlay.c). Two pictures of a page the same size, in RGB or RGBA,
+// drawn over each other into `out` (RGBA): what's in both in grey, what's only in the original in
+// red, only in the revision in green. Differences under a pixel aren't shown.
+int vp_overlay_pages(const unsigned char *original, int original_stride, int original_components,
+                     const unsigned char *revised, int revised_stride, int revised_components,
+                     int width, int height, unsigned char *out, int out_stride);
+// How much is drawn in each column and each row of a picture.
+int vp_ink_profiles(const unsigned char *pixels, int stride, int components, int width, int height, float *columns, float *rows);
+
 #ifdef __cplusplus
 }
 #endif

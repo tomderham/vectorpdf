@@ -4,7 +4,7 @@
 #   Scripts/make_site_pictures.sh [scene...]
 #
 # Scenes are the tests in Tests/PDFEngineTests/SitePictures.swift: linkPeek, crossDocument, search,
-# anchors, compare, review, measure and redact. With none given, it draws them all.
+# anchors, compare, overlay, review, measure and redact. With none given, it draws them all.
 #
 # It opens real windows for a minute or so, without taking the focus, and captures only
 # those. It needs a Retina display, permission for your terminal to record the screen (System
@@ -16,7 +16,7 @@ cd "$root"
 command -v cwebp >/dev/null || { echo "cwebp is required: brew install webp" >&2; exit 1; }
 
 scenes=("$@")
-[ ${#scenes[@]} -gt 0 ] || scenes=(linkPeek crossDocument search anchors compare review measure redact)
+[ ${#scenes[@]} -gt 0 ] || scenes=(linkPeek crossDocument search anchors compare overlay review measure redact)
 
 Scripts/fetch_demo_pdfs.sh
 swift build --build-tests

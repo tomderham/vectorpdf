@@ -959,12 +959,12 @@ extension PDFCanvasView {
             let marks = viewModel.compareMarks
             if !marks.isEmpty {
                 let color = marks.color
-                for rect in marks.changed[pageIdx] ?? [] {
+                for rect in marks.showsOnlyActive ? [] : marks.changed[pageIdx] ?? [] {
                     let path = highlightPath(for: PDFQuad(rect: rect.insetBy(dx: -1, dy: -1)), minSize: CGSize(width: 4, height: 8), pFrame: pFrame, pBounds: pBounds)
                     color.withAlphaComponent(0.28).setFill()
                     path.fill()
                 }
-                for rect in marks.gaps[pageIdx] ?? [] {
+                for rect in marks.showsOnlyActive ? [] : marks.gaps[pageIdx] ?? [] {
                     let path = highlightPath(for: PDFQuad(rect: rect), minSize: CGSize(width: 2, height: 8), pFrame: pFrame, pBounds: pBounds)
                     color.setFill()
                     path.fill()
@@ -972,7 +972,7 @@ extension PDFCanvasView {
                 // Text in another place in the other document: underlined, not filled, as the text
                 // itself is the same.
                 let zoom = viewModel.effectiveZoom
-                for rect in marks.moved[pageIdx] ?? [] {
+                for rect in marks.showsOnlyActive ? [] : marks.moved[pageIdx] ?? [] {
                     let start = canvasPoint(for: CGPoint(x: rect.minX, y: rect.maxY), pFrame: pFrame, pBounds: pBounds)
                     let line = NSBezierPath()
                     line.move(to: NSPoint(x: start.x, y: start.y + 1))

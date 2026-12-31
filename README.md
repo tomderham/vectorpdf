@@ -44,6 +44,7 @@ A fast, native macOS PDF reader for technical papers, specifications, and drawin
 
 **Comparing**
 - **Compare Documents:** Two versions side by side, scrolling together, with removed and added words highlighted and every change listed. Text that only moved, and clause numbers and cross-references that were only renumbered, aren't counted as changes.
+- **Overlay for drawings:** One revision drawn over the other, with what was removed in red and what was added in green. Pages are paired and lined up automatically, even when a sheet was added or plotted slightly off, and you can adjust them by hand.
 
 **Workspace**
 - **Native tabs and saved Tab Groups:** macOS window tabs, session restoration, and named groups that reopen several documents together. Favorites and recent documents.

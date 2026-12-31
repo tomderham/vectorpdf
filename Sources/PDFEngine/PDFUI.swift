@@ -1313,19 +1313,7 @@ public struct PDFViewerMainView: View {
             .toolbarBackground(.hidden, for: .windowToolbar)
         } detail: {
             if let session = viewModel.compareSession {
-                // Not a split view: the tab bar and the title bar's drag area take a window's
-                // first split view's left pane for the sidebar.
-                HStack(spacing: 0) {
-                    CompareOriginalPane(session: session)
-                        .frame(maxWidth: .infinity)
-                    Divider()
-                    VStack(spacing: 0) {
-                        ComparePaneHeader(side: .revised, name: session.revisedName)
-                        Divider()
-                        documentCanvas
-                    }
-                    .frame(maxWidth: .infinity)
-                }
+                ComparePanes(session: session) { documentCanvas }
             } else {
                 documentCanvas
             }

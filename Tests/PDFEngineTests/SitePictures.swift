@@ -163,6 +163,26 @@ struct SitePictures {
         }
     }
 
+    /// Two revisions of a floor plan, drawn over each other.
+    @Test func overlay() async throws {
+        try await withStudio { studio in
+            let original = studio.documents.appendingPathComponent("A-201 Rev C.pdf")
+            let revised = studio.documents.appendingPathComponent("A-201 Rev D.pdf")
+            try SiteSamples.writePlan(to: original)
+            try SiteSamples.writePlan(to: revised, revised: true, shift: CGVector(dx: 5, dy: -3))
+            let window = DocumentWindowing.openComparison(original: original, revised: revised, besides: nil)
+            try await studio.adopt(window, size: NSSize(width: 1280, height: 800))
+            let session = try #require(studio.viewModel(window).compareSession)
+            try await studio.wait("comparison") { session.status == .done && session.original.hostScrollView != nil }
+            session.layout = .overlay
+            try await studio.settle(.seconds(1))
+            try await studio.scroll(window, toPage: 0, y: 0)
+            try await studio.inEachAppearance { suffix in
+                try studio.save(try await studio.picture(of: window), as: "overlay-\(suffix)")
+            }
+        }
+    }
+
     /// A contract being reviewed: markup on the page, and the comments with their replies.
     @Test func review() async throws {
         try await withStudio { studio in

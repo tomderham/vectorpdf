@@ -116,6 +116,11 @@ public actor PDFRenderActor {
         clampedScale(Float(scale), pageBounds: pageBounds) < Float(scale)
     }
 
+    /// The scale renderPage draws a page this size at, when asked for `scale`.
+    static func renderScale(_ scale: CGFloat, pageBounds: CGRect) -> CGFloat {
+        CGFloat(clampedScale(Float(scale), pageBounds: pageBounds))
+    }
+
     /// Result of rendering a page: the bitmap and the page's native bounds.
     // CGImage isn't marked Sendable by its own SDK overlay, though it's an immutable value once
     // created — safe to cross the actor boundary here as @unchecked Sendable on that basis.

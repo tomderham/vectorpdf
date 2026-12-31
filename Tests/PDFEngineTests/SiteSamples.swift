@@ -94,7 +94,10 @@ enum SiteSamples {
     ]
 
     /// An A3 sheet at 1:50 with four layers, written as PDF directly: Core Graphics can't make layers.
-    static func writePlan(to url: URL) throws {
+    /// `revised` moves the wall between the meeting rooms and changes some furniture. `shift` moves
+    /// everything on the sheet, as plotting it again can, by points across and up; without `text`,
+    /// it's lines only, as many drawings are.
+    static func writePlan(to url: URL, revised: Bool = false, shift: CGVector = .zero, text: Bool = true) throws {
         let height: CGFloat = 842
         func at(_ x: CGFloat, _ y: CGFloat) -> String { let p = plan(x, y); return String(format: "%.2f %.2f", p.x, height - p.y) }
         func box(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ op: String) -> String {
@@ -103,6 +106,7 @@ enum SiteSamples {
         }
         func line(_ x1: CGFloat, _ y1: CGFloat, _ x2: CGFloat, _ y2: CGFloat) -> String { "\(at(x1, y1)) m \(at(x2, y2)) l S\n" }
         func label(_ s: String, _ x: CGFloat, _ y: CGFloat, _ size: CGFloat = 11, font: String = "F1") -> String {
+            guard text else { return "" }
             let width = NSAttributedString(string: s, attributes: [.font: NSFont(name: font == "F1" ? "Helvetica" : "Helvetica-Bold", size: size)!]).size().width
             let p = plan(x, y)
             return String(format: "BT /%@ %.1f Tf %.2f %.2f Td (%@) Tj ET\n", font, size, p.x - width / 2, height - p.y, s)
@@ -114,13 +118,14 @@ enum SiteSamples {
             return "0.9 w " + line(x, y, a.x, a.y) + "0.4 w \(at(a.x, a.y)) m \(at(a.x + closed.dx * k, a.y + closed.dy * k)) \(at(b.x + leaf.dx * k, b.y + leaf.dy * k)) \(at(b.x, b.y)) c S\n"
         }
 
+        let meetingWall: CGFloat = revised ? 14.5 : 14
         var walls = "0.16 g\n"
         walls += box(0, 0, 18, 0.25, "f") + box(0, 11.25, 18, 0.25, "f") + box(0, 0, 0.25, 11.5, "f") + box(17.75, 0, 0.25, 11.5, "f")
-        walls += box(10, 0, 0.12, 4.5, "f") + box(14, 0, 0.12, 4.5, "f") + box(10, 4.5, 8, 0.12, "f")
+        walls += box(10, 0, 0.12, 4.5, "f") + box(meetingWall, 0, 0.12, 4.5, "f") + box(10, 4.5, 8, 0.12, "f")
         walls += box(0, 7, 11, 0.12, "f") + box(5, 7, 0.12, 4.5, "f") + box(8, 7, 0.12, 4.5, "f") + box(11, 7, 0.12, 4.5, "f")
         // Openings for doors and windows, cut out of the walls.
         walls += "1 g\n"
-        let doors: [(CGFloat, CGFloat, CGFloat, CGFloat)] = [(12.7, 4.5, 0.9, 0.12), (14.5, 4.5, 0.9, 0.12), (3.7, 7, 0.9, 0.12), (5.6, 7, 0.9, 0.12), (9.6, 7, 0.9, 0.12), (17.75, 5.3, 0.25, 1.2)]
+        let doors: [(CGFloat, CGFloat, CGFloat, CGFloat)] = [(12.7, 4.5, 0.9, 0.12), (revised ? 15 : 14.5, 4.5, 0.9, 0.12), (3.7, 7, 0.9, 0.12), (5.6, 7, 0.9, 0.12), (9.6, 7, 0.9, 0.12), (17.75, 5.3, 0.25, 1.2)]
         for d in doors { walls += box(d.0, d.1, d.2, d.3, "f") }
         let windows: [(CGFloat, CGFloat, CGFloat, CGFloat)] = [(2, 0, 2.2, 0.25), (6, 0, 2.2, 0.25), (11, 0, 2, 0.25), (15, 0, 2, 0.25), (0, 1.6, 0.25, 1.5), (0, 4.4, 0.25, 1.5), (1.4, 11.25, 2.2, 0.25), (12.6, 11.25, 3.6, 0.25)]
         for w in windows {
@@ -129,14 +134,14 @@ enum SiteSamples {
         }
         walls += "0.16 G\n"
         walls += door(12.7, 4.5, leaf: CGVector(dx: 0, dy: -0.9), closed: CGVector(dx: 0.9, dy: 0))
-        walls += door(15.4, 4.5, leaf: CGVector(dx: 0, dy: -0.9), closed: CGVector(dx: -0.9, dy: 0))
+        walls += door(revised ? 15.9 : 15.4, 4.5, leaf: CGVector(dx: 0, dy: -0.9), closed: CGVector(dx: -0.9, dy: 0))
         walls += door(3.7, 7.12, leaf: CGVector(dx: 0, dy: 0.9), closed: CGVector(dx: 0.9, dy: 0))
         walls += door(5.6, 7.12, leaf: CGVector(dx: 0, dy: 0.9), closed: CGVector(dx: 0.9, dy: 0))
         walls += door(10.5, 7.12, leaf: CGVector(dx: 0, dy: 0.9), closed: CGVector(dx: -0.9, dy: 0))
-        walls += "0.16 g\n" + label("OPEN OFFICE", 5, 3.65, 13, font: "F2") + label("MEETING 1", 12, 3.4) + label("MEETING 2", 15.9, 3.4)
+        walls += "0.16 g\n" + label("OPEN OFFICE", 5, 3.65, 13, font: "F2") + label("MEETING 1", 12, 3.4) + label("MEETING 2", revised ? 16.2 : 15.9, 3.4)
         walls += label("KITCHEN", 2.6, 9.4) + label("STORE", 6.6, 9.4) + label("WC", 9.6, 9.4) + label("RECEPTION", 14.4, 8.2, 13, font: "F2")
         walls += "0.16 G 1.2 w 24 24 1143 794 re S\n0.6 w 880 24 287 76 re S 880 62 m 1167 62 l S\n"
-        walls += "BT /F2 15 Tf 892 76 Td (Level 2 Fit-out Plan) Tj ET BT /F1 10 Tf 892 42 Td (Drawing A-201     Scale 1:50 at A3     Revision C) Tj ET\n"
+        if text { walls += "BT /F2 15 Tf 892 76 Td (Level 2 Fit-out Plan) Tj ET BT /F1 10 Tf 892 42 Td (Drawing A-201     Scale 1:50 at A3     Revision \(revised ? "D" : "C")) Tj ET\n" }
 
         var furniture = "0.62 G 0.7 w\n"
         for column in 0..<4 {
@@ -146,12 +151,12 @@ enum SiteSamples {
                 furniture += box(x + 0.5, y - 0.45, 0.5, 0.4, "S") + box(x + 0.5, y + 1.45, 0.5, 0.4, "S")
             }
         }
-        for x: CGFloat in [11, 14.9] {
+        for x: CGFloat in [11, revised ? 15.2 : 14.9] {
             furniture += box(x, 1.2, 2.1, 1, "S")
             for i in 0..<3 { furniture += box(x + 0.15 + CGFloat(i) * 0.65, 0.7, 0.45, 0.4, "S") + box(x + 0.15 + CGFloat(i) * 0.65, 2.3, 0.45, 0.4, "S") }
         }
         furniture += box(12.4, 9.2, 3.2, 0.8, "S") + box(13.7, 10.1, 0.5, 0.45, "S")
-        furniture += box(0.35, 10.6, 4.5, 0.6, "S") + box(1.6, 8.2, 1.6, 0.8, "S")
+        furniture += box(0.35, 10.6, 4.5, 0.6, "S") + (revised ? "" : box(1.6, 8.2, 1.6, 0.8, "S"))
 
         var electrical = "0.80 0.33 0 RG 1.1 w\n"
         for o in outlets {
@@ -163,7 +168,7 @@ enum SiteSamples {
         plumbing += "[6 3] 0 d " + line(3.85, 11.1, 8.65, 11.1) + "[] 0 d\n"
 
         let layers = [("Walls and doors", walls), ("Furniture", furniture), ("Electrical", electrical), ("Plumbing", plumbing)]
-        let content = layers.enumerated().map { "/OC /L\($0.offset) BDC q\n\($0.element.1)Q EMC\n" }.joined()
+        let content = String(format: "1 0 0 1 %.3f %.3f cm\n", shift.dx, shift.dy) + layers.enumerated().map { "/OC /L\($0.offset) BDC q\n\($0.element.1)Q EMC\n" }.joined()
         let refs = layers.indices.map { "\($0 + 7) 0 R" }.joined(separator: " ")
         let properties = layers.indices.map { "/L\($0) \($0 + 7) 0 R" }.joined(separator: " ")
         var objects = [
