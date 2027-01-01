@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Follow references between PDF specifications</title>
+<meta name="description" content="How to look up “Section 8.8.3 of [HTTP]” when the section is in another PDF, without losing your place.">
+<link rel="canonical" href="https://tomderham.github.io/vectorpdf/follow-references-between-pdfs.html">
+<meta property="og:title" content="Follow references between PDF specifications">
+<meta property="og:description" content="How to look up “Section 8.8.3 of [HTTP]” when the section is in another PDF, without losing your place.">
+<meta property="og:url" content="https://tomderham.github.io/vectorpdf/follow-references-between-pdfs.html">
+<meta property="og:image" content="https://tomderham.github.io/vectorpdf/images/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="images/icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav aria-label="Main">
+  <a class="name" href="./"><img src="images/icon.png" alt="" width="28" height="28">VectorPDF</a>
+  <a href="./#references">Features</a>
+  <a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/README.md">User Guide</a>
+  <a href="https://github.com/tomderham/vectorpdf">GitHub</a>
+</nav>
+
+<main>
+<article class="article">
+<h1>Follow references between PDF specifications</h1>
+<p class="intro">Standards cite other standards, often as plain text: “see Section 8.8.3 of [HTTP]”. Looking one up usually means finding the other file, then the section, then your place again.</p>
+<figure class="figure">
+  <picture>
+    <source srcset="images/cross-document-dark.webp" media="(prefers-color-scheme: dark)">
+    <img src="images/cross-document-light.webp" alt="A reference in RFC 9111 to Section 5.6.1 of HTTP previews that section of RFC 9110, which is open in the next tab" width="2240" height="1400">
+  </picture>
+</figure>
+<h2>With any PDF app</h2>
+<ul>
+  <li><strong>Keep both documents open side by side,</strong> and use the outline of the cited one to find the section. In Preview, choose View &gt; Table of Contents.</li>
+  <li><strong>Search for the number with its title,</strong> if you know it. The number on its own also finds every place that refers to it.</li>
+  <li><strong>Check the edition.</strong> Sections are renumbered between editions, so make sure yours is the one being cited.</li>
+</ul>
+<h2>With VectorPDF (free)</h2>
+<ol>
+  <li>Open the related documents as tabs in one window.</li>
+  <li>Right-click the reference, such as “Section 8.8.3 of [HTTP]” or “Clause 4.2 of the Master Agreement”.</li>
+  <li>Choose Go to, followed by the section’s title, to preview it. Click the preview to go there.</li>
+</ol>
+<p>Some documents link to each other on the web, as IETF RFCs do. If the document a link points to is open in another tab, hold <kbd>⌘</kbd> over the link to preview it there.</p>
+<h2>When it doesn’t work</h2>
+<p>VectorPDF finds sections from the other document’s outline, or by recognizing its headings if it has no outline. Scans, and documents with unusual headings, may not match. You can still right-click and search the other tabs for the reference. It looks up sections, clauses and annexes, not equations or citations. More in the <a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/cross-document-references.md">guide</a>.</p>
+<aside>
+  <p><strong>About VectorPDF.</strong> This page is by the makers of VectorPDF, a free, open-source PDF app for the Mac. It’s in public beta and needs macOS 15 or later on Apple silicon. <a href="https://github.com/tomderham/vectorpdf/releases/latest/download/VectorPDF.dmg">Download</a> · <a href="./">See what it does</a></p>
+</aside>
+<h2>More how-tos</h2>
+<ul>
+    <li><a href="compare-pdfs-mac.html">Compare two versions of a PDF on a Mac</a></li>
+    <li><a href="overlay-pdf-drawings-mac.html">Overlay two revisions of a PDF drawing on a Mac</a></li>
+    <li><a href="measure-pdf-drawing-mac.html">Measure a PDF drawing on a Mac</a></li>
+    <li><a href="check-pdf-redaction.html">Check that a PDF redaction really removed the text</a></li>
+</ul>
+</article>
+</main>
+
+<footer>
+  <p class="note">Documents shown in pictures are public standards, or made up.</p>
+</footer>
+</body>
+</html>

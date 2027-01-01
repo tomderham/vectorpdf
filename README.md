@@ -13,9 +13,12 @@ Free and open source ([AGPL-3.0](LICENSE)). Requires macOS 15 or later on Apple 
 
 ## What it's for
 
+VectorPDF isn't trying to be another Acrobat. It concentrates on reading and checking long technical documents, and aims to be better at the first four things here:
+
 - **Following references.** Hold Command over a link to an equation, figure, table or section to preview it, and let go to close it. Open related documents as tabs, and references between them work too, including plain-text ones like “Section 8.8.3 of [HTTP]” (right-click those).
 - **Searching across documents.** Search every open tab at once. Matches aren't missed because of a line break, a hyphen or a different style of quote.
 - **Comparing versions.** See the words that changed side by side, without text that only moved or was renumbered. For drawings, lay one revision over the other.
+- **Staying fast in long documents.** In Intel's 5,364-page [processor manual](https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html) (325462-093US, September 2026), the first search of the whole document takes 1 to 2 seconds, and later ones less than a tenth of a second (measured in the search engine on an M4 Pro; [the benchmark](Tests/PDFEngineTests/SearchBenchmarkTests.swift) runs on any PDF).
 - **Reading LaTeX output.** SyncTeX in both directions, and the document reloads after each build without losing your place.
 - **Marking up, measuring and redacting.** Annotations are standard PDF ones that other apps can show. Redaction deletes the content from the file rather than covering it.
 
@@ -23,6 +26,7 @@ There's more in the [full feature list](#all-features).
 
 ## Known limitations
 
+- It doesn't edit a PDF's existing text, design forms, send documents out for signature, or check PDF/A or accessibility. Acrobat Pro is the better choice for those.
 - There's no version for Intel Macs, Windows, Linux or iOS.
 - Previewing with Command needs a link in the PDF. Where a reference is only text, you can right-click it to find a section, clause or annex in another open tab, but not an equation or a citation.
 - Finding a section in another document relies on that document's outline, or on recognizing its headings if it has none.

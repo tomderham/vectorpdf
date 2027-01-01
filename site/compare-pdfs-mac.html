@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compare two versions of a PDF on a Mac</title>
+<meta name="description" content="How to see what changed between two versions of a PDF on a Mac: free ways to compare the text or the look of the pages, and when to use each.">
+<link rel="canonical" href="https://tomderham.github.io/vectorpdf/compare-pdfs-mac.html">
+<meta property="og:title" content="Compare two versions of a PDF on a Mac">
+<meta property="og:description" content="How to see what changed between two versions of a PDF on a Mac: free ways to compare the text or the look of the pages, and when to use each.">
+<meta property="og:url" content="https://tomderham.github.io/vectorpdf/compare-pdfs-mac.html">
+<meta property="og:image" content="https://tomderham.github.io/vectorpdf/images/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="images/icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav aria-label="Main">
+  <a class="name" href="./"><img src="images/icon.png" alt="" width="28" height="28">VectorPDF</a>
+  <a href="./#references">Features</a>
+  <a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/README.md">User Guide</a>
+  <a href="https://github.com/tomderham/vectorpdf">GitHub</a>
+</nav>
+
+<main>
+<article class="article">
+<h1>Compare two versions of a PDF on a Mac</h1>
+<p class="intro">Preview can show two PDFs next to each other, but it has no command to find the differences. Here are three ways to do that, two of them free.</p>
+<figure class="figure">
+  <picture>
+    <source srcset="images/compare-dark.webp" media="(prefers-color-scheme: dark)">
+    <img src="images/compare-light.webp" alt="Two versions of an agreement side by side, with the removed and added words highlighted and every change listed" width="2560" height="1600">
+  </picture>
+</figure>
+<h2>Which one to use</h2>
+<ul>
+  <li><strong>To read what changed in the wording,</strong> use a text comparison, such as VectorPDF’s or Acrobat Pro’s.</li>
+  <li><strong>To see whether anything at all looks different,</strong> including lines and pictures, use a visual comparison: diff-pdf, or an <a href="overlay-pdf-drawings-mac.html">overlay</a>.</li>
+  <li><strong>If you have the Word files</strong> the PDFs were made from, compare those in Word instead. The PDF has lost information that Word still has.</li>
+</ul>
+<h2>With VectorPDF (free)</h2>
+<ol>
+  <li>Open both PDFs, then choose File &gt; Compare Documents.</li>
+  <li>Choose the Original and the Revised document, then click Compare.</li>
+  <li>Step through the list of changes in the sidebar, or press <kbd>⌥⌘↓</kbd> for the next one.</li>
+</ol>
+<p>Removed words are red on the left, and added words are green on the right. Both sides scroll to the same text, even where pages were inserted.</p>
+<p>In long contracts and standards, adding one clause renumbers everything after it. VectorPDF leaves out cross-references and headings that only got a new number, as long as the PDFs have links for them. Longer passages that only moved are underlined in blue instead of counting as changes.</p>
+<p>It compares text only in this view, so changes to pictures or formatting don’t show. Scanned pages need <a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/scanned-pages.md">text recognition</a> first. More in the <a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/compare-documents.md">guide</a>.</p>
+<h2>With diff-pdf (free, in Terminal)</h2>
+<p><a href="https://vslavik.github.io/diff-pdf/">diff-pdf</a> compares how pages look. With <a href="https://brew.sh">Homebrew</a> installed:</p>
+<pre><code>brew install diff-pdf
+diff-pdf --output-diff=changes.pdf old.pdf new.pdf</code></pre>
+<p>It suits scripts and checking that two files are identical. It compares page 1 with page 1, page 2 with page 2 and so on, so an inserted page makes everything after it look different.</p>
+<h2>With Adobe Acrobat Pro (paid)</h2>
+<p>Choose Compare Files from All Tools. It reports changes to text, pictures and formatting together, and can be limited to a range of pages. If you already pay for Pro, try it first. <a href="https://helpx.adobe.com/acrobat/using/compare-documents.html">Adobe’s instructions</a></p>
+<aside>
+  <p><strong>About VectorPDF.</strong> This page is by the makers of VectorPDF, a free, open-source PDF app for the Mac. It’s in public beta and needs macOS 15 or later on Apple silicon. <a href="https://github.com/tomderham/vectorpdf/releases/latest/download/VectorPDF.dmg">Download</a> · <a href="./">See what it does</a></p>
+</aside>
+<h2>More how-tos</h2>
+<ul>
+    <li><a href="overlay-pdf-drawings-mac.html">Overlay two revisions of a PDF drawing on a Mac</a></li>
+    <li><a href="follow-references-between-pdfs.html">Follow references between PDF specifications</a></li>
+    <li><a href="measure-pdf-drawing-mac.html">Measure a PDF drawing on a Mac</a></li>
+    <li><a href="check-pdf-redaction.html">Check that a PDF redaction really removed the text</a></li>
+</ul>
+</article>
+</main>
+
+<footer>
+  <p class="note">Documents shown in pictures are public standards, or made up.</p>
+</footer>
+</body>
+</html>

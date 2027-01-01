@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Check that a PDF redaction really removed the text</title>
+<meta name="description" content="How to test a redacted PDF on a Mac before you send it: a quick check anyone can do, a more thorough one in Terminal, and what both can miss.">
+<link rel="canonical" href="https://tomderham.github.io/vectorpdf/check-pdf-redaction.html">
+<meta property="og:title" content="Check that a PDF redaction really removed the text">
+<meta property="og:description" content="How to test a redacted PDF on a Mac before you send it: a quick check anyone can do, a more thorough one in Terminal, and what both can miss.">
+<meta property="og:url" content="https://tomderham.github.io/vectorpdf/check-pdf-redaction.html">
+<meta property="og:image" content="https://tomderham.github.io/vectorpdf/images/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="images/icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav aria-label="Main">
+  <a class="name" href="./"><img src="images/icon.png" alt="" width="28" height="28">VectorPDF</a>
+  <a href="./#references">Features</a>
+  <a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/README.md">User Guide</a>
+  <a href="https://github.com/tomderham/vectorpdf">GitHub</a>
+</nav>
+
+<main>
+<article class="article">
+<h1>Check that a PDF redaction really removed the text</h1>
+<p class="intro">A black box drawn over text hides it from view, but the text can still be in the file. Check before you send it.</p>
+<figure class="figure">
+  <picture>
+    <source srcset="images/redact-dark.webp" media="(prefers-color-scheme: dark)">
+    <img src="images/redact-light.webp" alt="Names found throughout a letter, listed for checking before they’re redacted" width="2240" height="1400">
+  </picture>
+</figure>
+<h2>A quick check</h2>
+<ol>
+  <li>Close the redacted PDF, then open it again.</li>
+  <li>Search for a word you redacted. It shouldn’t be found.</li>
+  <li>Select all the text, copy it, and paste it into TextEdit. Look for anything that should be gone.</li>
+  <li>Click each black box. If you can select or move it, it’s only drawn on top.</li>
+</ol>
+<h2>A more thorough check</h2>
+<p>With <a href="https://brew.sh">Homebrew</a> installed, these list text, document details and attached files. Replace “Smith” with what you redacted.</p>
+<pre><code>brew install poppler
+pdftotext redacted.pdf - | grep -i "Smith"
+pdfinfo redacted.pdf
+pdfdetach -list redacted.pdf</code></pre>
+<p>The first should print nothing. Then look for names in the title and author, and for attachments you didn’t know about.</p>
+<h2>What these checks miss</h2>
+<ul>
+  <li><strong>Scans and pictures:</strong> their words aren’t text, so a search finds nothing even when they’re readable. Look at every page.</li>
+  <li><strong>Bookmarks, comments and form fields:</strong> check these in the sidebar and by clicking them.</li>
+  <li><strong>Words split across lines:</strong> search for part of a name too.</li>
+  <li><strong>Clues:</strong> the length of a box, or the words around it, can give away what’s missing.</li>
+</ul>
+<p>Passing these checks is a good sign, not proof. If a mistake would be serious, have someone else check as well.</p>
+<h2>Redacting so that it’s gone</h2>
+<p>Use a command called Redact, not a shape or a highlighter. Preview has one, and so does Acrobat Pro. VectorPDF’s, which is free, deletes the text, image pixels and line art under the area, and clears the document’s title, author and attachments. It can find names, email addresses or your own patterns throughout a document, and lets you check each match first. It keeps bookmarks, with the matched words replaced. Read <a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/redact.md">what it does and doesn’t remove</a> before you rely on it.</p>
+<p>Whichever you use, work on a copy, and keep the original somewhere safe.</p>
+<aside>
+  <p><strong>About VectorPDF.</strong> This page is by the makers of VectorPDF, a free, open-source PDF app for the Mac. It’s in public beta and needs macOS 15 or later on Apple silicon. <a href="https://github.com/tomderham/vectorpdf/releases/latest/download/VectorPDF.dmg">Download</a> · <a href="./">See what it does</a></p>
+</aside>
+<h2>More how-tos</h2>
+<ul>
+    <li><a href="compare-pdfs-mac.html">Compare two versions of a PDF on a Mac</a></li>
+    <li><a href="overlay-pdf-drawings-mac.html">Overlay two revisions of a PDF drawing on a Mac</a></li>
+    <li><a href="follow-references-between-pdfs.html">Follow references between PDF specifications</a></li>
+    <li><a href="measure-pdf-drawing-mac.html">Measure a PDF drawing on a Mac</a></li>
+</ul>
+</article>
+</main>
+
+<footer>
+  <p class="note">Documents shown in pictures are public standards, or made up.</p>
+</footer>
+</body>
+</html>

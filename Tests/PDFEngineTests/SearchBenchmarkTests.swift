@@ -72,6 +72,56 @@ struct SearchBenchmarkTests {
                      Double(baseline) / 1_048_576, Double(peak) / 1_048_576))
     }
 
+    /// Opening, drawing and searching a document of your own, given by `VECTORPDF_BENCH_DOCUMENT`,
+    /// and the same searches with PDFKit. Search words are in `VECTORPDF_BENCH_QUERIES`, separated
+    /// by commas. Use `-c release -Xswiftc -enable-testing` for times like the app's.
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["VECTORPDF_BENCH_DOCUMENT"] != nil))
+    func givenDocument() async throws {
+        let environment = ProcessInfo.processInfo.environment
+        let path = try #require(environment["VECTORPDF_BENCH_DOCUMENT"])
+        let queries = (environment["VECTORPDF_BENCH_QUERIES"] ?? "the").split(separator: ",").map(String.init)
+        func ms(since start: Date) -> Double { Date().timeIntervalSince(start) * 1000 }
+
+        for round in 1...3 {
+            var start = Date()
+            let document = try PDFDocumentCore(filePath: path)
+            let opened = ms(since: start)
+            let renderer = PDFRenderActor()
+            try await renderer.openDocument(filePath: path)
+            start = Date()
+            _ = try await renderer.renderPage(pageIndex: 0, scale: 2)
+            let first = ms(since: start)
+            let pages = stride(from: 50, to: document.pageCount, by: max(1, document.pageCount / 100)).map { $0 }
+            var times: [Double] = []
+            for page in pages {
+                start = Date()
+                _ = try await renderer.renderPage(pageIndex: page, scale: 2)
+                times.append(ms(since: start))
+            }
+            times.sort()
+            print(String(format: "DocumentBenchmark %d: %d pages opened in %.0f ms; page 1 drawn in %.0f ms; %d pages across it: median %.0f ms, slowest %.0f ms",
+                         round, document.pageCount, opened, first, times.count, times[times.count / 2], times.last ?? 0))
+            // A new actor each round, so nothing is remembered from the last one.
+            let search = PDFSearchActor(workerCount: PDFSearchActor.defaultWorkerCount)
+            try await search.openDocument(filePath: path)
+            for query in queries {
+                start = Date()
+                var firstHit: Double?, hits = 0
+                for await _ in await search.searchStream(query: query, nearPage: 0) {
+                    if firstHit == nil { firstHit = ms(since: start) }
+                    hits += 1
+                }
+                print(String(format: "DocumentBenchmark %d: \"%@\": %d hits, first after %.0f ms, all after %.0f ms", round, query, hits, firstHit ?? -1, ms(since: start)))
+            }
+        }
+        let other = try #require(PDFDocument(url: URL(fileURLWithPath: path)))
+        for query in queries {
+            let start = Date()
+            let hits = other.findString(query, withOptions: .caseInsensitive).count
+            print(String(format: "DocumentBenchmark PDFKit: \"%@\": %d hits, all after %.0f ms", query, hits, ms(since: start)))
+        }
+    }
+
     /// Building an outline from the headings of about 1,000 pages.
     @Test func findHeadingsInALargeDocument() throws {
         let dir = try makeScratchDirectory()

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Measure a PDF drawing on a Mac</title>
+<meta name="description" content="How to set the scale of a PDF plan on a Mac, measure lengths and areas, count symbols, and avoid the usual mistakes.">
+<link rel="canonical" href="https://tomderham.github.io/vectorpdf/measure-pdf-drawing-mac.html">
+<meta property="og:title" content="Measure a PDF drawing on a Mac">
+<meta property="og:description" content="How to set the scale of a PDF plan on a Mac, measure lengths and areas, count symbols, and avoid the usual mistakes.">
+<meta property="og:url" content="https://tomderham.github.io/vectorpdf/measure-pdf-drawing-mac.html">
+<meta property="og:image" content="https://tomderham.github.io/vectorpdf/images/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="images/icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav aria-label="Main">
+  <a class="name" href="./"><img src="images/icon.png" alt="" width="28" height="28">VectorPDF</a>
+  <a href="./#references">Features</a>
+  <a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/README.md">User Guide</a>
+  <a href="https://github.com/tomderham/vectorpdf">GitHub</a>
+</nav>
+
+<main>
+<article class="article">
+<h1>Measure a PDF drawing on a Mac</h1>
+<p class="intro">You can measure a plan from its PDF, as long as the scale is right. Most wrong measurements come from a wrong scale, so start there.</p>
+<figure class="figure">
+  <picture>
+    <source srcset="images/measure-dark.webp" media="(prefers-color-scheme: dark)">
+    <img src="images/measure-light.webp" alt="A floor plan with lengths and areas measured on it" width="2560" height="1600">
+  </picture>
+</figure>
+<h2>Check the scale first</h2>
+<p>A drawing marked 1:100 is only 1:100 at its original paper size. If it was shrunk from A1 to A3 when the PDF was made, the printed scale is wrong. Before you rely on it, measure something with a known length, such as a dimension written on the drawing.</p>
+<p>Written dimensions come before measured ones. If a drawing says “do not scale”, use measurements for estimates only.</p>
+<h2>With VectorPDF (free)</h2>
+<ol>
+  <li>Press <kbd>⇧⌘M</kbd> to show the Measurement toolbar, and click the scale button.</li>
+  <li>Choose a standard scale, or click Calibrate by Measuring Known Line, click the two ends of a known length, and enter it. Use the longest one you can, as small errors then matter less.</li>
+  <li>Choose a tool: length, perimeter, area, circle, arc or angle. Points snap to the corners in the drawing.</li>
+  <li>To count doors or outlets, choose Count, name the group and click each one.</li>
+  <li>Click Takeoff Table to see every measurement with totals, and export it as CSV.</li>
+</ol>
+<p>The scale applies to every page, so check it again if the set mixes scales. Measurements are saved in the PDF. More in the guide: <a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/drawing-scale.md">scale</a>, <a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/measure.md">measuring and counting</a>, <a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/takeoff.md">takeoff table</a>.</p>
+<h2>When to use something else</h2>
+<p>VectorPDF has no cost databases, assemblies or shared projects. If you estimate for a living or work on drawings with a team, a dedicated takeoff app will suit you better.</p>
+<aside>
+  <p><strong>About VectorPDF.</strong> This page is by the makers of VectorPDF, a free, open-source PDF app for the Mac. It’s in public beta and needs macOS 15 or later on Apple silicon. <a href="https://github.com/tomderham/vectorpdf/releases/latest/download/VectorPDF.dmg">Download</a> · <a href="./">See what it does</a></p>
+</aside>
+<h2>More how-tos</h2>
+<ul>
+    <li><a href="compare-pdfs-mac.html">Compare two versions of a PDF on a Mac</a></li>
+    <li><a href="overlay-pdf-drawings-mac.html">Overlay two revisions of a PDF drawing on a Mac</a></li>
+    <li><a href="follow-references-between-pdfs.html">Follow references between PDF specifications</a></li>
+    <li><a href="check-pdf-redaction.html">Check that a PDF redaction really removed the text</a></li>
+</ul>
+</article>
+</main>
+
+<footer>
+  <p class="note">Documents shown in pictures are public standards, or made up.</p>
+</footer>
+</body>
+</html>

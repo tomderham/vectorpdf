@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overlay two revisions of a PDF drawing on a Mac</title>
+<meta name="description" content="How to lay one revision of a plan or drawing over another on a Mac, to see what was added and removed, and what to do when the sheets don’t line up.">
+<link rel="canonical" href="https://tomderham.github.io/vectorpdf/overlay-pdf-drawings-mac.html">
+<meta property="og:title" content="Overlay two revisions of a PDF drawing on a Mac">
+<meta property="og:description" content="How to lay one revision of a plan or drawing over another on a Mac, to see what was added and removed, and what to do when the sheets don’t line up.">
+<meta property="og:url" content="https://tomderham.github.io/vectorpdf/overlay-pdf-drawings-mac.html">
+<meta property="og:image" content="https://tomderham.github.io/vectorpdf/images/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="images/icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav aria-label="Main">
+  <a class="name" href="./"><img src="images/icon.png" alt="" width="28" height="28">VectorPDF</a>
+  <a href="./#references">Features</a>
+  <a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/README.md">User Guide</a>
+  <a href="https://github.com/tomderham/vectorpdf">GitHub</a>
+</nav>
+
+<main>
+<article class="article">
+<h1>Overlay two revisions of a PDF drawing on a Mac</h1>
+<p class="intro">A revised plan can differ by one moved wall. Laying the new revision over the old one, in different colors, makes that easy to see.</p>
+<figure class="figure">
+  <picture>
+    <source srcset="images/overlay-dark.webp" media="(prefers-color-scheme: dark)">
+    <img src="images/overlay-light.webp" alt="A floor plan with what was removed in red, what was added in green and the rest in grey" width="2560" height="1600">
+  </picture>
+</figure>
+<h2>With VectorPDF (free)</h2>
+<ol>
+  <li>Open both revisions, then choose File &gt; Compare Documents.</li>
+  <li>Choose the older one as the Original and the newer one as the Revised document, then click Compare.</li>
+  <li>At the top of the Changes tab, choose Overlay.</li>
+</ol>
+<p>What’s only in the old revision is red, what’s only in the new one is green, and what’s in both is grey. The sidebar lists the sheets that changed, so in a large set you can go straight to them.</p>
+<h2>When the sheets don’t line up</h2>
+<p>Two revisions are often plotted slightly apart, or at different paper sizes, or one has an extra sheet. Any of these makes a simple overlay show everything as changed. VectorPDF pairs sheets by their text and lines them up for you. If it gets one wrong:</p>
+<ul>
+  <li>Use the arrows beside the page number to choose another page of the original.</li>
+  <li>Use the Move Original arrows to nudge it. Hold <kbd>⇧</kbd> for bigger steps, or <kbd>⌥</kbd> for smaller ones.</li>
+</ul>
+<h2>What an overlay can miss</h2>
+<ul>
+  <li><strong>Color:</strong> something that changed only its color can look the same.</li>
+  <li><strong>Small edits to notes:</strong> a changed digit is easy to overlook in color. Compare the <a href="compare-pdfs-mac.html">text</a> as well.</li>
+  <li><strong>Revision clouds:</strong> they show what the drafter marked, which may not be everything that changed.</li>
+</ul>
+<p>More in the <a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/compare-documents.md#overlay-two-versions-of-a-drawing">guide</a>.</p>
+<h2>Other ways</h2>
+<p><a href="https://vslavik.github.io/diff-pdf/">diff-pdf</a> is free and makes a similar overlay from Terminal. It works well when both files have the same sheets in the same places. If you have the original CAD files, comparing those in your CAD app tells you more than any PDF can.</p>
+<aside>
+  <p><strong>About VectorPDF.</strong> This page is by the makers of VectorPDF, a free, open-source PDF app for the Mac. It’s in public beta and needs macOS 15 or later on Apple silicon. <a href="https://github.com/tomderham/vectorpdf/releases/latest/download/VectorPDF.dmg">Download</a> · <a href="./">See what it does</a></p>
+</aside>
+<h2>More how-tos</h2>
+<ul>
+    <li><a href="compare-pdfs-mac.html">Compare two versions of a PDF on a Mac</a></li>
+    <li><a href="follow-references-between-pdfs.html">Follow references between PDF specifications</a></li>
+    <li><a href="measure-pdf-drawing-mac.html">Measure a PDF drawing on a Mac</a></li>
+    <li><a href="check-pdf-redaction.html">Check that a PDF redaction really removed the text</a></li>
+</ul>
+</article>
+</main>
+
+<footer>
+  <p class="note">Documents shown in pictures are public standards, or made up.</p>
+</footer>
+</body>
+</html>
