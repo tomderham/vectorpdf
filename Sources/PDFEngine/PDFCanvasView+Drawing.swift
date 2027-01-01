@@ -104,7 +104,7 @@ extension PDFCanvasView {
                 displayImg.draw(in: geometry.isRotated ? pFrame : alignedFrame)
                 drawPageDetail(pageIdx, geometry: geometry)
             }
-            if !viewModel.hasCurrentRender(of: pageIdx) && !viewModel.isLiveZooming {
+            if !viewModel.hasCurrentRender(of: pageIdx) && !viewModel.isLiveZooming && !viewModel.hasFailedRender(of: pageIdx) {
                 // Render on demand, or again after a zoom; the old bitmap stays meanwhile.
                 Task { @MainActor [weak self] in
                     guard let viewModel = self?.liveViewModel else { return }

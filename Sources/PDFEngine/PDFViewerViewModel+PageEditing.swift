@@ -53,6 +53,7 @@ extension PDFViewerViewModel {
             await recognitionRenderer.setLayerStates(states)
             await searchActor.setLayerStates(states)
         }
+        retryFailedRenders()
         // Refresh active search on updated content.
         if searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             isSearching = false

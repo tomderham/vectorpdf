@@ -386,6 +386,12 @@ public final class DocumentCompareSession: ObservableObject {
         checkPages()
     }
 
+    /// `pane`'s document can be drawn now. Its text can be compared, and the overlay chosen, before
+    /// then, which would leave the revision's pages drawn without the original's.
+    func canRender(_ pane: PDFViewerViewModel) {
+        if pane === original, layout == .overlay, let overlay { revised.setPageOverlay(overlay) }
+    }
+
     /// Lets go of the overlay and what was found with it: the documents or their comparison changed.
     private func dropOverlay() {
         pageCheck?.cancel()

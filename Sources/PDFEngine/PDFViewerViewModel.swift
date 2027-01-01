@@ -97,7 +97,14 @@ public final class PDFViewerViewModel: ObservableObject {
     /// Pages currently being rendered by renderActor, avoiding duplicate in-flight render requests.
     private var pagesCurrentlyRendering: Set<Int> = []
     /// Indicates whether renderActor has opened the current document.
-    var isRenderActorReady = false
+    var isRenderActorReady = false {
+        didSet { if isRenderActorReady, !oldValue { compareContext?.canRender(self) } }
+    }
+    /// Pages that couldn't be drawn, and the zoom that was at: not tried again each time the page is
+    /// redrawn, which a failed try asks for itself, so it would go on without end.
+    private var failedRenders: [Int: CGFloat] = [:]
+    /// How many tries have failed, for tests.
+    private(set) var failedRenderCount = 0
     /// `searchResults` came from a search of all tabs (see `showSearchResults`).
     var isShowingAllTabsResults = false
     /// Changed whenever a search would read different text: another document opened, its pages
@@ -1001,6 +1008,7 @@ public final class PDFViewerViewModel: ObservableObject {
             isRenderActorReady = false
             pagesAwaitingRenderActor.removeAll()
             pagesCurrentlyRendering.removeAll()
+            failedRenders.removeAll()
             self.document = doc
             self.layers = doc.layers()
             self.attachments = doc.attachments()
@@ -1289,6 +1297,7 @@ public final class PDFViewerViewModel: ObservableObject {
                 )
                 renderedPages[pageIndex] = nsImage
                 renderedPageZooms[pageIndex] = startZoom
+                failedRenders[pageIndex] = nil
                 // Update page bounds and layout if placeholder dimensions differed.
                 if document?.recordActualPageBounds(rendered.nativeBounds, forPage: pageIndex) == true {
                     recomputeEffectiveLayout()
@@ -1300,6 +1309,8 @@ public final class PDFViewerViewModel: ObservableObject {
             }
         } catch {
             print("Failed to render page \(pageIndex): \(error)")
+            failedRenderCount += 1
+            if document === startDocument { failedRenders[pageIndex] = startZoom }
         }
         pagesCurrentlyRendering.remove(pageIndex)
         // A request that arrived while this one was in flight was dropped by the guard above, so a
@@ -1330,6 +1341,18 @@ public final class PDFViewerViewModel: ObservableObject {
     /// draws, stretched, until this is true.
     public func hasCurrentRender(of pageIndex: Int) -> Bool {
         renderedPages[pageIndex] != nil && renderedPageZooms[pageIndex] == effectiveZoom
+    }
+
+    /// Whether drawing the page failed, at the current zoom, since the document was last opened.
+    func hasFailedRender(of pageIndex: Int) -> Bool {
+        failedRenders[pageIndex] == effectiveZoom
+    }
+
+    /// Tries the pages that couldn't be drawn again, once the document has been opened afresh.
+    func retryFailedRenders() {
+        let pages = failedRenders.keys
+        failedRenders = [:]
+        for page in pages { Task { await renderPage(page) } }
     }
 
     public func evictRenderedPage(_ pageIndex: Int) {

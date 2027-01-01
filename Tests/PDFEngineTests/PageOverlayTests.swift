@@ -27,18 +27,16 @@ import Testing
 @Suite struct PageOverlayTests {
     /// How many pixels of a picture are red (only in the original) and green (only in the revision).
     private func colored(_ image: CGImage) throws -> (red: Int, green: Int) {
-        let data = try #require(image.dataProvider?.data) as Data
+        // As 8 bits a channel, whatever it is: AppKit can give 16, depending on the display.
+        let width = image.width, height = image.height
+        let context = try #require(CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                                             space: image.colorSpace ?? CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        let pixels = try #require(context.data).assumingMemoryBound(to: UInt8.self)
         var red = 0, green = 0
-        let width = image.width, height = image.height, stride = image.bytesPerRow, step = image.bitsPerPixel / 8
-        data.withUnsafeBytes { (bytes: UnsafeRawBufferPointer) in
-            for y in 0..<height {
-                var i = y * stride
-                for _ in 0..<width {
-                    let r = Int(bytes[i]), g = Int(bytes[i + 1])
-                    if r > g + 60 { red += 1 } else if g > r + 60 { green += 1 }
-                    i += step
-                }
-            }
+        for i in stride(from: 0, to: width * height * 4, by: 4) {
+            let r = Int(pixels[i]), g = Int(pixels[i + 1])
+            if r > g + 60 { red += 1 } else if g > r + 60 { green += 1 }
         }
         return (red, green)
     }
@@ -283,6 +281,29 @@ import Testing
         #expect(abs(back.minX - 100) < 0.001 && abs(back.width - 30) < 0.001)
         // Another shape of page is another layout, not the same one scaled.
         #expect(OverlayPlacement(original: CGRect(x: 0, y: 0, width: 612, height: 792), revised: a3).scale == 1)
+    }
+
+    /// The overlay chosen before the original could be drawn: drawn again once it can.
+    @MainActor @Test func theOverlayIsDrawnOnceTheOriginalCanBe() async throws {
+        let dir = try makeScratchDirectory()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let a = dir.appendingPathComponent("a.pdf"), b = dir.appendingPathComponent("b.pdf")
+        try SiteSamples.writePlan(to: a)
+        try SiteSamples.writePlan(to: b, revised: true)
+        let viewModel = PDFViewerViewModel()
+        let session = DocumentCompareSession(original: a, revised: viewModel)
+        viewModel.compareSession = session
+        defer { session.end() }
+        await viewModel.loadDocument(from: b.path)
+        #expect(try await eventually { session.status == .done && session.original.isRenderActorReady && viewModel.renderedPages[0] != nil })
+        session.original.isRenderActorReady = false
+        let plain = viewModel.renderedPages[0]
+        session.layout = .overlay
+        #expect(try await eventually { viewModel.renderedPages[0] !== plain })
+        try await Task.sleep(for: .milliseconds(200))
+        let before = viewModel.renderedPages[0]
+        session.original.isRenderActorReady = true
+        #expect(try await eventually { viewModel.renderedPages[0] !== before })
     }
 
     /// In a comparison: the revision's pages are drawn with the original over them, and on their own
