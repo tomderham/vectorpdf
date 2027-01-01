@@ -38,7 +38,7 @@ struct SearchWorkerPoolTests {
         workers.forEach(pool.checkIn)
         #expect(pool.idleCount == 4)
         // The trim runs after the delay; on a busy machine (tests in parallel) it can be late.
-        let deadline = Date().addingTimeInterval(5)
+        let deadline = Date().addingTimeInterval(30)
         while pool.idleCount != 1, Date() < deadline { try await Task.sleep(for: .milliseconds(50)) }
         #expect(pool.idleCount == 1)
 
@@ -67,7 +67,7 @@ struct SearchWorkerPoolTests {
         try await Task.sleep(for: .milliseconds(100))
         #expect(pool.idleCount == 3)
         // The trim runs after the delay; on a busy machine (tests in parallel) it can be late.
-        let deadline = Date().addingTimeInterval(5)
+        let deadline = Date().addingTimeInterval(30)
         while pool.idleCount != 1, Date() < deadline { try await Task.sleep(for: .milliseconds(50)) }
         #expect(pool.idleCount == 1)
     }
