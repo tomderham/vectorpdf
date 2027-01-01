@@ -11,6 +11,12 @@ Technical documents are full of references: “see Equation 3”, “as shown in
 
 The preview shows what's useful for the kind of target: a few lines for an equation, the opening paragraph for a section, and the top of a table or figure.
 
+## Peek at a reference that isn't a link
+
+Hold ⌘ over a reference written as plain text, such as “Section 4.2” or “Annex B”, to preview that section too. If it names another document, as in “Section 8.8.3 of [HTTP]”, open that document as a tab in the same window first. See [References across documents](cross-document-references.md).
+
+This works for sections, clauses, annexes and the like, but not for equations, figures, tables or citations, which need a link. If it isn't clear which section is meant, no preview appears.
+
 ## Follow a link
 
 Click a link to go to its target. Choose Go > Back (⌘[) to return.

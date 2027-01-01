@@ -277,6 +277,25 @@ final class SitePictureStudio {
         try await settle(.milliseconds(400))
         return (panel, window.convertToScreen(canvas.convert(geometry.canvasRect(forPageRect: rect), to: nil)))
     }
+
+    /// Holds Command over the reference `text`, on `page`, which has no link.
+    func peekPlainReference(_ window: NSWindow, page: Int, text: String) async throws -> (panel: NSWindow, link: NSRect) {
+        let canvas = try canvas(window), model = viewModel(window)
+        guard let hit = await model.searchWholeDocument(text).first(where: { $0.pageIndex == page }),
+              let geometry = canvas.pageGeometry(for: page) else { throw Problem.noLink(text) }
+        let rect = hit.boundingRect
+        let middle = CGPoint(x: rect.midX, y: rect.midY)
+        guard let (hovered, link) = canvas.plainReference(at: geometry.canvasRect(forPageRect: CGRect(origin: middle, size: .zero)).origin) else { throw Problem.noLink(text) }
+        canvas.linkPeek.dismiss()
+        canvas.linkPeek.request(link, immediate: true, parent: window) { [weak canvas] in await canvas?.plainReferencePeekContent(for: hovered, link: $0) }
+        try await wait("preview of \(text)") { canvas.linkPeek.isShowing }
+        guard let panel = window.childWindows?.last else { throw Problem.notOnScreen }
+        panel.hidesOnDeactivate = false
+        window.removeChildWindow(panel)
+        panel.orderFrontRegardless()
+        try await settle(.milliseconds(400))
+        return (panel, window.convertToScreen(canvas.convert(geometry.canvasRect(forPageRect: rect), to: nil)))
+    }
 }
 
 private extension SnapshotTarget {

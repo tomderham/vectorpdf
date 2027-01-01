@@ -15,7 +15,7 @@ Free and open source ([AGPL-3.0](LICENSE)). Requires macOS 15 or later on Apple 
 
 VectorPDF isn't trying to be another Acrobat. It concentrates on reading and checking long technical documents, and aims to be better at the first four things here:
 
-- **Following references.** Hold Command over a link to an equation, figure, table or section to preview it, and let go to close it. Open related documents as tabs, and references between them work too, including plain-text ones like “Section 8.8.3 of [HTTP]” (right-click those).
+- **Following references.** Hold Command over a link to an equation, figure, table or section to preview it, and let go to close it. Open related documents as tabs, and references between them work too, including plain-text ones like “Section 8.8.3 of [HTTP]” that aren't links.
 - **Searching across documents.** Search every open tab at once. Matches aren't missed because of a line break, a hyphen or a different style of quote.
 - **Comparing versions.** See the words that changed side by side, without text that only moved or was renumbered. For drawings, lay one revision over the other.
 - **Staying fast in long documents.** In Intel's 5,364-page [processor manual](https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html) (325462-093US, September 2026), the first search of the whole document takes 1 to 2 seconds, and later ones less than a tenth of a second (measured in the search engine on an M4 Pro; [the benchmark](Tests/PDFEngineTests/SearchBenchmarkTests.swift) runs on any PDF).
@@ -28,7 +28,7 @@ There's more in the [full feature list](#all-features).
 
 - It doesn't edit a PDF's existing text, design forms, send documents out for signature, or check PDF/A or accessibility. Acrobat Pro is the better choice for those.
 - There's no version for Intel Macs, Windows, Linux or iOS.
-- Previewing with Command needs a link in the PDF. Where a reference is only text, you can right-click it to find a section, clause or annex in another open tab, but not an equation or a citation.
+- Plain-text references are previewed for sections, clauses and annexes. Equations, figures, tables and citations need a link in the PDF.
 - Finding a section in another document relies on that document's outline, or on recognizing its headings if it has none.
 - Checking a digital signature doesn't include whether the certificate was revoked, and document timestamps aren't checked.
 - E-books, comics and XPS files open read-only.
@@ -67,7 +67,7 @@ It's still new software, so keep a copy of anything important before you edit or
 
 **Cross-references**
 - **Link peek:** Hold Command over an internal link (or Force Click it) to preview its target in a chrome-less popup that closes when you let go. The preview shows context suited to the target — a few lines for equations, the opening paragraph for sections, the top of a table or figure — identified from LaTeX (hyperref) destination names and the document outline.
-- **References across documents:** Open related documents as tabs in one window, such as a standard and the specification it builds on, or a contract and its schedules. Right-click a plain-text reference like “Section 8.8.3 of [HTTP]” or “Clause 4.2 of the Master Agreement” to preview that section in the other tab and jump to it, matched against that document's outline (or its headings if it has none). Web links into an open document, such as IETF RFC links to rfc-editor.org, preview it there on Command-hover or Force Click.
+- **References across documents:** Open related documents as tabs in one window, such as a standard and the specification it builds on, or a contract and its schedules. Hold Command over a plain-text reference like “Section 8.8.3 of [HTTP]” or “Clause 4.2 of the Master Agreement” to preview that section from the other tab, or right-click it to jump there, matched against that document's outline (or its headings if it has none). Web links into an open document, such as IETF RFC links to rfc-editor.org, preview it there on Command-hover or Force Click.
 - **Open in New Window:** Command-click a link, citation, equation, table, or figure reference (or choose Open in New Window from its context menu) to open its target in a separate window without losing your place.
 - **Anchors:** Save text, areas, link targets, search results, or outline entries, see those from every open tab together in the sidebar, and open one in a window of its own.
 

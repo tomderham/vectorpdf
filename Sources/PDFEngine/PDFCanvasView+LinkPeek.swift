@@ -41,7 +41,8 @@ extension PDFCanvasView {
         }
     }
 
-    /// Peeks while Command alone is held over an internal link.
+    /// Peeks while Command alone is held over an internal link, a web link into a document open in
+    /// another tab, or a reference in plain text.
     func updateLinkPeek(modifierFlags: NSEvent.ModifierFlags) {
         let commandOnly = modifierFlags.intersection([.command, .option, .shift, .control]) == .command
         guard commandOnly, !isLinkPeekSuppressed, pendingLinkTarget == nil, let window, window.isKeyWindow,
@@ -58,9 +59,41 @@ extension PDFCanvasView {
             linkPeek.request(link, parent: window) { [weak self] in await self?.linkPeekContent(for: $0) }
         } else if let link = webLinkInfo(at: point), link.id == linkPeek.targetId || crossDocLinkTarget(for: link) != nil {
             linkPeek.request(link, parent: window) { [weak self] in await self?.crossDocLinkPeekContent(for: $0) }
+        } else if let (hovered, link) = plainReference(at: point) {
+            linkPeek.request(link, parent: window) { [weak self] in await self?.plainReferencePeekContent(for: hovered, link: $0) }
         } else {
             linkPeek.dismiss()
         }
+    }
+
+    /// The reference in plain text under `canvasPoint`, and a stand-in for the link it might have
+    /// been: the same one for as long as the pointer stays on it.
+    func plainReference(at canvasPoint: CGPoint) -> (hovered: HoveredReference, link: SnapshotTarget)? {
+        guard let (pageIndex, _, pagePoint) = pageInfo(at: canvasPoint),
+              let page = viewModel.pageStructuredData[pageIndex],
+              let hovered = ReferenceExtractor.hoveredReference(at: pagePoint, on: page) else { return nil }
+        if let last = hoveredReference, last.hovered == hovered, last.link.sourcePage == pageIndex { return last }
+        let link = SnapshotTarget(label: hovered.reference.displayText, targetPage: -1, sourceRect: hovered.reference.sourceRect, sourcePage: pageIndex)
+        hoveredReference = (hovered, link)
+        return (hovered, link)
+    }
+
+    /// Peek of the heading a plain-text reference leads to, captioned with its document's name when
+    /// that's another tab's; nil when it isn't clear which heading is meant.
+    func plainReferencePeekContent(for hovered: HoveredReference, link: SnapshotTarget) async -> LinkPeekContent? {
+        guard let sourceRect = link.sourceRect,
+              let found = await CrossDocReferenceFinder.target(of: hovered, onPage: link.sourcePage, of: viewModel, others: otherTabViewModels) else { return nil }
+        let other = found.viewModel
+        other.loadPageMetadata(found.target.targetPage)
+        let targetRect = other.linkPeekRect(for: found.target)
+        guard let rendered = await other.renderRegion(pageIndex: found.target.targetPage, rect: targetRect, zoom: viewModel.effectiveZoom),
+              let screenRect = screenRect(forPageRect: sourceRect, pageIndex: link.sourcePage) else { return nil }
+        return LinkPeekContent(
+            image: appearanceAdjusted(rendered),
+            linkScreenRect: screenRect,
+            caption: other === viewModel ? nil : (other.documentTitle as NSString).deletingPathExtension,
+            truncationHint: ""
+        )
     }
 
     /// Force Click peeks immediately; releasing the click ends it.

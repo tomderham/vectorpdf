@@ -14,7 +14,7 @@ Check that a Markup or Measurement tool isn't active. Press Escape, or click the
 
 ## Holding ⌘ doesn't show a preview
 
-Link Peek works on links in the document, and on web links to documents open in another tab. Plain-text references aren't links, so right-click them instead. See [References across documents](cross-document-references.md).
+Link Peek works on links in the document, on web links to documents open in another tab, and on plain-text references to sections, clauses and annexes. For a plain-text reference, a preview appears only if it's clear which section is meant. If the reference names another document, that document needs to be open in a tab, with the name in its file name or title. Otherwise, right-click the reference to look for it. See [References across documents](cross-document-references.md).
 
 The VectorPDF window also needs to be the active window.
 

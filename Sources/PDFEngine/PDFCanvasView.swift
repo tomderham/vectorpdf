@@ -44,6 +44,8 @@ public final class PDFCanvasView: NSView, NSUserInterfaceValidations, NSTextFiel
 
     // Command-hover / Force Click link peek
     let linkPeek = LinkPeekController()
+    /// The plain-text reference last under the pointer with Command held, standing in for a link.
+    var hoveredReference: (hovered: HoveredReference, link: SnapshotTarget)?
     let referencePeek = ReferencePeekController()
     var referenceSearchTask: Task<Void, Never>?
 

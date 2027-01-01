@@ -4,6 +4,18 @@
 
 Standards cite other standards, and contracts refer to their schedules, usually in plain text rather than with links. If you open the related documents as tabs in one window, VectorPDF can follow those references.
 
+## Preview a plain-text reference
+
+1. Open the related documents as [tabs in the same window](tabs-and-windows.md).
+2. Hold the pointer over a reference such as “Section 8.8.3 of [HTTP]” or “Clause 4.2 of the Master Agreement”, then **hold ⌘**. Let go to close the preview.
+
+The name at the top of the preview is the document it comes from. VectorPDF decides where to look by what the reference says:
+
+- **If it names a document,** VectorPDF looks in the tab with that name in its file name or title. RFCs are also recognized by number.
+- **If it doesn't,** VectorPDF looks in the document you're reading, then in the other tabs if there's no such section in it.
+
+If there's no clear match, no preview appears. Right-click the reference instead, which also offers less certain matches.
+
 ## Follow a plain-text reference
 
 1. Open the related documents as [tabs in the same window](tabs-and-windows.md).

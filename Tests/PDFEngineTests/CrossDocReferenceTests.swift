@@ -3,20 +3,22 @@ import CoreGraphics
 import Testing
 @testable import PDFEngine
 
-/// One-page PDF with each string on its own line, 14 pt Helvetica, 40 pt apart.
-private func writeLinesPDF(at url: URL, lines: [String]) {
+/// One-page PDF with each string on its own line, 14 pt Helvetica, 40 pt apart. With
+/// `boldHeadings`, those starting with a number are bold.
+private func writeLinesPDF(at url: URL, lines: [String], boldHeadings: Bool = false) {
     var content = ""
     var y = 720
     for line in lines {
-        content += "BT /F1 14 Tf 72 \(y) Td (\(line)) Tj ET\n"
+        content += "BT /\(boldHeadings && line.first?.isNumber == true ? "F2" : "F1") 14 Tf 72 \(y) Td (\(line)) Tj ET\n"
         y -= 40
     }
     let objects = [
         "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
         "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n",
-        "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n",
+        "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >>\nendobj\n",
         "4 0 obj\n<< /Length \(content.utf8.count) >>\nstream\n\(content)endstream\nendobj\n",
-        "5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n"
+        "5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n",
+        "6 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>\nendobj\n"
     ]
     var pdf = "%PDF-1.4\n"
     var offsets: [Int] = []
@@ -256,5 +258,115 @@ private func reference(_ text: String) -> ParsedReference? {
         let vm = PDFViewerViewModel()
         let group = PDFViewerAppCoordinator.shared.tabGroupViewModels(of: vm)
         #expect(group.count == 1 && group[0] === vm)
+    }
+}
+
+/// Previewing a plain-text reference with Command held, as if it were a link.
+@MainActor
+@Suite struct PlainReferencePeekTests {
+    private func open(_ name: String, _ lines: [String]) async throws -> PDFViewerViewModel {
+        let dir = try makeScratchDirectory()
+        let url = dir.appendingPathComponent(name)
+        writeLinesPDF(at: url, lines: lines, boldHeadings: true)
+        let vm = PDFViewerViewModel()
+        await vm.loadDocument(from: url.path)
+        try #require(vm.document != nil)
+        return vm
+    }
+
+    private func document(_ text: String) throws -> HoveredReference.Document {
+        ReferenceExtractor.document(of: try #require(reference(text)).range, in: text)
+    }
+
+    private func heading(_ text: String, in own: PDFViewerViewModel, _ others: [PDFViewerViewModel]) async throws -> (String, PDFViewerViewModel)? {
+        let reference = try #require(reference(text))
+        let hovered = HoveredReference(reference: reference, document: ReferenceExtractor.document(of: reference.range, in: text))
+        return await CrossDocReferenceFinder.target(of: hovered, onPage: 99, of: own, others: others).map { ($0.heading, $0.viewModel) }
+    }
+
+    @Test func tellsWhichDocumentAReferenceIsIn() throws {
+        #expect(try document("as Section 4.2 says") == .unsaid)
+        #expect(try document("Section 4.2 of this Agreement") == .this)
+        #expect(try document("Section 4.2 of the Master Agreement") == .named("Master Agreement"))
+        #expect(try document("Section 8.8.3 of [HTTP]") == .cited("HTTP"))
+        #expect(try document("<HTTP-date, see [HTTP], Section 5.6.7>") == .cited("HTTP"))
+        #expect(try document("RFC 9110, Section 5.6.7") == .named("RFC 9110"))
+        // What's said after a list goes for all of it.
+        #expect(try document("Sections 4.1, 4.2 and 4.3 of the Master Agreement") == .named("Master Agreement"))
+        #expect(try document("Sections 13.1.2 and 13.1.3 of [HTTP]") == .cited("HTTP"))
+        // A citation ending the sentence before isn't about this one.
+        #expect(try document("as in [HTTP]. Section 4.2 says") == .unsaid)
+    }
+
+    @Test func looksInTheDocumentTheReferenceNames() async throws {
+        let headings = ["4.2 Payment Terms", "Fees are due within thirty days."]
+        let own = try await open("Lease Agreement.pdf", ["4.2 Rent", "Rent is due monthly."])
+        let master = try await open("Master Agreement.pdf", headings)
+        let other = try await open("Notes.pdf", ["4.2 Something Else", "Not what was meant.", "7.1 Only Here", "Text."])
+
+        // Nothing said: this document, though the others have one too.
+        #expect(try await heading("Section 4.2", in: own, [master, other])?.0 == "4.2 Rent")
+        #expect(try await heading("Section 4.2 of this Agreement", in: own, [master, other])?.0 == "4.2 Rent")
+        #expect(try await heading("Section 4.2 of the Master Agreement", in: own, [other, master])?.0 == "4.2 Payment Terms")
+        #expect(try await heading("Section 4.2 of the Lease Agreement", in: own, [master, other])?.0 == "4.2 Rent")
+        // Only another tab has it.
+        #expect(try await heading("Section 7.1", in: own, [master, other])?.0 == "7.1 Only Here")
+        // A document that isn't open, however many others have a 4.2.
+        #expect(try await heading("Section 4.2 of the Supply Agreement", in: own, [master, other]) == nil)
+        #expect(try await heading("Section 4.2 of [HTTP]", in: own, [master, other]) == nil)
+        #expect(try await heading("Section 7.1 of this Agreement", in: own, [master, other]) == nil)
+
+        #expect(try await heading("Part 4.2", in: own, []) == nil)
+        // Two headings with the number: no telling which.
+        let twice = try await open("Twice.pdf", ["4.2 Rent", "Text.", "4.2 Payment Terms", "Text."])
+        #expect(try await heading("Section 4.2", in: twice, []) == nil)
+    }
+
+    @Test func anRFCIsKnownByItsNumberWhateverItsFileIsCalled() async throws {
+        let own = try await open("draft.pdf", ["5.6.7 Ours", "Text."])
+        let rfc = try await open("rfc9110.pdf", ["5.6.7 Date/Time Formats", "Text."])
+        #expect(try await heading("Section 5.6.7 of RFC 9110", in: own, [rfc])?.0 == "5.6.7 Date/Time Formats")
+        #expect(try await heading("Section 5.6.7 of [RFC9110]", in: own, [rfc])?.0 == "5.6.7 Date/Time Formats")
+        #expect(try await heading("Section 5.6.7 of RFC 9112", in: own, [rfc]) == nil)
+    }
+
+    @Test func onlyTheReferencesOwnTextCounts() throws {
+        let url = scratchURL("hover.pdf")
+        defer { try? FileManager.default.removeItem(at: url) }
+        writeLinesPDF(at: url, lines: ["Fees are set out in Section 4.2 of the Master Agreement, and Table 3 lists them."])
+        let page = try #require(try PDFDocumentCore(filePath: url.path).loadStructuredPage(for: 0))
+        let line = try #require(page.blocks.flatMap(\.lines).first)
+        func hovered(_ word: String) throws -> HoveredReference? {
+            let index = line.text.distance(from: line.text.startIndex, to: try #require(line.text.range(of: word)).lowerBound)
+            let rect = line.characters[index].boundingRect
+            return ReferenceExtractor.hoveredReference(at: CGPoint(x: rect.midX, y: rect.midY), on: page)
+        }
+        #expect(try hovered("Section")?.reference.identifier == "4.2")
+        #expect(try hovered("4.2")?.document == .named("Master Agreement"))
+        #expect(try hovered("Fees") == nil)
+        #expect(try hovered("Master") == nil)
+        #expect(try hovered("Table") == nil)
+    }
+
+    /// "Section 4.e" is read as "Section 4", which isn't what it says.
+    @Test func aReferenceOnlyPartlyReadHasNoPreview() throws {
+        let url = scratchURL("partial.pdf")
+        defer { try? FileManager.default.removeItem(at: url) }
+        writeLinesPDF(at: url, lines: ["Section 4.e of the Trust Legal Provisions", "Section 4. Then more."])
+        let page = try #require(try PDFDocumentCore(filePath: url.path).loadStructuredPage(for: 0))
+        let hovered = page.blocks.flatMap(\.lines).map { ReferenceExtractor.hoveredReference(at: CGPoint(x: $0.bbox.minX + 5, y: $0.bbox.midY), on: page) }
+        #expect(hovered.map { $0?.reference.identifier } == [nil, "4"])
+    }
+
+    @Test func theHeadingItselfHasNoPreview() async throws {
+        let own = try await open("Lease Agreement.pdf", ["4.2 Rent", "Rent is due monthly.", "See Section 4.2 again."])
+        let page = try #require(own.document?.loadStructuredPage(for: 0))
+        func target(atLine index: Int, _ text: String) async throws -> ReferenceCandidate? {
+            var found = try #require(reference(text))
+            found.sourceRect = page.blocks.flatMap(\.lines)[index].bbox
+            return await CrossDocReferenceFinder.target(of: HoveredReference(reference: found, document: .unsaid), onPage: 0, of: own, others: [])
+        }
+        #expect(try await target(atLine: 0, "Section 4.2") == nil)
+        #expect(try await target(atLine: 2, "Section 4.2")?.heading == "4.2 Rent")
     }
 }

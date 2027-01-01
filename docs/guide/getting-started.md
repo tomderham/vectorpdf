@@ -22,7 +22,7 @@ New to VectorPDF? Choose Help > Take the Tour, or click New here? Take the Tour 
 2. **Search.** Press ⌘F. [Results](search.md) appear in the sidebar as they're found, and ⌘G steps through them.
 3. **Save your place.** Select some text and press ⌘B to create an [anchor](anchors.md) you can jump back to.
 4. **Mark it up.** Select text and press ⇧⌘H to [highlight it](text-markup.md), or press ⇧⌘A to show the Markup toolbar.
-5. **Open two related documents as tabs.** Press ⌥⌘O to open the second one, then right-click a plain-text reference such as “Section 4.2 of the Master Agreement” to [find it in the other tab](cross-document-references.md).
+5. **Open two related documents as tabs.** Press ⌥⌘O to open the second one, then hold ⌘ over a plain-text reference such as “Section 4.2 of the Master Agreement” to [preview it from the other tab](cross-document-references.md).
 
 ## Find your way around
 

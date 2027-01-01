@@ -62,13 +62,15 @@ struct SitePictures {
         }
     }
 
-    /// Writes an animation of Command held over each of `links` in turn, and a picture of `pictured`'s preview.
-    private func peekAnimation(in window: NSWindow, page: Int, links: [String], picturing pictured: String, as name: String,
+    /// Writes an animation of Command held over each of `links` in turn, then over `plain`, a reference
+    /// without a link, and a picture of `pictured`'s preview.
+    private func peekAnimation(in window: NSWindow, page: Int, links: [String], plain: String? = nil, picturing pictured: String, as name: String,
                                studio: SitePictureStudio) async throws {
         let resting = try await studio.picture(of: window)
         var stops: [PeekAnimation.Stop] = []
-        for link in links {
-            let (panel, place) = try await studio.peek(window, page: page, link: link)
+        for link in links + [plain].compactMap({ $0 }) {
+            let (panel, place) = link == plain ? try await studio.peekPlainReference(window, page: page, text: link)
+                : try await studio.peek(window, page: page, link: link)
             let picture = try await studio.picture(of: window, with: [panel])
             #expect(picture.width == resting.width && picture.height == resting.height, "The preview of \(link) goes past the window")
             stops.append(.init(picture: picture, pointer: CGPoint(x: place.midX - window.frame.minX, y: place.midY - window.frame.minY)))
@@ -81,7 +83,7 @@ struct SitePictures {
     }
 
     /// References in RFC 9111 to its own appendix, then to a section of RFC 9110, open in the next tab: a
-    /// picture of the second, and an animation of both.
+    /// picture of the second, and an animation of both and then one that isn't a link.
     @Test func crossDocument() async throws {
         try await withStudio { studio in
             let window = try await studio.open([try studio.demo("RFC 9111 HTTP Caching.pdf"), try studio.demo("RFC 9110 HTTP Semantics.pdf")], size: standard)
@@ -89,7 +91,7 @@ struct SitePictures {
             let place = try await find("Section 5.6.1 of [HTTP]", in: studio.viewModel(window))
             try await studio.scroll(window, toPage: place.pageIndex, y: place.boundingRect.minY - 150)
             try await studio.inEachAppearance { suffix in
-                try await peekAnimation(in: window, page: place.pageIndex, links: ["Appendix A", "Section 5.6.1"], picturing: "Section 5.6.1",
+                try await peekAnimation(in: window, page: place.pageIndex, links: ["Appendix A", "Section 5.6.1"], plain: "Section 5.6.7", picturing: "Section 5.6.1",
                                         as: "cross-document-\(suffix)", studio: studio)
             }
         }

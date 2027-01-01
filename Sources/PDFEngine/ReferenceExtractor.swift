@@ -204,7 +204,7 @@ public enum ReferenceExtractor {
         return 0
     }
 
-    private static func docHint(in text: NSString, after range: NSRange) -> String? {
+    static func docHint(in text: NSString, after range: NSRange) -> String? {
         let start = NSMaxRange(range)
         let tail = NSRange(location: start, length: min(120, text.length - start))
         guard tail.length > 0, let match = docHintPattern.firstMatch(in: text as String, range: tail) else { return nil }

@@ -55,9 +55,15 @@ final class LinkPeekController {
             if !skipDelay {
                 try? await Task.sleep(for: Self.showDelay)
             }
-            guard !Task.isCancelled, let content = await content(link), !Task.isCancelled,
-                  let self, let parent, self.targetId == link.id else { return }
-            self.present(content, parent: parent)
+            guard !Task.isCancelled else { return }
+            let content = await content(link)
+            guard !Task.isCancelled, let self, let parent, self.targetId == link.id else { return }
+            if let content {
+                self.present(content, parent: parent)
+            } else {
+                // Nothing to show: the last link's preview mustn't stay as if it were this one's.
+                self.hidePanel()
+            }
         }
     }
 
@@ -65,6 +71,10 @@ final class LinkPeekController {
         pendingTask?.cancel()
         pendingTask = nil
         targetId = nil
+        hidePanel()
+    }
+
+    private func hidePanel() {
         isShowing = false
         if let panel {
             panel.parent?.removeChildWindow(panel)
