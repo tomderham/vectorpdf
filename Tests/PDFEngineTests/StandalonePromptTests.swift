@@ -94,22 +94,16 @@ import Testing
 
     @Test(.showsWindows) func itWaitsForADialogThatsOpenAndAnswersOnce() async throws {
         _ = NSApplication.shared
-        let dialog = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 200, height: 80), styleMask: [.titled], backing: .buffered, defer: false)
-        dialog.isReleasedWhenClosed = false
         let seen = Seen()
         await withCheckedContinuation { continuation in
             RunLoop.main.perform {
                 MainActor.assumeIsolated {
                     Task { _ = StandalonePrompt.show("Update", message: "Test", buttons: ["Yes", "No"]) { seen.answers.append($0) } }
-                    let timer = Timer(timeInterval: 0.3, repeats: false) { _ in
-                        MainActor.assumeIsolated {
-                            seen.wasShownOverDialog = StandalonePrompt.current?.alert.window.isVisible ?? true
-                            NSApp.stopModal()
-                        }
-                    }
-                    RunLoop.main.add(timer, forMode: .modalPanel)
-                    NSApp.runModal(for: dialog)
-                    dialog.close()
+                    // As while a modal dialog is open. Not with one: stopping it can stop the tests'
+                    // own run loop later, which ends the whole run there, without a failure.
+                    let end = Date(timeIntervalSinceNow: 0.3)
+                    while Date() < end { RunLoop.main.run(mode: .modalPanel, before: end) }
+                    seen.wasShownOverDialog = StandalonePrompt.current?.alert.window.isVisible ?? true
                     continuation.resume()
                 }
             }
