@@ -256,11 +256,13 @@ public struct StructuredPage: Sendable {
     
     /// Builds unified plain text where each character offset maps 1:1 to an optional PDFQuad on the page.
     /// `lineBreakHyphens` are the offsets of hyphens kept at the end of a line ("AFFILIAT-" / "ED"),
-    /// which may be breaking a word all the same.
-    public var searchableIndex: (text: String, quads: [PDFQuad?], lineBreakHyphens: [Int]) {
+    /// which may be breaking a word all the same. `droppedHyphens` are the offsets where one was
+    /// left out as breaking a word, which may be part of the text all the same ("page-" / "fault").
+    public var searchableIndex: (text: String, quads: [PDFQuad?], lineBreakHyphens: [Int], droppedHyphens: [Int]) {
         var fullText = ""
         var quads: [PDFQuad?] = []
         var lineBreakHyphens: [Int] = []
+        var droppedHyphens: [Int] = []
 
         func append(_ line: TextLine) {
             for char in line.characters {
@@ -285,7 +287,10 @@ public struct StructuredPage: Sendable {
             switch LineJoin(previous.text, next.text) {
             case .wordBreak:
                 removeLast(while: \.isWhitespace)
+                // A soft hyphen is never part of the text.
+                let isHyphen = fullText.last.map { "-\u{2010}".contains($0) } == true
                 removeLast(while: { "-\u{00AD}\u{2010}".contains($0) })
+                if isHyphen { droppedHyphens.append(quads.count) }
             case .hyphen:
                 removeLast(while: \.isWhitespace)
                 if let last = fullText.last, "-\u{2010}".contains(last) {
@@ -325,7 +330,7 @@ public struct StructuredPage: Sendable {
             wroteBlock = true
             append(line)
         }
-        return (fullText, quads, lineBreakHyphens)
+        return (fullText, quads, lineBreakHyphens, droppedHyphens)
     }
     
     /// The page with its underlined and struck-through characters marked, for the Word export,

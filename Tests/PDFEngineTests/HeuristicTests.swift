@@ -274,6 +274,51 @@ private func paragraphs(_ elements: [PDFLayoutElement]) -> [(text: String, bbox:
         let index = page([block([line("AFFILIAT-", x: 72, y: 100), line("ED here", x: 72, y: 114)])]).searchableIndex
         #expect(index.text == "AFFILIAT-ED here")
         #expect(index.lineBreakHyphens == [8])
+        #expect(index.droppedHyphens.isEmpty)
+    }
+
+    /// And where it left one out as breaking a word, unless it's a soft hyphen.
+    @Test func indexRecordsHyphensLeftOutAtLineBreaks() {
+        let hyphen = page([block([line("a page-", x: 72, y: 100), line("fault", x: 72, y: 114)])]).searchableIndex
+        #expect(hyphen.text == "a pagefault" && hyphen.droppedHyphens == [6])
+        let soft = page([block([line("a page\u{00AD}", x: 72, y: 100), line("fault", x: 72, y: 114)])]).searchableIndex
+        #expect(soft.text == "a pagefault" && soft.droppedHyphens.isEmpty)
+    }
+
+    /// A hyphen that's part of the text is found at the end of a line too, where it could as well
+    /// be breaking a word; and a word it does break is still found whole, once.
+    @Test func hyphenatedTermsAreFoundAcrossLines() async throws {
+        let dir = try makeScratchDirectory()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let url = dir.appendingPathComponent("hyphens.pdf")
+        try writeRawPDF([
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+            {
+                let content = "BT /F1 12 Tf 14 TL 72 700 Td (One kind of fault is a page-) Tj T* (fault exception, and here a page-fault exception) Tj T* (is on one line. The represen-) Tj T* (tatives agreed.) Tj ET"
+                return "<< /Length \(content.utf8.count) >>\nstream\n\(content)\nendstream"
+            }(),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        ], to: url)
+        let actor = PDFSearchActor()
+        try await actor.openDocument(filePath: url.path)
+        for smart in [true, false] {
+            for wholeWord in [true, false] {
+                let options = SearchOptions(wholeWord: wholeWord, smartSearch: smart)
+                for (query, count) in [("page-fault exception", 2), ("page-fault", 2), ("representatives", 1), ("exception", 2), ("tatives", wholeWord ? 0 : 1)] {
+                    let hits = try await actor.search(query: query, options: options)
+                    #expect(hits.count == count, "\(query), smart \(smart), whole word \(wholeWord)")
+                }
+            }
+        }
+        // Each half is highlighted on its own line.
+        let split = try #require(try await actor.search(query: "page-fault exception", options: SearchOptions()).first)
+        #expect(split.highlightQuads.count == 2)
+        #expect(split.matchedText == "page-fault exception")
+        // With an ignored pattern in the middle of it too.
+        let ignoring = SearchOptions(ignoredPatterns: [" exception, and"])
+        #expect(try await actor.search(query: "page-fault here", options: ignoring).count == 1)
     }
 
     @Test @MainActor func onlyAnaphoricQuestionsAreFollowUps() {

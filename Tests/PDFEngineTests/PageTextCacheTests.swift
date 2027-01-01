@@ -79,10 +79,11 @@ import Testing
 
     @Test func joinedFormsAreKeptOnlyWhereTheyDiffer() {
         let plain = PageSearchText(plain: "one line\nand another", scan: .none, bounds: .zero)
-        #expect(plain.joined == nil && plain.unhyphenated == nil)
+        #expect(plain.joined == nil && plain.unhyphenated == nil && plain.hyphenated == nil)
         let hyphenated = PageSearchText(plain: "Representa-\ntives AFFILIAT-\nED", scan: .none, bounds: .zero)
         #expect(hyphenated.joined == "Representatives AFFILIAT-ED")
         #expect(hyphenated.unhyphenated == "Representatives AFFILIATED")
+        #expect(hyphenated.hyphenated == "Representa-tives AFFILIAT-ED")
     }
 
     /// Redacting opens the working copy afresh, and the text read before goes with the old one.

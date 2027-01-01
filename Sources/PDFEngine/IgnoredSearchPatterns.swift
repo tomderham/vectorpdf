@@ -132,6 +132,31 @@ struct TextWithoutIgnored {
     }
 }
 
+/// Text with a hyphen put back at each of some offsets, and where its UTF-16 units came from.
+struct TextWithHyphens {
+    let text: String
+    /// The original offset of each unit of `text`; nil for a hyphen put back.
+    let offsets: [Int?]
+
+    /// `positions` are in order.
+    init(_ original: String, at positions: [Int]) {
+        let ns = original as NSString
+        var text = ""
+        var offsets: [Int?] = []
+        var cursor = 0
+        for position in positions + [ns.length] {
+            text += ns.substring(with: NSRange(location: cursor, length: position - cursor))
+            offsets.append(contentsOf: (cursor..<position).map { $0 })
+            cursor = position
+            guard offsets.count < ns.length + positions.count else { break }
+            text += "-"
+            offsets.append(nil)
+        }
+        self.text = text
+        self.offsets = offsets
+    }
+}
+
 // MARK: - Settings
 
 /// Settings sheet listing the ignored search patterns: each can be switched off, renamed, edited

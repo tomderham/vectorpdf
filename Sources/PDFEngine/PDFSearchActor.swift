@@ -485,8 +485,9 @@ public actor PDFSearchActor {
             ignored.map { $0.stringByReplacingMatches(in: text, range: NSRange(location: 0, length: (text as NSString).length), withTemplate: "") } ?? text
         }
         let joined = text.joined ?? text.plain
-        let hasStextMatch = matches(text.plain) || text.joined.map(matches) == true || text.unhyphenated.map(matches) == true
-            || (ignored != nil && (matches(withoutIgnored(joined)) || text.unhyphenated.map { matches(withoutIgnored($0)) } == true))
+        let others = [text.unhyphenated, text.hyphenated].compactMap { $0 }
+        let hasStextMatch = matches(text.plain) || text.joined.map(matches) == true || others.contains(where: matches)
+            || (ignored != nil && (matches(withoutIgnored(joined)) || others.contains { matches(withoutIgnored($0)) }))
 
         var results: [SearchResult] = []
         if hasStextMatch {
@@ -599,8 +600,31 @@ public actor PDFSearchActor {
                 guard !starts.contains(range.location) else { continue }
                 found.append((range, strippedNS.substring(with: match.range), stripped.originalOffsets(of: match.range)))
             }
-            found.sort { $0.range.location < $1.range.location }
         }
+        // And a hyphen left out at a line break may be part of the text: "page-" / "fault" is
+        // indexed as "pagefault". Only matches across one count, as the others are found above.
+        if !index.droppedHyphens.isEmpty {
+            let hyphenated = TextWithHyphens(indexedText, at: index.droppedHyphens)
+            let whole = NSRange(location: 0, length: (hyphenated.text as NSString).length)
+            let stripped = ignored.flatMap { TextWithoutIgnored(hyphenated.text, ignoring: $0) }
+            var starts = Set(found.map(\.range.location))
+            func add(_ range: NSRange, units: [Int], text: String) {
+                let offsets = units.compactMap { hyphenated.offsets[$0] }
+                guard offsets.count < units.count, let first = offsets.first, let last = offsets.last, starts.insert(first).inserted else { return }
+                found.append((NSRange(location: first, length: last + 1 - first), text, offsets))
+            }
+            for match in regex.matches(in: hyphenated.text, range: whole) {
+                add(match.range, units: Array(match.range.location..<NSMaxRange(match.range)),
+                    text: (hyphenated.text as NSString).substring(with: match.range))
+            }
+            if let stripped {
+                let ns = stripped.text as NSString
+                for match in regex.matches(in: stripped.text, range: NSRange(location: 0, length: ns.length)) where match.range.length > 0 {
+                    add(match.range, units: stripped.originalOffsets(of: match.range), text: ns.substring(with: match.range))
+                }
+            }
+        }
+        found.sort { $0.range.location < $1.range.location }
 
         for match in found {
             if Task.isCancelled { break }
@@ -636,10 +660,11 @@ public actor PDFSearchActor {
     /// lines ending in a hyphen joined up, as `LineJoin` joins them in the index: a word
     /// hyphenated across lines loses its hyphen, another hyphen stays. With `droppingHyphens`,
     /// every hyphen ending a line goes, so a word broken before a capital ("AFFILIAT-" / "ED")
-    /// is whole too.
-    static func joiningWrappedLines(_ text: String, droppingHyphens: Bool = false) -> String {
+    /// is whole too. With `keepingHyphens` they all stay, for one that's part of the text and
+    /// not breaking a word ("page-" / "fault").
+    static func joiningWrappedLines(_ text: String, droppingHyphens: Bool = false, keepingHyphens: Bool = false) -> String {
         text.replacingOccurrences(of: "(?m)^[ \\t]*\\d{1,4}[ \\t]*\\n", with: "", options: .regularExpression)
-            .replacingOccurrences(of: "(\\p{L})[-\u{2010}][ \\t]*\\n[ \\t]*(\\p{Ll})", with: "$1$2", options: .regularExpression)
+            .replacingOccurrences(of: "(\\p{L})([-\u{2010}])[ \\t]*\\n[ \\t]*(\\p{Ll})", with: keepingHyphens ? "$1$2$3" : "$1$3", options: .regularExpression)
             .replacingOccurrences(of: "([-\u{2010}])[ \\t]*\\n[ \\t]*", with: droppingHyphens ? "" : "$1", options: .regularExpression)
             .replacingOccurrences(of: "\u{00AD}[ \\t]*\\n[ \\t]*", with: "", options: .regularExpression)
     }

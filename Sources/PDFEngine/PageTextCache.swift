@@ -58,6 +58,7 @@ struct PageSearchText: Sendable {
     /// changes nothing, so as not to keep or search the same text again.
     let joined: String?
     let unhyphenated: String?
+    let hyphenated: String?
     let scan: PageScan
     let bounds: CGRect
 
@@ -66,13 +67,17 @@ struct PageSearchText: Sendable {
         self.scan = scan
         self.bounds = bounds
         let joined = PDFSearchActor.joiningWrappedLines(plain)
-        let unhyphenated = PDFSearchActor.joiningWrappedLines(plain, droppingHyphens: true)
+        // The other two differ only at a hyphen ending a line, which most pages haven't got.
+        let endsLineInHyphen = plain.range(of: "[-\u{2010}][ \\t]*\\n", options: .regularExpression) != nil
+        let unhyphenated = endsLineInHyphen ? PDFSearchActor.joiningWrappedLines(plain, droppingHyphens: true) : joined
+        let hyphenated = endsLineInHyphen ? PDFSearchActor.joiningWrappedLines(plain, keepingHyphens: true) : joined
         self.joined = joined == plain ? nil : joined
         self.unhyphenated = unhyphenated == joined ? nil : unhyphenated
+        self.hyphenated = hyphenated == joined ? nil : hyphenated
     }
 
     var byteCount: Int {
-        128 + plain.utf8.count + (joined?.utf8.count ?? 0) + (unhyphenated?.utf8.count ?? 0)
+        128 + plain.utf8.count + (joined?.utf8.count ?? 0) + (unhyphenated?.utf8.count ?? 0) + (hyphenated?.utf8.count ?? 0)
     }
 }
 
@@ -81,6 +86,7 @@ struct PageSearchText: Sendable {
 struct PageSearchIndex: Sendable {
     let text: String
     let lineBreakHyphens: [Int]
+    let droppedHyphens: [Int]
     /// Maps the quads to the page: not the identity for recognized text on a slanted scan.
     let transform: CGAffineTransform
     private let quads: Quads
@@ -93,9 +99,10 @@ struct PageSearchIndex: Sendable {
     }
 
     init(_ page: StructuredPage) {
-        let (text, quads, hyphens) = page.searchableIndex
+        let (text, quads, hyphens, dropped) = page.searchableIndex
         self.text = text
         lineBreakHyphens = hyphens
+        droppedHyphens = dropped
         transform = page.pageTransform
         let isUpright = quads.allSatisfy { quad in
             guard let q = quad else { return true }
@@ -135,7 +142,7 @@ struct PageSearchIndex: Sendable {
         case .upright(let list): list.count * 16
         case .any(let list): list.count * 32
         }
-        return 128 + text.utf8.count + lineBreakHyphens.count * 8 + quadBytes
+        return 128 + text.utf8.count + (lineBreakHyphens.count + droppedHyphens.count) * 8 + quadBytes
     }
 }
 
