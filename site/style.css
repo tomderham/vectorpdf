@@ -44,10 +44,10 @@ h3 { margin: 0 0 8px; font-size: 1.05rem; }
 .figure img, .figure video { display: block; width: 100%; height: auto; border-radius: 1.4% / 2.3%;
                              box-shadow: 0 10px 40px rgba(0, 0, 0, 0.22); }
 .hero-figure { margin-top: 0; }
-.hero-figure video { position: absolute; inset: 0; box-shadow: none; }
-.hero-figure button { position: absolute; right: 0; top: calc(100% + 10px); padding: 3px 12px; border: 1px solid var(--line);
+.video-figure video { position: absolute; inset: 0; box-shadow: none; }
+.video-figure button { position: absolute; right: 0; top: calc(100% + 10px); padding: 3px 12px; border: 1px solid var(--line);
                       border-radius: 980px; background: none; color: var(--muted); font: inherit; font-size: 0.8rem; cursor: pointer; }
-@media (prefers-reduced-motion: reduce) { .hero-figure video, .hero-figure button { display: none; } }
+@media (prefers-reduced-motion: reduce) { .video-figure video, .video-figure button { display: none; } }
 @media (prefers-color-scheme: dark) { .figure img { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16); } }
 
 .grid h2 { text-align: center; margin-bottom: 28px; }

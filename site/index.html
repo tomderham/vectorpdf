@@ -32,7 +32,7 @@
   <p class="note">Free and open source. Requires macOS 15 or later on Apple silicon.</p>
 </header>
 
-<figure class="figure hero-figure">
+<figure class="figure hero-figure video-figure">
   <picture>
     <source srcset="images/link-peek-dark.webp" media="(prefers-color-scheme: dark)">
     <img src="images/link-peek-light.webp" alt="Holding Command over a link to Equation 4.5 in FIPS 197 previews the equation over the page" width="2240" height="1400">
@@ -44,14 +44,6 @@
   </video>
   <button type="button" hidden>Pause</button>
 </figure>
-<script>
-  (() => {
-    const video = document.querySelector(".hero-figure video"), button = document.querySelector(".hero-figure button");
-    video.addEventListener("playing", () => { button.hidden = false; button.textContent = "Pause"; });
-    video.addEventListener("pause", () => { button.textContent = "Play"; });
-    button.addEventListener("click", () => video.paused ? video.play() : video.pause());
-  })();
-</script>
 
 <main>
 <section class="feature" id="references">
@@ -60,11 +52,16 @@
   <p>If a web link points to a document you have open, such as one RFC citing another, hold <kbd>⌘</kbd> to preview it there instead of opening your browser.</p>
   <p class="more"><a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/link-peek.md">Link Peek</a> · <a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/cross-document-references.md">References across documents</a></p>
 </section>
-<figure class="figure">
+<figure class="figure video-figure">
   <picture>
     <source srcset="images/cross-document-dark.webp" media="(prefers-color-scheme: dark)">
     <img src="images/cross-document-light.webp" alt="A reference in RFC 9111 to Section 5.6.1 of HTTP previews that section of RFC 9110, which is open in the next tab" width="2240" height="1400" loading="lazy">
   </picture>
+  <video muted loop playsinline preload="none" width="2240" height="1400" aria-hidden="true">
+    <source src="images/cross-document-dark.mp4" type="video/mp4" media="(prefers-reduced-motion: no-preference) and (prefers-color-scheme: dark)">
+    <source src="images/cross-document-light.mp4" type="video/mp4" media="(prefers-reduced-motion: no-preference) and (prefers-color-scheme: light)">
+  </video>
+  <button type="button" hidden>Pause</button>
 </figure>
 
 <section class="feature" id="search">
@@ -222,6 +219,7 @@
 <section class="feature">
   <h2>Built for the Mac</h2>
   <p>VectorPDF is a native app written in Swift, using AppKit and SwiftUI, on Artifex’s MuPDF rendering engine. It’s free software under the GNU AGPL, so you can read every line.</p>
+  <p>Its design is determined by engineers who work with technical documents all day, every day, some of them more than 5,000 pages long. <a href="https://github.com/tomderham/vectorpdf#how-its-developed">How it’s developed</a></p>
 </section>
 </main>
 
@@ -233,5 +231,21 @@
   <p><a href="https://github.com/tomderham/vectorpdf/blob/main/docs/guide/README.md">User Guide</a> · <a href="https://github.com/tomderham/vectorpdf/blob/main/PRIVACY.md">Privacy</a> · <a href="https://github.com/tomderham/vectorpdf/issues">Report a bug</a> · <a href="https://github.com/tomderham/vectorpdf">Source code</a> · <a href="https://github.com/tomderham/vectorpdf/blob/main/LICENSE">License</a></p>
   <p class="note">PDF rendering by MuPDF, © Artifex Software, Inc. Documents shown are FIPS 197 (NIST), and RFC 9110 and RFC 9111 (© IETF Trust). The agreement, letter and floor plan are made up, as are the people in them.</p>
 </footer>
+<script>
+  for (const figure of document.querySelectorAll(".video-figure")) {
+    const video = figure.querySelector("video"), button = figure.querySelector("button");
+    let paused = false;
+    video.addEventListener("playing", () => { button.hidden = false; button.textContent = "Pause"; });
+    video.addEventListener("pause", () => { button.textContent = "Play"; });
+    button.addEventListener("click", () => { paused = !video.paused; paused ? video.pause() : video.play(); });
+    // The ones further down load and play once they're in view.
+    if (!video.autoplay && matchMedia("(prefers-reduced-motion: no-preference)").matches) {
+      new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting) video.pause();
+        else if (!paused) video.play().catch(() => {});
+      }, { threshold: 0.4 }).observe(figure);
+    }
+  }
+</script>
 </body>
 </html>
