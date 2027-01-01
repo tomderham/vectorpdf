@@ -17,6 +17,7 @@
 
 import AppKit
 import Foundation
+import PDFKit
 import SwiftUI
 import Testing
 @testable import PDFEngine
@@ -166,15 +167,26 @@ struct SitePictures {
     /// Two revisions of a floor plan, drawn over each other.
     @Test func overlay() async throws {
         try await withStudio { studio in
-            let original = studio.documents.appendingPathComponent("A-201 Rev C.pdf")
-            let revised = studio.documents.appendingPathComponent("A-201 Rev D.pdf")
-            try SiteSamples.writePlan(to: original)
-            try SiteSamples.writePlan(to: revised, revised: true, shift: CGVector(dx: 5, dy: -3))
+            let original = studio.documents.appendingPathComponent("Fit-out Rev C.pdf")
+            let revised = studio.documents.appendingPathComponent("Fit-out Rev D.pdf")
+            // A set of sheets, of which one changed, one has a new revision letter and one is new.
+            func writeSet(to url: URL, _ sheets: [(revised: Bool, letter: String)]) throws {
+                let set = PDFDocument()
+                for (index, sheet) in sheets.enumerated() {
+                    let part = studio.documents.appendingPathComponent("sheet.pdf")
+                    try SiteSamples.writePlan(to: part, revised: sheet.revised, shift: sheet.revised ? CGVector(dx: 5, dy: -3) : .zero, letter: sheet.letter, level: index + 2)
+                    set.insert(try #require(PDFDocument(data: Data(contentsOf: part))?.page(at: 0)), at: index)
+                }
+                #expect(set.write(to: url))
+            }
+            try writeSet(to: original, [(false, "C"), (false, "C"), (false, "C"), (false, "C")])
+            try writeSet(to: revised, [(true, "D"), (false, "C"), (false, "D"), (false, "C"), (true, "D")])
             let window = DocumentWindowing.openComparison(original: original, revised: revised, besides: nil)
             try await studio.adopt(window, size: NSSize(width: 1280, height: 800))
             let session = try #require(studio.viewModel(window).compareSession)
             try await studio.wait("comparison") { session.status == .done && session.original.hostScrollView != nil }
             session.layout = .overlay
+            try await studio.wait("checked pages") { session.isChecked }
             try await studio.settle(.seconds(1))
             try await studio.scroll(window, toPage: 0, y: 0)
             try await studio.inEachAppearance { suffix in

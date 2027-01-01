@@ -113,7 +113,19 @@ public final class DocumentCompareSession: ObservableObject {
     @Published public private(set) var overlayPairs: [Int?] = []
     /// How far the user has moved the original on each of the revision's pages, in points.
     @Published public private(set) var overlayNudges: [Int: CGVector] = [:]
+    /// The revision's pages that differ from the original's over them, as far as they've been checked.
+    @Published public private(set) var pageChanges: [Int: PageChange] = [:]
+    /// While the pages are checked for the overlay, the share of them done.
+    @Published public private(set) var checkedFraction: Double?
     private var overlay: PageOverlay?
+    private var pageCheck: Task<Void, Never>?
+    private var checkedPages: Set<Int> = []
+    /// Goes up when a page's overlay changes, so a check of it from before isn't used.
+    private var pageVersions: [Int: Int] = [:]
+    /// Drawing just for the check, so it doesn't hold up the pages on show.
+    private var checkRenderers: (original: PDFRenderActor, revised: PDFRenderActor)?
+    /// The changes to the text on each of the revision's pages, by index.
+    private(set) var textChanges: [Int: [Int]] = [:]
 
     /// The share of the pane's height, from the top, where the line that's kept level in both
     /// documents is: about where one reads.
@@ -169,7 +181,7 @@ public final class DocumentCompareSession: ObservableObject {
         cancellables.removeAll()
         resources.observers.forEach(NotificationCenter.default.removeObserver)
         resources.observers.removeAll()
-        revised.setPageOverlay(nil)
+        dropOverlay()
         revised.compareSession = nil
     }
 
@@ -253,6 +265,7 @@ public final class DocumentCompareSession: ObservableObject {
             DispatchQueue.main.async { [weak self] in self?.original.zoomToFitWidth() }
         }
         texts = nil
+        dropOverlay()
         compareText()
     }
 
@@ -331,6 +344,8 @@ public final class DocumentCompareSession: ObservableObject {
                 showsOnlyActive: layout == .overlay
             )
         }
+        textChanges = Dictionary(grouping: comparison.changes.indices) { comparison.location(of: comparison.changes[$0], on: .revised)?.pageIndex ?? -1 }
+        dropOverlay()
         if layout == .overlay { makeOverlay() }
         follow(from: lastScrolled)
     }
@@ -340,9 +355,16 @@ public final class DocumentCompareSession: ObservableObject {
     private func layoutChanged() {
         revised.compareMarks.showsOnlyActive = layout == .overlay
         if layout == .overlay {
-            makeOverlay()
+            // As it was left, if it's been shown before.
+            if let overlay {
+                revised.setPageOverlay(overlay)
+                checkPages()
+            } else {
+                makeOverlay()
+            }
         } else {
-            overlay = nil
+            pageCheck?.cancel()
+            checkedFraction = nil
             revised.setPageOverlay(nil)
         }
         // The revision's pane is now the window's width, or half of it, once it's laid out.
@@ -361,7 +383,89 @@ public final class DocumentCompareSession: ObservableObject {
                                   pairs: overlayPairs, comparison: comparison)
         self.overlay = overlay
         revised.setPageOverlay(overlay)
+        checkPages()
     }
+
+    /// Lets go of the overlay and what was found with it: the documents or their comparison changed.
+    private func dropOverlay() {
+        pageCheck?.cancel()
+        pageCheck = nil
+        overlay = nil
+        checkRenderers = nil
+        checkedPages = []
+        pageVersions = [:]
+        pageChanges = [:]
+        checkedFraction = nil
+        revised.setPageOverlay(nil)
+    }
+
+    /// Finds which of the revision's pages differ from the original's over them, off the main thread:
+    /// those not checked yet, from the first.
+    private func checkPages(after delay: Duration = .zero) {
+        guard layout == .overlay, let overlay, let comparison, let originalDoc = original.document, let revisedDoc = revised.document else { return }
+        pageCheck?.cancel()
+        let passwords = (original.currentDocumentPassword, revised.currentDocumentPassword)
+        let count = overlayPairs.count
+        guard checkedPages.count < count else { return }
+        pageCheck = Task { [weak self] in
+            if delay > .zero { try? await Task.sleep(for: delay) }
+            let changedText = await Task.detached { (original: comparison.highlights(on: .original), revised: comparison.highlights(on: .revised)) }.value
+            guard !Task.isCancelled else { return }
+            if self?.checkRenderers == nil {
+                let renderers = (original: PDFRenderActor(cacheCapacity: 1), revised: PDFRenderActor(cacheCapacity: 1))
+                do {
+                    try await renderers.original.openDocument(filePath: originalDoc.filePath, password: passwords.0)
+                    try await renderers.revised.openDocument(filePath: revisedDoc.filePath, password: passwords.1)
+                } catch { return }
+                guard !Task.isCancelled else { return }
+                self?.checkRenderers = renderers
+            }
+            guard let renderers = self?.checkRenderers else { return }
+            // Shown a few times a second, not for each page of thousands.
+            var found: [Int: PageChange?] = [:]
+            var shown = ContinuousClock.now
+            for page in 0..<count {
+                guard let self, !Task.isCancelled else { return }
+                if self.checkedPages.contains(page) { continue }
+                let version = self.pageVersions[page] ?? 0
+                let change = await overlay.change(on: page, renderers: renderers, changedText: changedText)
+                guard !Task.isCancelled else {
+                    self.show(found)
+                    return
+                }
+                if version == self.pageVersions[page] ?? 0 { found[page] = .some(change) }
+                if ContinuousClock.now - shown > .milliseconds(300) {
+                    self.show(found)
+                    found = [:]
+                    shown = .now
+                    self.checkedFraction = Double(page + 1) / Double(count)
+                }
+            }
+            self?.show(found)
+            self?.checkedFraction = nil
+        }
+    }
+
+    private func show(_ found: [Int: PageChange?]) {
+        guard overlay != nil, !found.isEmpty else { return }
+        checkedPages.formUnion(found.keys)
+        var changes = pageChanges
+        for (page, change) in found { changes[page] = change }
+        if changes != pageChanges { pageChanges = changes }
+    }
+
+    /// Checks `page` again after what's over it was changed, once the user stops changing it.
+    private func recheck(_ page: Int) {
+        pageVersions[page, default: 0] += 1
+        checkedPages.remove(page)
+        checkPages(after: .milliseconds(300))
+    }
+
+    /// Whether every page has been checked for the overlay.
+    public var isChecked: Bool { !overlayPairs.isEmpty && checkedPages.count >= overlayPairs.count }
+
+    /// The revision's changed pages, in order.
+    public var changedPages: [Int] { pageChanges.keys.sorted() }
 
     /// Draws the original's page `page` over the revision's `revisedPage`; none if nil.
     public func setOriginalPage(_ page: Int?, over revisedPage: Int) {
@@ -370,7 +474,11 @@ public final class DocumentCompareSession: ObservableObject {
         overlayNudges[revisedPage] = nil
         Task {
             await overlay.setOriginalPage(page, over: revisedPage)
-            if self.overlay === overlay { revised.setPageOverlay(overlay) }
+            if self.overlay === overlay {
+                // It may have been left meanwhile.
+                if layout == .overlay { revised.setPageOverlay(overlay) }
+                recheck(revisedPage)
+            }
         }
     }
 
@@ -384,7 +492,11 @@ public final class DocumentCompareSession: ObservableObject {
         Task {
             // The latest, if it was moved again meanwhile.
             await overlay.setNudge(overlayNudges[page] ?? .zero, on: page)
-            if self.overlay === overlay { revised.setPageOverlay(overlay) }
+            if self.overlay === overlay {
+                // It may have been left meanwhile.
+                if layout == .overlay { revised.setPageOverlay(overlay) }
+                recheck(page)
+            }
         }
     }
 
@@ -398,12 +510,21 @@ public final class DocumentCompareSession: ObservableObject {
 
     public var changeCount: Int { comparison?.changes.count ?? 0 }
 
+    /// The next change to the text or, in the overlay, the next page that changed.
     public func nextChange() {
+        if layout == .overlay {
+            if let page = changedPages.first(where: { $0 > revised.currentPageIndex }) { revised.jumpToPage(page) }
+            return
+        }
         guard changeCount > 0 else { return }
         go(to: currentChange.map { min($0 + 1, changeCount - 1) } ?? firstChange(after: true))
     }
 
     public func previousChange() {
+        if layout == .overlay {
+            if let page = changedPages.last(where: { $0 < revised.currentPageIndex }) { revised.jumpToPage(page) }
+            return
+        }
         guard changeCount > 0 else { return }
         go(to: currentChange.map { max($0 - 1, 0) } ?? firstChange(after: false))
     }
@@ -750,6 +871,123 @@ struct CompareOriginalPane: View {
     }
 }
 
+/// The Changes tab's list in the overlay: the pages that changed, and under each the changes to its text.
+struct CompareChangedPages: View {
+    @ObservedObject var session: DocumentCompareSession
+    @ObservedObject var revised: PDFViewerViewModel
+
+    private enum Row: Hashable {
+        case page(Int)
+        case text(Int)
+    }
+
+    var body: some View {
+        let pages = session.changedPages
+        VStack(spacing: 0) {
+            counter(of: pages)
+                .padding(.horizontal, 8)
+                .padding(.bottom, 6)
+            Divider()
+            ScrollViewReader { proxy in
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 2) {
+                        ForEach(rows(of: pages), id: \.self) { row in
+                            switch row {
+                            case .page(let page): pageRow(page)
+                            case .text(let index): textRow(index)
+                            }
+                        }
+                    }
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 6)
+                }
+                .onChange(of: revised.currentPageIndex) { _, page in
+                    guard session.pageChanges[page] != nil else { return }
+                    withAnimation { proxy.scrollTo(Row.page(page)) }
+                }
+            }
+        }
+    }
+
+    private func rows(of pages: [Int]) -> [Row] {
+        pages.flatMap { page in [.page(page)] + (session.textChanges[page] ?? []).map(Row.text) }
+    }
+
+    private func pageRow(_ page: Int) -> some View {
+        Button { revised.jumpToPage(page) } label: {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Page \(page + 1)")
+                    .font(.callout.weight(.medium))
+                Spacer(minLength: 4)
+                switch session.pageChanges[page] {
+                case .added: detail("Added", help: "This page isn't in the original")
+                case .text: detail("Text only", help: "Only words changed on this page, not what's drawn on it")
+                case .drawing, nil: EmptyView()
+                }
+            }
+            .padding(.vertical, 3)
+            .padding(.horizontal, 4)
+            .background(RoundedRectangle(cornerRadius: 6).fill(revised.currentPageIndex == page ? Color.accentColor.opacity(0.18) : .clear))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func detail(_ text: String, help: String) -> some View {
+        Text(text)
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .help(help)
+    }
+
+    @ViewBuilder
+    private func textRow(_ index: Int) -> some View {
+        if let comparison = session.comparison, comparison.changes.indices.contains(index) {
+            Button { session.go(to: index) } label: {
+                CompareChangeRow(comparison: comparison, index: index, isSelected: session.currentChange == index, showsPage: false)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .padding(.leading, 12)
+        }
+    }
+
+    /// How many pages changed, or how far checking them has got, with Previous and Next Change.
+    private func counter(of pages: [Int]) -> some View {
+        let count = pages.count
+        return HStack {
+            Group {
+                if let fraction = session.checkedFraction {
+                    Text("Checking pages… \(Int(fraction * 100))%")
+                } else if count == 0 {
+                    Text(session.isChecked ? "No pages changed" : "Checking pages…")
+                } else if let position = pages.firstIndex(of: revised.currentPageIndex) {
+                    Text("\(position + 1) of \(count) changed page\(count == 1 ? "" : "s")")
+                } else {
+                    Text(count == 1 ? "1 changed page" : "\(count) changed pages")
+                }
+            }
+            .font(.caption2.monospacedDigit().weight(.medium))
+            .foregroundStyle(.secondary)
+            Spacer()
+            arrow("chevron.up", "Previous Changed Page (⌥⌘↑)", isEnabled: pages.first.map { $0 < revised.currentPageIndex } ?? false, action: session.previousChange)
+            arrow("chevron.down", "Next Changed Page (⌥⌘↓)", isEnabled: pages.last.map { $0 > revised.currentPageIndex } ?? false, action: session.nextChange)
+        }
+    }
+
+    private func arrow(_ symbol: String, _ help: String, isEnabled: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.caption2.weight(.semibold))
+                .frame(width: 20, height: 20)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(help)
+        .disabled(!isEnabled)
+    }
+}
+
 /// The two documents of a Compare Documents tab, side by side or as an overlay. `canvas` is the
 /// tab's own document, the revision, which the overlay is drawn in.
 struct ComparePanes<Canvas: View>: View {
@@ -804,56 +1042,71 @@ struct CompareChangesSidebar: View {
                 if session.layout == .overlay {
                     CompareOverlayControls(session: session, revised: session.revised)
                 }
-                status
-                VStack(alignment: .leading, spacing: 4) {
-                    Toggle("Ignore Case", isOn: $session.options.ignoresCase)
-                    Toggle("Ignore Punctuation", isOn: $session.options.ignoresPunctuation)
-                    Toggle("Ignore Renumbering", isOn: $session.options.ignoresRenumbering)
-                        .help(hasLinks
-                              ? "Leaves out new clause, figure, table and page numbers in contents entries and cross-references that link to the same place in both, and in the headings and captions they link to"
-                              : "These documents have no links within them to follow, so renumbering can't be told apart from other changes")
-                        .disabled(!hasLinks)
+                if session.layout == .sideBySide || session.status != .done {
+                    status
                 }
-                .toggleStyle(.checkbox)
-                .controlSize(.small)
+                // These are about the text, which side by side is for.
+                if session.layout == .sideBySide {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Toggle("Ignore Case", isOn: $session.options.ignoresCase)
+                        Toggle("Ignore Punctuation", isOn: $session.options.ignoresPunctuation)
+                        Toggle("Ignore Renumbering", isOn: $session.options.ignoresRenumbering)
+                            .help(hasLinks
+                                  ? "Leaves out new clause, figure, table and page numbers in contents entries and cross-references that link to the same place in both, and in the headings and captions they link to"
+                                  : "These documents have no links within them to follow, so renumbering can't be told apart from other changes")
+                            .disabled(!hasLinks)
+                    }
+                    .toggleStyle(.checkbox)
+                    .controlSize(.small)
+                }
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
-            if let comparison = session.comparison, !comparison.changes.isEmpty {
-                counter(of: comparison)
-                    .padding(.horizontal, 8)
-                    .padding(.bottom, 6)
-            }
-            Divider()
-            if let comparison = session.comparison, !comparison.changes.isEmpty {
-                // A stack, not a List: a List is a table view, which AppKit warns about when the
-                // rows change while it's handling a click in one.
-                ScrollViewReader { proxy in
-                    ScrollView {
-                        LazyVStack(alignment: .leading, spacing: 2) {
-                            ForEach(comparison.changes.indices, id: \.self) { index in
-                                // A button, which takes the first click even before the window
-                                // is in front.
-                                Button { session.go(to: index) } label: {
-                                    CompareChangeRow(comparison: comparison, index: index, isSelected: session.currentChange == index)
-                                        .contentShape(Rectangle())
-                                }
-                                .buttonStyle(.plain)
-                                .id(index)
-                            }
-                        }
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 6)
-                    }
-                    .onChange(of: session.currentChange) { _, index in
-                        guard let index else { return }
-                        withAnimation { proxy.scrollTo(index, anchor: .center) }
-                    }
-                }
+            if session.layout == .overlay {
+                CompareChangedPages(session: session, revised: session.revised)
             } else {
-                Spacer()
+                textChanges
             }
+        }
+    }
+
+    /// Every change to the text, with Previous and Next Change.
+    @ViewBuilder
+    private var textChanges: some View {
+        if let comparison = session.comparison, !comparison.changes.isEmpty {
+            counter(of: comparison)
+                .padding(.horizontal, 8)
+                .padding(.bottom, 6)
+        }
+        Divider()
+        if let comparison = session.comparison, !comparison.changes.isEmpty {
+            // A stack, not a List: a List is a table view, which AppKit warns about when the
+            // rows change while it's handling a click in one.
+            ScrollViewReader { proxy in
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 2) {
+                        ForEach(comparison.changes.indices, id: \.self) { index in
+                            // A button, which takes the first click even before the window
+                            // is in front.
+                            Button { session.go(to: index) } label: {
+                                CompareChangeRow(comparison: comparison, index: index, isSelected: session.currentChange == index)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .id(index)
+                        }
+                    }
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 6)
+                }
+                .onChange(of: session.currentChange) { _, index in
+                    guard let index else { return }
+                    withAnimation { proxy.scrollTo(index, anchor: .center) }
+                }
+            }
+        } else {
+            Spacer()
         }
     }
 
@@ -967,6 +1220,7 @@ private struct CompareChangeRow: View {
     let comparison: DocumentComparison
     let index: Int
     let isSelected: Bool
+    var showsPage = true
 
     /// Up to `limit` of the change's words on `side`.
     private func text(on side: CompareSide, limit: Int = 30) -> String {
@@ -996,7 +1250,7 @@ private struct CompareChangeRow: View {
             }
             .font(.callout)
             Spacer(minLength: 4)
-            if let page {
+            if showsPage, let page {
                 Text("\(page + 1)")
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)

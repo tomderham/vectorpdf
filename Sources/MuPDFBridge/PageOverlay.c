@@ -110,3 +110,35 @@ int vp_ink_profiles(const unsigned char *pixels, int stride, int components, int
     free(ink);
     return 0;
 }
+
+int vp_overlay_count_colored(const unsigned char *pixels, int stride, int width, int height, const int *left_out, int left_out_count, int *count_in, int *count_out) {
+    if (!pixels || !count_in || !count_out || width <= 0 || height <= 0) return -1;
+    *count_in = *count_out = 0;
+    // Colored, 1, and where it's left out, 2.
+    unsigned char *marks = calloc((size_t)width, (size_t)height);
+    if (!marks) return -1;
+    for (int y = 0; y < height; y++) {
+        const unsigned char *p = pixels + (size_t)y * (size_t)stride;
+        unsigned char *m = marks + (size_t)y * (size_t)width;
+        for (int x = 0; x < width; x++, p += 4) m[x] = abs(p[0] - p[1]) > 60;
+    }
+    for (int i = 0; i < left_out_count; i++) {
+        const int *r = left_out + 4 * i;
+        for (int y = r[1] < 0 ? 0 : r[1]; y < r[3] && y < height; y++)
+            for (int x = r[0] < 0 ? 0 : r[0]; x < r[2] && x < width; x++) marks[(size_t)y * (size_t)width + (size_t)x] |= 2;
+    }
+    // A pixel on its own is where the same line falls differently on the pixels of each page.
+    for (int y = 1; y < height - 1; y++) {
+        const unsigned char *m = marks + (size_t)y * (size_t)width;
+        for (int x = 1; x < width - 1; x++) {
+            if (!(m[x] & 1)) continue;
+            int near = 0;
+            for (int dy = -1; dy <= 1; dy++)
+                for (int dx = -1; dx <= 1; dx++) near += m[x + dx + dy * width] & 1;
+            if (near < 3) continue;
+            if (m[x] & 2) ++*count_in; else ++*count_out;
+        }
+    }
+    free(marks);
+    return 0;
+}

@@ -18,6 +18,7 @@
 import AppKit
 import Foundation
 import MuPDFBridge
+import PDFKit
 import SwiftUI
 import Testing
 @testable import PDFEngine
@@ -183,6 +184,94 @@ import Testing
         session.layout = .sideBySide
         #expect(try await eventually { session.original.hostScrollView?.window != nil && abs((session.revised.hostScrollView?.frame.width ?? 0) - half) < 2 })
         #expect(try await eventually { abs(session.original.zoomScale - session.revised.zoomScale) < 0.001 })
+    }
+
+    /// A set of plans, as a file with each one's page.
+    private func writeSet(to url: URL, _ plans: [(revised: Bool, shift: CGVector, letter: String)]) throws {
+        let set = PDFDocument()
+        for (index, plan) in plans.enumerated() {
+            let part = url.deletingLastPathComponent().appendingPathComponent("part-\(UUID().uuidString).pdf")
+            try SiteSamples.writePlan(to: part, revised: plan.revised, shift: plan.shift, letter: plan.letter)
+            set.insert(try #require(PDFDocument(url: part)?.page(at: 0)), at: index)
+        }
+        #expect(set.write(to: url))
+    }
+
+    @MainActor private func eventually(_ condition: () throws -> Bool) async throws -> Bool {
+        for _ in 0..<1000 where !(try condition()) { try await Task.sleep(for: .milliseconds(10)) }
+        return try condition()
+    }
+
+    /// The pages whose drawing changed are found, not those only plotted again a little off, and those
+    /// with only words changed are told apart.
+    @MainActor @Test func theChangedPagesAreFound() async throws {
+        let dir = try makeScratchDirectory()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let a = dir.appendingPathComponent("a.pdf"), b = dir.appendingPathComponent("b.pdf")
+        try writeSet(to: a, [(false, .zero, "A"), (false, .zero, "B"), (false, .zero, "E"), (false, .zero, "F"), (false, .zero, "G")])
+        try writeSet(to: b, [(false, .zero, "A"), (false, CGVector(dx: 5.37, dy: -3.81), "B"), (false, .zero, "X"), (true, CGVector(dx: 2.5, dy: 0.4), "F"),
+                             (false, CGVector(dx: 0.33, dy: 0.71), "G"), (true, .zero, "H")])
+        let viewModel = PDFViewerViewModel()
+        let session = DocumentCompareSession(original: a, revised: viewModel)
+        viewModel.compareSession = session
+        defer { session.end() }
+        await viewModel.loadDocument(from: b.path)
+        #expect(try await eventually { session.status == .done })
+        session.layout = .overlay
+        #expect(session.overlayPairs == [0, 1, 2, 3, 4, nil])
+        #expect(try await eventually { session.isChecked })
+        #expect(session.pageChanges == [2: .text, 3: .drawing, 5: .added])
+
+        // Next and Previous Change go from one to the next.
+        viewModel.jumpToPage(0)
+        session.nextChange()
+        #expect(viewModel.currentPageIndex == 2)
+        session.nextChange()
+        session.nextChange()
+        #expect(viewModel.currentPageIndex == 5)
+        session.nextChange()
+        #expect(viewModel.currentPageIndex == 5)
+        session.previousChange()
+        #expect(viewModel.currentPageIndex == 3)
+
+        // Moved out of place, a page differs; put back, it doesn't.
+        session.nudgeOverlay(on: 0, by: CGVector(dx: 20, dy: 0))
+        #expect(try await eventually { session.pageChanges[0] == .drawing })
+        // Left and come back to, it's as it was.
+        session.layout = .sideBySide
+        session.layout = .overlay
+        #expect(session.overlayNudges[0] == CGVector(dx: 20, dy: 0) && session.pageChanges[3] == .drawing)
+        session.nudgeOverlay(on: 0, by: nil)
+        #expect(try await eventually { session.pageChanges[0] == nil })
+
+        // Side by side, they go through the text.
+        session.layout = .sideBySide
+        session.nextChange()
+        #expect(session.currentChange != nil)
+    }
+
+    /// Sheets with the same title block, on some of which it has a new revision letter: only those are
+    /// listed, with just the letter changed, not the whole title block.
+    @MainActor @Test func sheetsThatLookTheSameArentListed() async throws {
+        let dir = try makeScratchDirectory()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let a = dir.appendingPathComponent("a.pdf"), b = dir.appendingPathComponent("b.pdf")
+        try writeSet(to: a, [(false, .zero, "C"), (false, .zero, "C"), (false, .zero, "C"), (false, .zero, "C")])
+        try writeSet(to: b, [(true, .zero, "D"), (false, .zero, "C"), (false, .zero, "D"), (false, .zero, "C")])
+        let viewModel = PDFViewerViewModel()
+        let session = DocumentCompareSession(original: a, revised: viewModel)
+        viewModel.compareSession = session
+        defer { session.end() }
+        await viewModel.loadDocument(from: b.path)
+        #expect(try await eventually { session.status == .done })
+        session.layout = .overlay
+        #expect(try await eventually { session.isChecked })
+        #expect(session.pageChanges == [0: .drawing, 2: .text])
+        let comparison = try #require(session.comparison)
+        func text(_ side: CompareSide) -> [String] {
+            comparison.changes.map { $0.words(on: side).map { comparison.text(on: side).words[$0].text }.joined(separator: " ") }
+        }
+        #expect(text(.original) == ["C", "C"] && text(.revised) == ["D", "D"])
     }
 
     @Test func aSheetPrintedAtAnotherSizeIsScaled() {

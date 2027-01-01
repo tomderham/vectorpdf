@@ -96,8 +96,8 @@ enum SiteSamples {
     /// An A3 sheet at 1:50 with four layers, written as PDF directly: Core Graphics can't make layers.
     /// `revised` moves the wall between the meeting rooms and changes some furniture. `shift` moves
     /// everything on the sheet, as plotting it again can, by points across and up; without `text`,
-    /// it's lines only, as many drawings are.
-    static func writePlan(to url: URL, revised: Bool = false, shift: CGVector = .zero, text: Bool = true) throws {
+    /// it's lines only, as many drawings are. `letter` is the revision's, if not C or D.
+    static func writePlan(to url: URL, revised: Bool = false, shift: CGVector = .zero, text: Bool = true, letter: String? = nil, level: Int = 2) throws {
         let height: CGFloat = 842
         func at(_ x: CGFloat, _ y: CGFloat) -> String { let p = plan(x, y); return String(format: "%.2f %.2f", p.x, height - p.y) }
         func box(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ op: String) -> String {
@@ -141,7 +141,7 @@ enum SiteSamples {
         walls += "0.16 g\n" + label("OPEN OFFICE", 5, 3.65, 13, font: "F2") + label("MEETING 1", 12, 3.4) + label("MEETING 2", revised ? 16.2 : 15.9, 3.4)
         walls += label("KITCHEN", 2.6, 9.4) + label("STORE", 6.6, 9.4) + label("WC", 9.6, 9.4) + label("RECEPTION", 14.4, 8.2, 13, font: "F2")
         walls += "0.16 G 1.2 w 24 24 1143 794 re S\n0.6 w 880 24 287 76 re S 880 62 m 1167 62 l S\n"
-        if text { walls += "BT /F2 15 Tf 892 76 Td (Level 2 Fit-out Plan) Tj ET BT /F1 10 Tf 892 42 Td (Drawing A-201     Scale 1:50 at A3     Revision \(revised ? "D" : "C")) Tj ET\n" }
+        if text { walls += "BT /F2 15 Tf 892 76 Td (Level \(level) Fit-out Plan) Tj ET BT /F1 10 Tf 892 42 Td (Drawing A-20\(level - 1)     Scale 1:50 at A3     Revision \(letter ?? (revised ? "D" : "C"))) Tj ET\n" }
 
         var furniture = "0.62 G 0.7 w\n"
         for column in 0..<4 {

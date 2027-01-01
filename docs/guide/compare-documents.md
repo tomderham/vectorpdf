@@ -1,4 +1,4 @@
-<!-- keywords: compare, comparison, diff, difference, differences, revision, revisions, redline, changes, versions, side by side, synchronized scrolling, scroll together, renumbering, page numbers, overlay, overlay drawings, drawing revisions, plans, superimpose, line up, align, cross-references, table of contents -->
+<!-- keywords: compare, comparison, diff, difference, differences, revision, revisions, redline, changes, versions, side by side, synchronized scrolling, scroll together, renumbering, page numbers, overlay, overlay drawings, drawing revisions, plans, changed pages, changed sheets, drawing set, superimpose, line up, align, cross-references, table of contents -->
 
 # Compare two documents
 
@@ -27,7 +27,7 @@ The Changes tab in the sidebar lists every change: removed words struck through 
 
 To step through the changes, click the up or down arrow at the top of the Changes tab, choose Go > Previous Change or Go > Next Change, or press ⌥⌘Up Arrow or ⌥⌘Down Arrow. The tab shows which change you're on, such as 3 of 12. That change is highlighted more strongly, and selected in the list.
 
-The list and the highlights compare only the text. To see changes to drawings, images or formatting, use the [overlay](#overlay-two-versions-of-a-drawing). Running headers, footers and page numbers are left out, so they don't show up as changes when pages move.
+The list and the highlights compare only the text. To see changes to drawings, images or formatting, use the [overlay](#overlay-two-versions-of-a-drawing). Running headers, footers and page numbers are left out, so they don't show up as changes when pages move. In a set of drawings, a title block that isn't worded the same on every sheet, such as with a new revision letter on some, is compared.
 
 ## Overlay two versions of a drawing
 
@@ -46,9 +46,19 @@ If a page isn't over the right one, or isn't lined up:
 - **To choose another page of the original,** click the arrows beside "Page 3 with original page 3" in the Changes tab.
 - **To move the original,** click the Move Original arrows. Each click moves it by 1 point. Hold Shift to move it by 10 points, or Option to move it by a tenth of a point. Click Reset to put it back.
 
-These apply to the page you're on, and aren't kept when you close the comparison. If some pages of the original aren't over any page of the revision, the Changes tab says so.
+These apply to the page you're on. They stay while the comparison is open, and aren't kept when you close the comparison. If some pages of the original aren't over any page of the revision, the Changes tab says so.
 
-Moving between changes works as it does side by side, with only the change you're on highlighted. To go back, choose Side by Side.
+### Go through the changed pages
+
+In the overlay, the Changes tab lists the pages that changed, so you don't have to look through a whole set of drawings for them. **Text only** beside a page means that only its words changed, not what's drawn on it. **Added** means it isn't in the original. A page plotted again in a slightly different place isn't listed.
+
+- Click a page to go to it.
+- To go to the next or previous changed page, click the arrows above the list, or press ⌥⌘Down Arrow or ⌥⌘Up Arrow.
+- The changes to a page's text are listed under it. Click one to highlight it on the page.
+
+Every page is checked, so in a large set the list fills in as you wait. If you move the original on a page, or choose another, that page is checked again.
+
+To go back to the two versions, choose Side by Side. The options for comparing text are there too.
 
 ## Find a section or a word
 

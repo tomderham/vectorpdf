@@ -1208,7 +1208,7 @@ public final class CompareProgress: Sendable {
 
 extension ComparedText {
     /// A line of a page, with its words.
-    struct Line {
+    struct Line: Sendable {
         let text: String
         let bbox: CGRect
         var words: [(text: String, rect: CGRect)]
@@ -1326,10 +1326,7 @@ extension ComparedText {
     static func runningLines(pages: [(bounds: CGRect, lines: [Line])]) -> [Set<Int>] {
         let edges = pages.map { edgeLines($0.lines, bounds: $0.bounds) }
         func key(_ line: Line, bounds: CGRect) -> String {
-            let text = line.text.lowercased()
-                .replacingOccurrences(of: "\\b([0-9]+|[ivxlc]+)\\b", with: "#", options: .regularExpression)
-                .replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
-                .trimmingCharacters(in: .whitespaces)
+            let text = textWithoutNumbers(line)
             // To within a few points, so a line repeated at a different height isn't one.
             let height = Int(((line.bbox.midY - bounds.minY) / 4).rounded())
             return "\(height):" + text
@@ -1356,10 +1353,58 @@ extension ComparedText {
         }
     }
 
-    /// The words of `pages` in order, without running headers and footers, a word hyphenated
-    /// across two lines joined into one.
-    init(pages: [(bounds: CGRect, lines: [Line])], links pageLinks: [[PageLink]] = [], labels: [String]? = nil) {
-        let running = Self.runningLines(pages: pages)
+    /// A line's text as `runningLines` compares it: with its numbers taken out.
+    private static func textWithoutNumbers(_ line: Line) -> String {
+        line.text.lowercased()
+            .replacingOccurrences(of: "\\b([0-9]+|[ivxlc]+)\\b", with: "#", options: .regularExpression)
+            .replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
+            .trimmingCharacters(in: .whitespaces)
+    }
+
+    /// Lines of drawings' title blocks (by `textWithoutNumbers`) that would be taken for running
+    /// headers or footers, but are worded otherwise on some sheets of either document, such as with
+    /// a later revision letter. They're compared: left out of just the pages where they repeat,
+    /// the rest would show as added or removed whole. Only for documents that are mostly wide pages,
+    /// as drawings are: their text doesn't run on from page to page, so a page added or removed
+    /// doesn't set repeated lines against each other.
+    static func varyingTitleBlockLines(_ documents: [[(bounds: CGRect, lines: [Line])]]) -> Set<String> {
+        guard documents.allSatisfy({ pages in pages.count { $0.bounds.width > $0.bounds.height } * 2 > pages.count }) else { return [] }
+        var repeated = Set<String>(), all = Set<String>()
+        for pages in documents {
+            for (page, running) in zip(pages, runningLines(pages: pages)) {
+                for index in edgeLines(page.lines, bounds: page.bounds) {
+                    let text = textWithoutNumbers(page.lines[index])
+                    all.insert(text)
+                    if running.contains(index) { repeated.insert(text) }
+                }
+            }
+        }
+        let words = all.map { text in (text: text, words: text.split(separator: " ")) }
+        return repeated.filter { text in
+            let own = text.split(separator: " ")
+            return words.contains { other in
+                // At least half its words the same.
+                guard other.text != text, abs(other.words.count - own.count) <= 1 else { return false }
+                var left = Dictionary(other.words.map { ($0, 1) }, uniquingKeysWith: +)
+                let common = own.count { word in
+                    guard let count = left[word], count > 0 else { return false }
+                    left[word] = count - 1
+                    return true
+                }
+                return common * 2 >= max(own.count, other.words.count)
+            }
+        }
+    }
+
+    /// The words of `pages` in order, without running headers and footers but for those in `keeping`
+    /// (see `varyingTitleBlockLines`), a word hyphenated across two lines joined into one.
+    init(pages: [(bounds: CGRect, lines: [Line])], links pageLinks: [[PageLink]] = [], labels: [String]? = nil, keeping: Set<String> = []) {
+        var running = Self.runningLines(pages: pages)
+        if !keeping.isEmpty {
+            for pageIndex in pages.indices {
+                running[pageIndex] = running[pageIndex].filter { !keeping.contains(Self.textWithoutNumbers(pages[pageIndex].lines[$0])) }
+            }
+        }
         let pageNumbers = pages.indices.map { pageIndex -> Set<String> in
             var numbers: Set<String> = [labels.flatMap { pageIndex < $0.count ? $0[pageIndex] : nil } ?? String(pageIndex + 1)]
             for index in running[pageIndex] {
@@ -1462,6 +1507,18 @@ extension ComparedText {
     /// own (as search does). Pages with OCR text in `ocrPages` use it. Counts the pages in
     /// `progress` as it reads them. Stops early, returning nil, if `isCancelled` says so.
     public static func load(filePath: String, password: String? = nil, ocrPages: [Int: PDFOCRPageResult] = [:], workerCount: Int = PDFSearchActor.defaultWorkerCount, progress: CompareProgress? = nil, isCancelled: @Sendable () -> Bool = { false }) throws -> ComparedText? {
+        try read(filePath: filePath, password: password, ocrPages: ocrPages, workerCount: workerCount, progress: progress, isCancelled: isCancelled)
+            .map { ComparedText(pages: $0.pages, links: $0.links, labels: $0.labels) }
+    }
+
+    /// A document's lines and links, by page, as read from it.
+    private struct ReadPages: Sendable {
+        let pages: [(bounds: CGRect, lines: [Line])]
+        let links: [[PageLink]]
+        let labels: [String]?
+    }
+
+    private static func read(filePath: String, password: String?, ocrPages: [Int: PDFOCRPageResult], workerCount: Int, progress: CompareProgress?, isCancelled: @Sendable () -> Bool) throws -> ReadPages? {
         let first = try SearchResource(filePath: filePath, password: password)
         let pageCount = first.pageCount
         progress?.add(pages: pageCount)
@@ -1497,7 +1554,7 @@ extension ComparedText {
             }
         }
         guard !isCancelled() else { return nil }
-        return ComparedText(pages: pages.withLock { $0 }, links: links.withLock { $0 }, labels: labels)
+        return ReadPages(pages: pages.withLock { $0 }, links: links.withLock { $0 }, labels: labels)
     }
 
     /// A document to read the words of.
@@ -1522,11 +1579,11 @@ extension ComparedText {
         // Two thirds each for two: as fast as all of them each, with fewer contexts open.
         let workers = max(1, (PDFSearchActor.defaultWorkerCount * 2 + 2) / 3)
         let failed = Atomic<Bool>(false)
-        let results = Mutex<[Result<ComparedText?, Error>]>(Array(repeating: .success(nil), count: sources.count))
+        let results = Mutex<[Result<ReadPages?, Error>]>(Array(repeating: .success(nil), count: sources.count))
         DispatchQueue.concurrentPerform(iterations: sources.count) { index in
             let source = sources[index]
             let result = Result {
-                try load(filePath: source.filePath, password: source.password, ocrPages: source.ocrPages, workerCount: workers, progress: progress,
+                try read(filePath: source.filePath, password: source.password, ocrPages: source.ocrPages, workerCount: workers, progress: progress,
                          isCancelled: { isCancelled() || failed.load(ordering: .relaxed) })
             }
             if case .failure = result { failed.store(true, ordering: .relaxed) }
@@ -1535,7 +1592,15 @@ extension ComparedText {
         // The error that stopped the others, not their stopping.
         let all = results.withLock { $0 }
         for case .failure(let error) in all { throw error }
-        return try all.map { try $0.get() }
+        let read = try all.map { try $0.get() }
+        let keeping = varyingTitleBlockLines(read.compactMap { $0?.pages })
+        let texts = Mutex<[ComparedText?]>(Array(repeating: nil, count: read.count))
+        DispatchQueue.concurrentPerform(iterations: read.count) { index in
+            guard let document = read[index] else { return }
+            let text = ComparedText(pages: document.pages, links: document.links, labels: document.labels, keeping: keeping)
+            texts.withLock { $0[index] = text }
+        }
+        return texts.withLock { $0 }
     }
 
     /// Page `pageIndex`'s text, from the worker's copy of the document, with what recognition read

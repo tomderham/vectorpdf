@@ -830,6 +830,12 @@ int vp_overlay_pages(const unsigned char *original, int original_stride, int ori
 // How much is drawn in each column and each row of a picture.
 int vp_ink_profiles(const unsigned char *pixels, int stride, int components, int width, int height, float *columns, float *rows);
 
+/// Counts the coloured pixels of an overlay (RGBA, from vp_overlay_pages) that have others beside
+/// them: `count_in` in the `left_out_count` boxes `left_out` (x0, y0, x1, y1 each, in pixels), and
+/// `count_out` outside them all. Returns 0, or -1 for bad arguments or no memory.
+int vp_overlay_count_colored(const unsigned char *pixels, int stride, int width, int height,
+                             const int *left_out, int left_out_count, int *count_in, int *count_out);
+
 #ifdef __cplusplus
 }
 #endif

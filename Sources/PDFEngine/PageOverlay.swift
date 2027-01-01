@@ -57,6 +57,16 @@ struct OverlayPlacement: Equatable, Sendable {
     }
 }
 
+/// How a page of the revision differs from the original's page over it.
+public enum PageChange: Sendable, Equatable {
+    /// It isn't in the original.
+    case added
+    /// What's drawn on it differs, and maybe its text too.
+    case drawing
+    /// Only words that are listed as changed.
+    case text
+}
+
 /// Lines up the pages of two documents, and draws them over each other.
 actor PageOverlay {
     /// A word on a page, to line pages up by.
@@ -108,6 +118,11 @@ actor PageOverlay {
     /// `image` (the revision's page `page`, the part of it in `rect`, at `scale`) with the original's
     /// over it. As it was if that can't be drawn.
     func overlaid(_ image: CGImage, page: Int, rect: CGRect, scale: CGFloat) async -> CGImage {
+        await overlaid(image, page: page, rect: rect, scale: scale, original: original)
+    }
+
+    /// As above, with the original's page drawn by `original`.
+    private func overlaid(_ image: CGImage, page: Int, rect: CGRect, scale: CGFloat, original: PDFRenderActor) async -> CGImage {
         guard pairs.indices.contains(page) else { return image }
         guard let context = CGContext(data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: image.width * 4,
                                       space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return image }
@@ -150,6 +165,38 @@ actor PageOverlay {
                        space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
                        provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
     }
+
+    // MARK: Finding what changed
+
+    /// How page `page` differs, nil if it doesn't; drawn by `renderers`, so that checking every page
+    /// doesn't hold up those on show. `changedText` is where words changed, on each document's page.
+    func change(on page: Int, renderers: (original: PDFRenderActor, revised: PDFRenderActor), changedText: (original: [Int: [CGRect]], revised: [Int: [CGRect]])) async -> PageChange? {
+        guard pairs.indices.contains(page), revisedBounds.indices.contains(page) else { return nil }
+        guard let originalPage = pairs[page] else { return .added }
+        let words = changedText.revised[page] ?? []
+        let longest = max(revisedBounds[page].width, revisedBounds[page].height)
+        guard longest > 0 else { return nil }
+        // Enough for a thin line to show, on a large sheet too.
+        let scale = min(2, 2400 / longest)
+        guard let drawn = try? await renderers.revised.renderPage(pageIndex: page, scale: scale) else { return words.isEmpty ? nil : .text }
+        let image = await overlaid(drawn.image, page: page, rect: drawn.nativeBounds, scale: scale, original: renderers.original)
+        let placement = await placement(on: page, original: originalPage).moved(by: nudges[page] ?? .zero)
+        let boxes = (words + (changedText.original[originalPage] ?? []).map(placement.revised)).flatMap { rect -> [Int32] in
+            let box = rect.insetBy(dx: -2, dy: -2).offsetBy(dx: -drawn.nativeBounds.minX, dy: -drawn.nativeBounds.minY)
+            return [box.minX * scale, box.minY * scale, box.maxX * scale, box.maxY * scale].map { Int32(clamping: Int($0.rounded())) }
+        }
+        guard image !== drawn.image, let data = image.dataProvider?.data, let pixels = CFDataGetBytePtr(data) else { return words.isEmpty ? nil : .text }
+        var inText: Int32 = 0, elsewhere: Int32 = 0
+        guard vp_overlay_count_colored(pixels, Int32(image.bytesPerRow), Int32(image.width), Int32(image.height), boxes, Int32(boxes.count / 4), &inText, &elsewhere) == 0 else { return nil }
+        if elsewhere >= Self.leastChange { return .drawing }
+        // Words can be taken as changed that look the same, such as ones on every sheet matched with
+        // another sheet's.
+        return inText > 0 ? .text : nil
+    }
+
+    /// The fewest coloured pixels that count as a change to a page's drawing: about what one small
+    /// letter changed for another makes. The same page plotted a little off makes none.
+    static let leastChange: Int32 = 5
 
     // MARK: Lining up
 

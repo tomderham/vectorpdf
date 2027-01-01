@@ -37,7 +37,7 @@ Many of these commands are also on a right-click menu, noted below. See [Right-c
 | Next Page | ⌥Down Arrow, ⌥Right Arrow or Right Arrow |
 | First Page | ⌘Up Arrow or ⌘Home |
 | Last Page | ⌘Down Arrow or ⌘End |
-| Previous or Next Change, comparing documents | ⌥⌘Up Arrow or ⌥⌘Down Arrow, or the arrows in the Changes tab |
+| Previous or Next Change, comparing documents (the changed page, in the overlay) | ⌥⌘Up Arrow or ⌥⌘Down Arrow, or the arrows in the Changes tab |
 | Forward or backward through the page | Space or ⇧Space |
 | Next Tab | ⇧⌘] or ⌃Tab |
 | Previous Tab | ⇧⌘[ or ⇧⌃Tab |

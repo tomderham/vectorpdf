@@ -230,6 +230,28 @@ private func words(_ change: CompareChange, on side: CompareSide, of comparison:
         #expect(ComparedText(pages: pages).words.map(\.text) == (0..<6).map { "Body\($0)" })
     }
 
+    /// A title block on every sheet is compared where some sheets' differ; a line that's the same but
+    /// for its numbers isn't, nor is anything in a document of upright pages.
+    @Test func titleBlocksThatVaryAreCompared() {
+        func line(_ text: String, y: CGFloat) -> ComparedText.Line {
+            ComparedText.Line(text: text, bbox: CGRect(x: 72, y: y, width: 300, height: 10), words: [(text, CGRect(x: 72, y: y, width: 300, height: 10))], joinsNext: false)
+        }
+        func sheets(_ letters: [String], size: CGSize) -> [(bounds: CGRect, lines: [ComparedText.Line])] {
+            letters.enumerated().map { index, letter in
+                (CGRect(origin: .zero, size: size), [line("Sheet \(index + 1) of 4", y: 20), line("Body\(index)", y: size.height / 2), line("Drawing \(index + 1) Revision \(letter)", y: size.height - 30)])
+            }
+        }
+        let wide = CGSize(width: 1191, height: 842), upright = CGSize(width: 842, height: 1191)
+        let documents = [sheets(["A", "A", "A", "A"], size: wide), sheets(["A", "B", "A", "A"], size: wide)]
+        let keeping = ComparedText.varyingTitleBlockLines(documents)
+        #expect(keeping == ["drawing # revision a"])
+        #expect(ComparedText(pages: documents[0], keeping: keeping).words.map(\.text).filter { $0.hasPrefix("Drawing") }.count == 4)
+        #expect(ComparedText(pages: documents[0], keeping: keeping).words.contains { $0.text.hasPrefix("Sheet") } == false)
+        // The same on every sheet of both: left out.
+        #expect(ComparedText.varyingTitleBlockLines([documents[0], documents[0]]).isEmpty)
+        #expect(ComparedText.varyingTitleBlockLines([sheets(["A", "A", "A", "A"], size: upright), sheets(["A", "B", "A", "A"], size: upright)]).isEmpty)
+    }
+
     @Test func pageNumbersOnFacingPagesAreLeftOut() {
         // Odd pages' numbers lower than even pages', and the last pages without any: each height
         // is on fewer than 40% of all the pages, but on more than 40% of the odd or the even.
