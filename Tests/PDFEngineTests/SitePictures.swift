@@ -57,24 +57,31 @@ struct SitePictures {
             studio.viewModel(window).setZoom(0.86)
             try await studio.scroll(window, toPage: 24, y: 268)
             try await studio.inEachAppearance { suffix in
-                let resting = try await studio.picture(of: window)
-                var stops: [PeekAnimation.Stop] = []
-                for link in ["4.5", "2"] {
-                    let (panel, place) = try await studio.peek(window, page: 24, link: link)
-                    let picture = try await studio.picture(of: window, with: [panel])
-                    #expect(picture.width == resting.width && picture.height == resting.height, "The preview of \(link) goes past the window")
-                    stops.append(.init(picture: picture, pointer: CGPoint(x: place.midX - window.frame.minX, y: place.midY - window.frame.minY)))
-                    if link == "4.5" { try studio.save(picture, as: "link-peek-\(suffix)") }
-                    try studio.canvas(window).linkPeek.dismiss()
-                }
-                let start = CGPoint(x: window.frame.width * 0.62, y: window.frame.height * 0.3)
-                try await PeekAnimation(resting: resting, start: start, stops: stops, isDark: suffix == "dark")
-                    .write(to: studio.output.appendingPathComponent("link-peek-\(suffix).mp4"))
+                try await peekAnimation(in: window, page: 24, links: ["4.5", "2"], picturing: "4.5", as: "link-peek-\(suffix)", studio: studio)
             }
         }
     }
 
-    /// A reference in RFC 9111 previewing its section of RFC 9110, open in the next tab.
+    /// Writes an animation of Command held over each of `links` in turn, and a picture of `pictured`'s preview.
+    private func peekAnimation(in window: NSWindow, page: Int, links: [String], picturing pictured: String, as name: String,
+                               studio: SitePictureStudio) async throws {
+        let resting = try await studio.picture(of: window)
+        var stops: [PeekAnimation.Stop] = []
+        for link in links {
+            let (panel, place) = try await studio.peek(window, page: page, link: link)
+            let picture = try await studio.picture(of: window, with: [panel])
+            #expect(picture.width == resting.width && picture.height == resting.height, "The preview of \(link) goes past the window")
+            stops.append(.init(picture: picture, pointer: CGPoint(x: place.midX - window.frame.minX, y: place.midY - window.frame.minY)))
+            if link == pictured { try studio.save(picture, as: name) }
+            try studio.canvas(window).linkPeek.dismiss()
+        }
+        let start = CGPoint(x: window.frame.width * 0.62, y: window.frame.height * 0.3)
+        try await PeekAnimation(resting: resting, start: start, stops: stops, isDark: name.hasSuffix("dark"))
+            .write(to: studio.output.appendingPathComponent("\(name).mp4"))
+    }
+
+    /// References in RFC 9111 to its own appendix, then to a section of RFC 9110, open in the next tab: a
+    /// picture of the second, and an animation of both.
     @Test func crossDocument() async throws {
         try await withStudio { studio in
             let window = try await studio.open([try studio.demo("RFC 9111 HTTP Caching.pdf"), try studio.demo("RFC 9110 HTTP Semantics.pdf")], size: standard)
@@ -82,9 +89,8 @@ struct SitePictures {
             let place = try await find("Section 5.6.1 of [HTTP]", in: studio.viewModel(window))
             try await studio.scroll(window, toPage: place.pageIndex, y: place.boundingRect.minY - 150)
             try await studio.inEachAppearance { suffix in
-                let (panel, _) = try await studio.peek(window, page: place.pageIndex, link: "Section 5.6.1")
-                try studio.save(try await studio.picture(of: window, with: [panel]), as: "cross-document-\(suffix)")
-                try studio.canvas(window).linkPeek.dismiss()
+                try await peekAnimation(in: window, page: place.pageIndex, links: ["Appendix A", "Section 5.6.1"], picturing: "Section 5.6.1",
+                                        as: "cross-document-\(suffix)", studio: studio)
             }
         }
     }

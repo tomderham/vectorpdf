@@ -1,21 +1,46 @@
 # VectorPDF
 
-A fast, native macOS PDF reader for technical papers, specifications, and drawings. Hold Command over a reference to an equation, figure, table, or citation and see it in place, without losing your page. Built on Artifex's **MuPDF (Fitz)** rendering engine, Swift 6, AppKit, and SwiftUI.
+A PDF reader for Mac, for documents that refer to other documents. Hold Command over a reference in one specification to see the section it cites in another, without losing your page.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="site/images/link-peek-dark.webp">
-  <img src="site/images/link-peek-light.webp" alt="Holding Command over a link to Equation 4.5 in FIPS 197 previews the equation over the page">
+  <source media="(prefers-color-scheme: dark)" srcset="site/images/cross-document-dark.webp">
+  <img src="site/images/cross-document-light.webp" alt="Holding Command over a reference in RFC 9111 to Section 5.6.1 of HTTP previews that section of RFC 9110, which is open in the next tab">
 </picture>
 
-**Status:** public beta. Free and open source ([AGPL-3.0](LICENSE)). Requires macOS 15 or later on Apple Silicon.
+**[Download](https://github.com/tomderham/vectorpdf/releases/latest)** (signed and notarized DMG) · [Website](https://tomderham.github.io/vectorpdf/) · [User Guide](docs/guide/README.md) · [Privacy](PRIVACY.md) · [Report a bug](https://github.com/tomderham/vectorpdf/issues)
 
-**Download:** the latest signed and notarized DMG is on the [Releases page](https://github.com/tomderham/vectorpdf/releases). The app checks GitHub for new releases (you can turn this off in Settings).
+Free and open source ([AGPL-3.0](LICENSE)). Requires macOS 15 or later on Apple silicon. Public beta.
 
-[Website](https://tomderham.github.io/vectorpdf/) · [User Guide](docs/guide/README.md) · [Privacy](PRIVACY.md) · [Contributing](CONTRIBUTING.md) · [Report a bug](https://github.com/tomderham/vectorpdf/issues)
+## What it's for
+
+- **Following references.** Hold Command over a link to an equation, figure, table or section to preview it, and let go to close it. Open related documents as tabs, and references between them work too, including plain-text ones like “Section 8.8.3 of [HTTP]” (right-click those).
+- **Searching across documents.** Search every open tab at once. Matches aren't missed because of a line break, a hyphen or a different style of quote.
+- **Comparing versions.** See the words that changed side by side, without text that only moved or was renumbered. For drawings, lay one revision over the other.
+- **Reading LaTeX output.** SyncTeX in both directions, and the document reloads after each build without losing your place.
+- **Marking up, measuring and redacting.** Annotations are standard PDF ones that other apps can show. Redaction deletes the content from the file rather than covering it.
+
+There's more in the [full feature list](#all-features).
+
+## Known limitations
+
+- There's no version for Intel Macs, Windows, Linux or iOS.
+- Previewing with Command needs a link in the PDF. Where a reference is only text, you can right-click it to find a section, clause or annex in another open tab, but not an equation or a citation.
+- Finding a section in another document relies on that document's outline, or on recognizing its headings if it has none.
+- Checking a digital signature doesn't include whether the certificate was revoked, and document timestamps aren't checked.
+- E-books, comics and XPS files open read-only.
+- The interface is in English only, though the guide is translated.
+
+## How it's developed
+
+VectorPDF's design is determined by engineers who work with technical documents all day, every day, some of them more than 5,000 pages long. It has one maintainer, and a small group of testers whose feedback has led to several recent changes.
+
+AI coding tools are used extensively to develop it, and all changes are reviewed by the maintainer. The architecture has been carefully engineered to stay fast and stable in very large documents: only the pages near the one being read are drawn, and drawing and searching run in the background, separately from each other. PDF parsing and rendering are done by [MuPDF](https://mupdf.com), a long-established library from Artifex. About 1,000 automated tests cover the app, including stress tests of documents being used from several threads at once, and checks that redacted content is gone from the saved file's bytes.
+
+It's still new software, so keep a copy of anything important before you edit or redact it. If a PDF doesn't work properly, [an issue with the file attached](CONTRIBUTING.md#reporting-bugs) is the most useful thing you can send.
 
 ---
 
-## Features
+## All features
 
 **Reading & navigation**
 - **Virtualized scrolling:** Only pages near the viewport are rendered; very long documents open without laying out every page up front. Single-page, two-page, and book (cover-offset) layouts, page rotation, and fit-width / fit-window zoom.
