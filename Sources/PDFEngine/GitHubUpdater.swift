@@ -198,6 +198,8 @@ public final class GitHubUpdater: ObservableObject {
     private var downloadSession: URLSession?
     private var downloadDelegate: DownloadProgressDelegate?
     private var progressWindow: NSWindow?
+    /// The last message or question shown.
+    private var prompt: StandalonePrompt?
     private var progressIndicator: NSProgressIndicator?
     private var progressStatusLabel: NSTextField?
 
@@ -278,6 +280,11 @@ public final class GitHubUpdater: ObservableObject {
 
     public func checkForUpdates(isManualCheck: Bool = true) {
         guard !isChecking && !isDownloading else { return }
+        // Still asking about the last one.
+        if let prompt, prompt.isWaiting {
+            if isManualCheck { prompt.bringToFront() }
+            return
+        }
         isChecking = true
 
         guard let url = URL(string: "https://api.github.com/repos/\(user)/\(repo)/releases/latest") else {
@@ -365,18 +372,12 @@ public final class GitHubUpdater: ObservableObject {
         }
     }
 
-    private func handleUpdateFound(release: GitHubRelease, downloadUrl: String?) {
-        let alert = NSAlert()
-        alert.alertStyle = .informational
-        alert.messageText = "Update Available"
-        alert.informativeText = "A new version (\(release.tagName)) of \(appName) is available. Would you like to download it?"
-        alert.addButton(withTitle: "Download")
-        alert.addButton(withTitle: "Cancel")
-
-        let response = alert.runModal()
-        if response == .alertFirstButtonReturn {
-            if let downloadUrl = downloadUrl {
-                downloadUpdate(downloadUrl: downloadUrl)
+    func handleUpdateFound(release: GitHubRelease, downloadUrl: String?) {
+        prompt = StandalonePrompt.show("Update Available", message: "A new version (\(release.tagName)) of \(appName) is available. Would you like to download it?",
+                          buttons: ["Download", "Cancel"]) { [weak self] button in
+            guard button == 0 else { return }
+            if let downloadUrl {
+                self?.downloadUpdate(downloadUrl: downloadUrl)
             } else if let releaseUrl = release.htmlUrl, let url = URL(string: releaseUrl) {
                 NSWorkspace.shared.open(url)
             }
@@ -526,15 +527,9 @@ public final class GitHubUpdater: ObservableObject {
             isDownloading = false
             downloadProgress = 1.0
 
-            let alert = NSAlert()
-            alert.alertStyle = .informational
-            alert.messageText = "Download complete"
-            alert.informativeText = "The update for \(appName) has been downloaded. Would you like to quit \(appName) and open the installer now?"
-            alert.addButton(withTitle: "Quit and Open Installer")
-            alert.addButton(withTitle: "Later")
-
-            let response = alert.runModal()
-            if response == .alertFirstButtonReturn {
+            prompt = StandalonePrompt.show("Download complete", message: "The update for \(appName) has been downloaded. Would you like to quit \(appName) and open the installer now?",
+                              buttons: ["Quit and Open Installer", "Later"]) { button in
+                guard button == 0 else { return }
                 // 1. Open the DMG in Finder
                 NSWorkspace.shared.open(targetFile)
 
@@ -570,22 +565,12 @@ public final class GitHubUpdater: ObservableObject {
     // MARK: - Alert Helpers
 
     private func showInfoAlert(title: String, message: String) {
-        let alert = NSAlert()
-        alert.alertStyle = .informational
-        alert.messageText = title
-        alert.informativeText = message
-        alert.addButton(withTitle: "OK")
-        alert.runModal()
+        prompt = StandalonePrompt.show(title, message: message)
     }
 
     private func showErrorAlert(title: String, message: String) {
         guard !PDFViewerViewModel.isRunningTests else { return }
-        let alert = NSAlert()
-        alert.alertStyle = .warning
-        alert.messageText = title
-        alert.informativeText = message
-        alert.addButton(withTitle: "OK")
-        alert.runModal()
+        prompt = StandalonePrompt.show(title, message: message, style: .warning)
     }
 }
 

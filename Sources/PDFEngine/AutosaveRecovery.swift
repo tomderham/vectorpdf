@@ -110,38 +110,42 @@ public enum AutosaveRecovery {
     @MainActor
     public static func offerRecoveryAtLaunch() {
         guard !PDFViewerViewModel.isRunningTests else { return }
-        let found = records()
+        offer(records())
+    }
+
+    @MainActor
+    static func offer(_ found: [Record]) {
         guard !found.isEmpty else { return }
-        let alert = NSAlert()
-        alert.messageText = found.count == 1
+        let title = found.count == 1
             ? "VectorPDF didn’t quit normally, and “\(found[0].title)” had changes that weren’t saved."
             : "VectorPDF didn’t quit normally, and \(found.count) documents had changes that weren’t saved."
         let names = found.count == 1 ? "" : found.map { "• \($0.title)" }.joined(separator: "\n") + "\n\n"
-        alert.informativeText = names + "Open the recovered copies to keep the changes. Each is saved beside its original, named “(Recovered)”; the original isn’t changed."
-        alert.addButton(withTitle: found.count == 1 ? "Open Recovered Copy" : "Open Recovered Copies")
-        alert.addButton(withTitle: "Decide Later")
-        alert.addButton(withTitle: "Discard Changes")
-        alert.buttons[2].hasDestructiveAction = true
-        switch alert.runModal() {
-        case .alertFirstButtonReturn:
-            var failed: [String] = []
-            for record in found {
-                if let url = try? restore(record) {
-                    DocumentWindowing.openDocumentHandlingEmptyStart(url: url)
-                } else {
-                    failed.append(record.title)
-                }
+        // Not modal, so the documents behind it open meanwhile. Quitting without an answer keeps the
+        // copies, as Decide Later does.
+        StandalonePrompt.show(title, message: names + "Open the recovered copies to keep the changes. Each is saved beside its original, named “(Recovered)”; the original isn’t changed.",
+                              buttons: [found.count == 1 ? "Open Recovered Copy" : "Open Recovered Copies", "Decide Later", "Discard Changes"],
+                              escapeButton: 1, destructiveButton: 2) { button in
+            switch button {
+            case 0: open(found)
+            case 2: for record in found { discard(record.id) }
+            default: break
             }
-            if !failed.isEmpty {
-                let problem = NSAlert()
-                problem.messageText = "Couldn’t save the recovered copy of \(failed.map { "“\($0)”" }.joined(separator: ", "))."
-                problem.informativeText = "It’s kept, and offered again next time VectorPDF opens."
-                problem.runModal()
+        }
+    }
+
+    @MainActor
+    private static func open(_ found: [Record]) {
+        var failed: [String] = []
+        for record in found {
+            if let url = try? restore(record) {
+                DocumentWindowing.openDocumentHandlingEmptyStart(url: url)
+            } else {
+                failed.append(record.title)
             }
-        case .alertThirdButtonReturn:
-            for record in found { discard(record.id) }
-        default:
-            break
+        }
+        if !failed.isEmpty {
+            StandalonePrompt.show("Couldn’t save the recovered copy of \(failed.map { "“\($0)”" }.joined(separator: ", ")).",
+                                  message: "It’s kept, and offered again next time VectorPDF opens.")
         }
     }
 
