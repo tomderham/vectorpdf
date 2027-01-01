@@ -21,10 +21,13 @@ import Testing
 
 extension Trait where Self == ConditionTrait {
     /// For tests that put real windows on screen (window, tab, and click handling). They take
-    /// focus and flash windows, so they only run with `VECTORPDF_UI_TESTS=1 swift test`.
+    /// focus and flash windows (on the Mac's built-in display, if it has one), so they only run with `VECTORPDF_UI_TESTS=1 swift test`.
     static var showsWindows: Self {
-        .enabled(if: ProcessInfo.processInfo.environment["VECTORPDF_UI_TESTS"] == "1",
-                 "Shows windows; run with VECTORPDF_UI_TESTS=1")
+        .enabled("Shows windows; run with VECTORPDF_UI_TESTS=1") {
+            guard ProcessInfo.processInfo.environment["VECTORPDF_UI_TESTS"] == "1" else { return false }
+            await TestWindowPlacement.install()
+            return true
+        }
     }
 
     /// For tests that compile LaTeX: they need TeX (MacTeX or BasicTeX, in /Library/TeX/texbin)

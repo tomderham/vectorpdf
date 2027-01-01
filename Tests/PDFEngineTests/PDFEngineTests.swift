@@ -1892,7 +1892,10 @@ func createFormSamplePDF(at fileURL: URL) {
         try? FileManager.default.removeItem(at: pdfURL2)
     }
 
-    let initialFrame = NSRect(x: 150, y: 150, width: 900, height: 620)
+    TestWindowPlacement.install()
+    // On the screen in use, where a window stays put.
+    let corner = NSScreen.main?.visibleFrame.origin ?? .zero
+    let initialFrame = NSRect(x: corner.x + 150, y: corner.y + 100, width: 900, height: 620)
     let startWindow = PDFViewerWindow(
         contentRect: initialFrame,
         styleMask: [.titled, .closable, .resizable],

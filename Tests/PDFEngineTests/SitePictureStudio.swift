@@ -46,6 +46,7 @@ final class SitePictureStudio {
     init() throws {
         let app = NSApplication.shared
         app.setActivationPolicy(.accessory)
+        TestWindowPlacement.install()
         output = URL(fileURLWithPath: ProcessInfo.processInfo.environment["VECTORPDF_SITE_PICTURES"]!)
         documents = try makeScratchDirectory()
         // Pictures are twice the size they're shown at, so they need a Retina display.
