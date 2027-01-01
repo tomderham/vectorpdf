@@ -713,7 +713,9 @@ extension PDFCanvasView {
                 liveLeader.line(to: NSPoint(x: ex, y: ey))
                 liveLeader.stroke()
 
-                let previewBox = NSRect(x: ex, y: ey - 10, width: 100, height: 22)
+                // Where the note will be.
+                let zoom = viewModel.effectiveZoom
+                let previewBox = NSRect(x: ex, y: ey - Self.newCalloutRise * zoom, width: 140 * zoom, height: 26 * zoom)
                 let boxBorder = NSBezierPath(roundedRect: previewBox, xRadius: 2, yRadius: 2)
                 (isDarkMode ? NSColor.windowBackgroundColor : NSColor.white).withAlphaComponent(0.8).setFill()
                 boxBorder.fill()

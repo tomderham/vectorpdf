@@ -24,7 +24,7 @@ A fast, native macOS PDF reader for technical papers, specifications, and drawin
 - **Column-aware text selection** using structured text geometry (`fz_stext_page`), so selections in multi-column layouts don't pick up adjacent columns or margin line numbers.
 - **Reading themes:** Light, dark (luminance inversion that preserves hues), and sepia, using MuPDF pixmap operations.
 - **What a document holds:** Show and hide layers and choose layer configurations, open and save attachments (including e-invoice data), and list form fields, links, and named destinations.
-- **Rulers, guides, grid, status bar & Inspector:** Show positions and sizes on the page in real units, and what the things on it are made of.
+- **Rulers, guides, grid, status bar & Inspector:** Show positions and sizes on the page in real units, and what the things on it are made of. Shapes, callouts and measurements snap to guides and the grid.
 - **Resume where you left off:** Last page and zoom are remembered per document, and can sync through iCloud.
 - **Live reload:** Open documents reload when the file changes on disk, keeping your place.
 - **Other formats:** Reads EPUB and FB2 e-books, CBZ comics, and XPS documents.

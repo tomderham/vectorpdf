@@ -32,6 +32,8 @@ To move a drawing, change its color or width, or delete it, choose Select and cl
 
 Hold ⇧ while you drag to draw a square or circle, or to keep a line at a multiple of 45°.
 
+To line shapes up with each other, drag guides out from the rulers, or show the grid: shapes, callouts and text boxes snap to them. See [Rulers, the status bar and the Inspector](rulers-and-inspector.md#the-grid).
+
 For a polygon or polyline, click each point instead of dragging. Click the first point again to close a polygon, or double-click or press Return to finish. A polyline stays open and can end in an arrow. Press Escape to throw away one you're drawing. Ortho Lock and snapping from the Measurement toolbar apply to each point.
 
 A revision cloud marks an area that has changed or needs review. Drag around the area, and the cloud follows the outline you draw. A quick drag straight across makes an oval cloud instead.

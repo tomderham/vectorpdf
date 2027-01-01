@@ -1,4 +1,4 @@
-<!-- keywords: status bar, pointer position, coordinates, page size, paper size, A4, Letter, ARCH, rulers, guides, grid, snap, units, millimeters, inches, points, Inspector, font, font size, color, image resolution, dpi, ppi, line width, navigator, pan and zoom, word count, character count -->
+<!-- keywords: status bar, pointer position, coordinates, page size, paper size, A4, Letter, ARCH, rulers, guides, grid, snap, align, line up, units, millimeters, inches, points, Inspector, font, font size, color, image resolution, dpi, ppi, line width, navigator, pan and zoom, word count, character count -->
 
 # Rulers, the status bar and the Inspector
 
@@ -32,7 +32,13 @@ Guides belong to the page you put them on. They stay while the document is open,
 
 Choose View > Rulers and Grid > Show Grid (⌘') to draw a grid on every page, from its top-left corner. Choose its spacing from View > Rulers and Grid > Grid Spacing. Every fifth line is darker.
 
-When **Snap to Guides and Grid** is on in View > Rulers and Grid, the points of a measurement snap to guides near the pointer, and to the grid while it shows, as they snap to corners with Vertex Magnetic Snapping.
+When **Snap to Guides and Grid** is on in View > Rulers and Grid, the points of a measurement snap to guides near the pointer, and to the grid while it shows, as they snap to corners with Vertex Magnetic Snapping. So do the markups you draw:
+
+- **Rectangles, ovals, lines, polygons and polylines** snap as you draw them. With ⇧ held, a square stays square and a line keeps its angle.
+- **Callouts** snap by the point of the arrow, and by the left and top edges of the note.
+- **When you move a markup,** its nearest edge snaps. When you resize it, or drag the end of a line, the corner or end you're dragging does. This works for text boxes and stamps too.
+
+Freehand drawings, revision clouds and notes don't snap.
 
 ## The Inspector
 

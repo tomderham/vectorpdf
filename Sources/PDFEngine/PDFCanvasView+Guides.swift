@@ -120,3 +120,79 @@ extension PDFCanvasView {
         return true
     }
 }
+
+// MARK: - Shapes and callouts
+
+extension PDFCanvasView {
+    /// `point` on the page's guides and grid, where it's near them, for starting a shape or callout.
+    func snappedToGuides(_ point: CGPoint, onPage page: Int) -> CGPoint {
+        viewModel.snapToGuidesAndGrid(point, onPage: page) ?? point
+    }
+
+    /// The end of a shape held to a square or an angle by Shift, moved along the line from `start`
+    /// to where it meets the nearest guide or grid line, so that it keeps its proportions.
+    func snappedToGuides(_ end: CGPoint, keepingDirectionFrom start: CGPoint, onPage page: Int) -> CGPoint {
+        let snapped = snappedToGuides(end, onPage: page)
+        let (dx, dy) = (end.x - start.x, end.y - start.y)
+        // How far along to go, as a share of the way to `end`: for the x snapped to, or the y. A
+        // direction level with a guide never meets it.
+        var stretches: [CGFloat] = []
+        if snapped.x != end.x, abs(dx) > 0.01 { stretches.append((snapped.x - start.x) / dx) }
+        if snapped.y != end.y, abs(dy) > 0.01 { stretches.append((snapped.y - start.y) / dy) }
+        guard let stretch = stretches.filter({ $0 > 0 }).min(by: { abs($0 - 1) < abs($1 - 1) }) else { return end }
+        return CGPoint(x: start.x + dx * stretch, y: start.y + dy * stretch)
+    }
+
+    /// The end of a new callout's drag, where its note goes: the note's left and top edges snap.
+    func snappedCalloutEnd(_ end: CGPoint, onPage page: Int) -> CGPoint {
+        let corner = snappedToGuides(CGPoint(x: end.x, y: end.y - Self.newCalloutRise), onPage: page)
+        return CGPoint(x: corner.x, y: corner.y + Self.newCalloutRise)
+    }
+
+    /// How far above the end of the drag a new callout's note starts.
+    static var newCalloutRise: CGFloat { 12 }
+
+    /// A drag of `part` of `annotation` by `delta`, changed so the edges, or the point, being dragged
+    /// go to a guide or grid line they're near.
+    func snappedToGuides(_ delta: CGSize, dragging part: DraggingAnnotationPart, of annotation: PDFAnnotation, onPage page: Int) -> CGSize {
+        // A click that slips a little isn't a drag, and moves nothing.
+        guard hypot(delta.width, delta.height) * viewModel.effectiveZoom > 3 else { return delta }
+        var best = CGSize(width: CGFloat.infinity, height: CGFloat.infinity)
+        for point in guideSnapPoints(of: annotation, dragging: part) {
+            let moved = CGPoint(x: point.x + delta.width, y: point.y + delta.height)
+            guard let snapped = viewModel.snapToGuidesAndGrid(moved, onPage: page) else { continue }
+            // An axis that nothing is near comes back as it was.
+            if snapped.x != moved.x, abs(snapped.x - moved.x) < abs(best.width) { best.width = snapped.x - moved.x }
+            if snapped.y != moved.y, abs(snapped.y - moved.y) < abs(best.height) { best.height = snapped.y - moved.y }
+        }
+        return CGSize(width: delta.width + (best.width.isFinite ? best.width : 0),
+                      height: delta.height + (best.height.isFinite ? best.height : 0))
+    }
+
+    /// The points of `annotation` that snap as `part` is dragged. None for what's drawn freehand,
+    /// notes, whose icon has no edge to line up, and measurements, whose points snap on their own.
+    private func guideSnapPoints(of annotation: PDFAnnotation, dragging part: DraggingAnnotationPart) -> [CGPoint] {
+        guard !annotation.isMeasurement else { return [] }
+        switch annotation.type {
+        case .square, .circle, .line, .polygon, .polyline, .callout, .freeText, .stamp: break
+        default: return []
+        }
+        let isDrawnThroughPoints = annotation.type == .line || annotation.isPolyShape
+        let rect = isDrawnThroughPoints && !annotation.inkPoints.isEmpty ? CGRect(enclosing: annotation.inkPoints) : annotation.rect
+        let edges = rect.map { [CGPoint(x: $0.minX, y: $0.minY), CGPoint(x: $0.maxX, y: $0.maxY)] } ?? []
+        // The page's y runs down it, so a handle named for the bottom is at the smaller y.
+        switch part {
+        case .entireAnnotation: return edges + (annotation.type == .callout ? [annotation.targetPoint].compactMap { $0 } : [])
+        case .calloutTextBox: return edges
+        case .resizeBottomLeft: return annotation.rect.map { [CGPoint(x: $0.minX, y: $0.minY)] } ?? []
+        case .resizeBottomRight: return annotation.rect.map { [CGPoint(x: $0.maxX, y: $0.minY)] } ?? []
+        case .resizeTopLeft: return annotation.rect.map { [CGPoint(x: $0.minX, y: $0.maxY)] } ?? []
+        case .resizeTopRight: return annotation.rect.map { [CGPoint(x: $0.maxX, y: $0.maxY)] } ?? []
+        case .calloutTargetPoint: return [annotation.targetPoint].compactMap { $0 }
+        case .calloutKneePoint: return [annotation.kneePoint].compactMap { $0 }
+        case .lineStart: return Array(annotation.inkPoints.prefix(1))
+        case .lineEnd: return Array(annotation.inkPoints.suffix(1))
+        case .measurementPoint, .measurementLeader: return []
+        }
+    }
+}

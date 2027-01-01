@@ -375,7 +375,9 @@ extension PDFCanvasView {
 
         // In shape mode: start a new shape
         if viewModel.canvasMode == .shape {
-            if let (pageIdx, _, pagePoint) = pageInfo(at: point) {
+            if let (pageIdx, _, rawPagePoint) = pageInfo(at: point) {
+                // A cloud follows the path dragged, freehand.
+                let pagePoint = viewModel.selectedShape == .cloud ? rawPagePoint : snappedToGuides(rawPagePoint, onPage: pageIdx)
                 currentShapePage = pageIdx
                 currentShapeStart = pagePoint
                 currentShapeEnd = pagePoint
@@ -387,7 +389,8 @@ extension PDFCanvasView {
 
         // In callout mode: start new callout note
         if viewModel.canvasMode == .callout {
-            if let (pageIdx, _, pagePoint) = pageInfo(at: point) {
+            if let (pageIdx, _, rawPagePoint) = pageInfo(at: point) {
+                let pagePoint = snappedToGuides(rawPagePoint, onPage: pageIdx)
                 currentCalloutPage = pageIdx
                 currentCalloutStart = pagePoint
                 currentCalloutEnd = pagePoint
@@ -494,7 +497,7 @@ extension PDFCanvasView {
                 dx = snapped.x - points[index].x
                 dy = snapped.y - points[index].y
             }
-            activeAnnotationDrag?.currentDelta = CGSize(width: dx, height: dy)
+            activeAnnotationDrag?.currentDelta = snappedToGuides(CGSize(width: dx, height: dy), dragging: drag.part, of: drag.initialAnnotation, onPage: drag.pageIndex)
             needsDisplay = true
             return
         }
@@ -530,6 +533,9 @@ extension PDFCanvasView {
                     let length = hypot(dx, dy)
                     end = CGPoint(x: start.x + cos(angle) * length, y: start.y + sin(angle) * length)
                 }
+                end = snappedToGuides(end, keepingDirectionFrom: start, onPage: dragPageIdx)
+            } else if viewModel.selectedShape != .cloud {
+                end = snappedToGuides(end, onPage: dragPageIdx)
             }
             currentShapeEnd = end
             needsDisplay = true
@@ -540,7 +546,7 @@ extension PDFCanvasView {
             guard let dragPageIdx = currentCalloutPage,
                   let geometry = pageGeometry(for: dragPageIdx) else { return }
             let currentCanvas = convert(event.locationInWindow, from: nil)
-            currentCalloutEnd = geometry.pagePoint(forCanvasPoint: currentCanvas)
+            currentCalloutEnd = snappedCalloutEnd(geometry.pagePoint(forCanvasPoint: currentCanvas), onPage: dragPageIdx)
             needsDisplay = true
             return
         }
@@ -697,7 +703,7 @@ extension PDFCanvasView {
                 if dist > 8 {
                     let target = start
                     let knee = CGPoint(x: end.x, y: start.y)
-                    let boxRect = CGRect(x: end.x, y: end.y - 12, width: 140, height: 26)
+                    let boxRect = CGRect(x: end.x, y: end.y - Self.newCalloutRise, width: 140, height: 26)
                     let annot = viewModel.addCalloutAnnotation(
                         pageIndex: pIdx,
                         targetPoint: target,
